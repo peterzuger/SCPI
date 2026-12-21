@@ -719,7 +719,7 @@ class Keithley2000(SCPI):
             self.device.write(f":{function.value}:THR:VOLT:RANG?")
             voltage = self.device.read_int()
         else:
-            self.device.write(f":{function.value}:THR:VOLT {voltage}")
+            self.device.write(f":{function.value}:THR:VOLT:RANG {voltage}")
         self._info("sense threshold %s: %gV", function.name, voltage)
         return voltage
 
