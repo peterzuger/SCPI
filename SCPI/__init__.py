@@ -35,6 +35,26 @@ class SCPI:
     def _bool_state(state: bool):
         return "ON" if state else "OFF"
 
+    # raw access
+    def scpi_write(self, command: str):
+        """Send a raw SCPI command without reading a response."""
+        self._info("raw write: %s", command)
+        self.device.write(command)
+
+    def scpi_query(self, command: str) -> str:
+        """Send a raw SCPI query and return the response line."""
+        self.device.write(command)
+        response = self.device.readline()
+        self._info("raw query: %s -> %s", command, response)
+        return response
+
+    def scpi_query_binary(self, command: str) -> bytes:
+        """Send a raw SCPI query and return the IEEE-488.2 binary block response."""
+        self.device.write(command)
+        data = self.device.read_binary_block()
+        self._info("raw binary query: %s -> %d bytes", command, len(data))
+        return data
+
     # IEEE-488.2 common commands and queries
     def identification(self) -> str:
         self.device.write(b"*IDN?")
