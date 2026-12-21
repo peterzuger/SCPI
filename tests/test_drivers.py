@@ -116,6 +116,10 @@ class AFG2005Test(unittest.TestCase):
             settings, AFG2005.Settings(AFG2005.Function.Sine, 65.0, 10.0, 0.0)
         )
 
+    def test_function_arb(self):
+        dev = LoopbackDevice({"SOUR:FUNC?": "ARB"})
+        self.assertEqual(AFG2005(dev).function(), AFG2005.Function.User)
+
     def test_apply_keeps_zero_offset(self):
         dev = LoopbackDevice()
         AFG2005(dev).apply(AFG2005.Settings(AFG2005.Function.Square, 1e3, 2.0, 0.0))

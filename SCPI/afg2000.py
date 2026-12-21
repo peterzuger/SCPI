@@ -22,6 +22,13 @@ class AFG2005(SCPI):
         Noise = "NOIS"
         User = "USER"
 
+        @classmethod
+        def _missing_(cls, value):
+            # firmware V1.13 answers ARB instead of the documented USER
+            if value == "ARB":
+                return cls.User
+            return None
+
     @classmethod
     def _assert_frequency(cls, frequency):
         if not 0.1 <= frequency <= cls.MAX_FREQUENCY:
