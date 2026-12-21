@@ -318,13 +318,13 @@ class HP54600(SCPI):
         self, lower: Optional[float] = None, upper: Optional[float] = None
     ):
         if lower is None:
-            self.device.write(b":MEAS:LOW")
+            self.device.write(b":MEAS:LOW?")
             lower = self.device.read_float()
         else:
             self.device.write(f":MEAS:LOW {lower}")
 
         if upper is None:
-            self.device.write(b":MEAS:UPP")
+            self.device.write(b":MEAS:UPP?")
             upper = self.device.read_float()
         else:
             self.device.write(f":MEAS:UPP {upper}")
