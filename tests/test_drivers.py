@@ -47,6 +47,31 @@ class HP54600Test(unittest.TestCase):
         r = HP54601(dev).channel_range(3)
         self.assertEqual(r, HP54601.ChannelRange.High)
 
+    def test_read_waveform(self):
+        dev = LoopbackDevice(
+            {
+                ":WAV:PRE?": "1,1,4,1,1.0E-6,-2.0E-6,0,0.5,0.0,128",
+                ":WAV:DATA?": b"#14\x80\x82\x7e\x80",
+            }
+        )
+        wf = HP54600(dev).read_waveform(1, points=4)
+        self.assertEqual(wf.source, "CHAN1")
+        self.assertEqual(wf.values, [0.0, 1.0, -1.0, 0.0])
+        self.assertAlmostEqual(wf.x_origin, -2.0e-6)
+        self.assertAlmostEqual(wf.times()[3], 1.0e-6)
+        self.assertEqual(
+            dev.written,
+            [
+                ":WAV:SOUR CHAN1",
+                ":WAV:FORM BYTE",
+                ":WAV:POIN 4",
+                ":DIG CHAN1",
+                ":WAV:PRE?",
+                ":WAV:DATA?",
+                ":RUN",
+            ],
+        )
+
     def test_measurment_source(self):
         dev = LoopbackDevice({":MEAS:SOUR?": "CHAN2"})
         scope = HP54600(dev)
