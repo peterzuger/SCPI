@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "SCPI"
+version = "0.1.0"
+description = "Lightweight library for controlling SCPI instruments"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.10"
+dependencies = ["pyserial"]
+
+[tool.setuptools]
+packages = ["SCPI", "SCPI.device"]
