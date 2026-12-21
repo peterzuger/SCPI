@@ -1,0 +1,59 @@
+#!/usr/bin/env python
+import unittest
+
+from SCPI import SCPI
+from SCPI.device import LoopbackDevice
+
+
+class LoopbackDeviceTest(unittest.TestCase):
+    def test_records_messages(self):
+        dev = LoopbackDevice()
+        dev.write("*RST")
+        dev.write(b":CONF:VOLT:DC")
+        self.assertEqual(dev.written, ["*RST", ":CONF:VOLT:DC"])
+
+    def test_responses(self):
+        dev = LoopbackDevice({"MEAS?": "+1.25E+00"})
+        dev.write("MEAS?")
+        self.assertEqual(dev.read_float(), 1.25)
+
+    def test_binary_block(self):
+        dev = LoopbackDevice()
+        dev.queue(b"#15hello\n")
+        self.assertEqual(dev.read_binary_block(), b"hello")
+
+    def test_timeout(self):
+        dev = LoopbackDevice()
+        with self.assertRaises(TimeoutError):
+            dev.readline()
+
+
+class SCPITest(unittest.TestCase):
+    def test_identification(self):
+        dev = LoopbackDevice({"*IDN?": "ACME,1000,123,1.0"})
+        with SCPI(dev) as scpi:
+            self.assertEqual(scpi.identification(), "ACME,1000,123,1.0")
+
+    def test_operation_complete(self):
+        dev = LoopbackDevice({"*OPC?": "1"})
+        self.assertTrue(SCPI(dev).operation_complete())
+
+    def test_operation_complete_timeout(self):
+        with self.assertRaises(TimeoutError):
+            SCPI(LoopbackDevice()).operation_complete(timeout=0.01)
+
+    def test_raw(self):
+        dev = LoopbackDevice({"SYST:ERR?": '0,"No error"'})
+        scpi = SCPI(dev)
+        scpi.scpi_write("OUTP ON")
+        self.assertEqual(scpi.scpi_query("SYST:ERR?"), '0,"No error"')
+        self.assertEqual(dev.written, ["OUTP ON", "SYST:ERR?"])
+
+    def test_raw_binary(self):
+        dev = LoopbackDevice()
+        dev.queue(b"#14\x00\x01\x02\x03\n")
+        self.assertEqual(SCPI(dev).scpi_query_binary("WAV:DATA?"), b"\x00\x01\x02\x03")
+
+
+if __name__ == "__main__":
+    unittest.main()
