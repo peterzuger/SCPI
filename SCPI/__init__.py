@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 import logging
+import time
 from enum import IntFlag
 from typing import Optional
 
@@ -51,16 +52,19 @@ class SCPI:
         self.device.write(b"*TST?")
         return not self.device.read_bool()
 
-    def operation_complete(self):
+    def operation_complete(self, timeout: float = 10.0):
         self._info("operation complete?")
         self.device.write(b"*OPC?")
 
-        # TODO: timeout
-        while True:
-            ret = self.device.readline()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                ret = self.device.readline()
+            except TimeoutError:
+                continue
             if "1" in ret:
                 return True
-        return False
+        raise TimeoutError(f"operation not complete after {timeout}s")
 
     def wait(self):
         self._info("wait")
