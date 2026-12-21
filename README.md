@@ -31,6 +31,25 @@ with Keithley2000('/dev/ttyUSB0') as dmm:
     print(f"Voltage: {voltage} V")
 ```
 
+### Timeouts
+
+By default reads block until the instrument answers. Pass `timeout` (in
+seconds) to raise a `TimeoutError` instead:
+
+```python
+dmm = Keithley2000('/dev/ttyUSB0', timeout=2.0)
+```
+
+### Raw Commands
+
+Commands that are not implemented by a driver can be sent directly:
+
+```python
+dmm.scpi_write(":SYST:BEEP")
+print(dmm.scpi_query(":SYST:ERR?"))
+data = scope.scpi_query_binary(":WAV:DATA?")  # IEEE-488.2 binary block
+```
+
 ## Supported Instruments
 
 The `SCPI` directory contains specific implementations for the following hardware:
@@ -58,6 +77,29 @@ class MyNewInstrument(SCPI):
         super().__init__(device, baudrate=self.BAUDRATE)
 
     def get_temperature(self):
+        """Query the temperature in °C."""
         self.device.write(b":TEMP?")
         return self.device.read_float()
+```
+
+Give public methods type hints and a docstring: they describe the command to
+tools that inspect the drivers.
+
+## Testing
+
+`LoopbackDevice` records written commands and returns canned responses, so
+drivers can be tested without hardware:
+
+```python
+from SCPI.device import LoopbackDevice
+
+dev = LoopbackDevice({"*IDN?": "ACME,1000,123,1.0"})
+print(MyNewInstrument(dev).identification())
+print(dev.written)  # ['*IDN?']
+```
+
+Run the tests with:
+
+```sh
+python -m unittest discover -s tests -p 'test_*.py'
 ```
