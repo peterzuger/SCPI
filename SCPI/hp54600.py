@@ -6,6 +6,7 @@ import time
 
 from SCPI import SCPI
 from SCPI.device import SerialDevice
+from SCPI.waveform import Waveform
 
 INF = float("9.9E+37")
 
@@ -1217,6 +1218,33 @@ class HP54600(SCPI):
             self.device.write(f":WAV:YREF {val}")
         self._info("waveform Y reference: %d", val)
         return val
+
+    def read_waveform(
+        self, channel: int, points: Optional[int] = None, digitize: bool = True
+    ) -> Waveform:
+        """Capture the waveform of `channel` and return it scaled to V and s.
+
+        With `digitize` a new acquisition is made and the scope is set running
+        again afterwards; without it the data currently shown (e.g. a stopped
+        single shot) is read. `points` sets the number of samples (e.g. 100, 200,
+        250, 400, 500, 800, 1000, 2000, 4000), default is the current setting.
+        """
+        self._assert_channel(channel)
+        self.waveform_source(channel)
+        self.waveform_format(self.WaveformFormat.Byte)
+        if points is not None:
+            self.waveform_points(points)
+        if digitize:
+            self.digitize([channel])
+        pre = self.waveform_preamble()
+        raw = self.waveform_data()
+        if digitize:
+            self.run()
+
+        values = [(b - pre.yreference) * pre.yincrement + pre.yorigin for b in raw]
+        x_origin = pre.xorigin - pre.xreference * pre.xincrement
+        self._info("read waveform channel %d: %d points", channel, len(values))
+        return Waveform(f"CHAN{channel}", pre.xincrement, x_origin, values)
 
 
 class HP54601(HP54600):
