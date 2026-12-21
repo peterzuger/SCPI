@@ -757,7 +757,7 @@ class Keithley2000(SCPI):
             self.device.write(b":TEMP:TC:RJUN:RSEL?")
             ref = self.ThermocoupleReference(self.device.readline())
         else:
-            self.device.write(f":TEMP:TC:RJUN:RSEL{ref.value}")
+            self.device.write(f":TEMP:TC:RJUN:RSEL {ref.value}")
         self._info("Thermocouple reference: %s", ref.name)
         return ref
 
