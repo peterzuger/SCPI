@@ -194,7 +194,7 @@ class HP54600(SCPI):
         elif pmem is not None:
             if not 1 <= pmem <= 2:
                 raise ValueError(f"pixel memory does not exist: {pmem}")
-            self.device.write(f":VIEW PMEM{channel}")
+            self.device.write(f":VIEW PMEM{pmem}")
             self._info("displaying pixel memory %d", pmem)
         else:
             raise TypeError("specify channel or pmem")
