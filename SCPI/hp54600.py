@@ -100,7 +100,7 @@ class HP54600(SCPI):
 
     def digitize(self, channels: list[int]):
         self._info("digitize %s", channels)
-        self.device.write(f':DIG CHAN{",CHAN".join(channels)}')
+        self.device.write(f':DIG {",".join(f"CHAN{c}" for c in channels)}')
 
     def dither(self, state: Optional[bool] = None):
         if state is None:
