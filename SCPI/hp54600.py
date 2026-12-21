@@ -1006,8 +1006,8 @@ class HP54600(SCPI):
 
     # WAVeform commands
     class ByteOrder(Enum):
-        LSBfirst = "LSB"
-        MSBfirst = "MSB"
+        LSBfirst = "LSBF"
+        MSBfirst = "MSBF"
 
     def waveform_byteorder(self, order: Optional[ByteOrder] = None):
         """Set or query the byte order of WORD waveform data (`ByteOrder`: LSBfirst,

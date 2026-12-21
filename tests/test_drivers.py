@@ -26,11 +26,11 @@ class HP54600Test(unittest.TestCase):
         self.assertEqual(pre.yreference, 128)
 
     def test_waveform_byteorder(self):
-        dev = LoopbackDevice({":WAV:BYT?": "MSB"})
+        dev = LoopbackDevice({":WAV:BYT?": "MSBF"})
         scope = HP54600(dev)
         self.assertEqual(scope.waveform_byteorder(), HP54600.ByteOrder.MSBfirst)
         scope.waveform_byteorder(HP54600.ByteOrder.LSBfirst)
-        self.assertEqual(dev.written[-1], ":WAV:BYT LSB")
+        self.assertEqual(dev.written[-1], ":WAV:BYT LSBF")
 
     def test_view_pmem(self):
         dev = LoopbackDevice()
