@@ -505,7 +505,7 @@ class Keithley2000(SCPI):
         self._info("sense bandwidth %s: %gHz", function.name, bw)
         return bw
 
-    def threshold(self, function: Function, voltage: int):
+    def threshold(self, function: Function, voltage: Optional[int] = None):
         if function not in (self.Function.Period, self.Function.Frequency):
             raise ValueError(f"Threshold is not applicable to {function.name}")
         if voltage is None:
