@@ -11,8 +11,8 @@ class MP711127(SCPI):
     MAX_CURRENT = 5.0
     MAX_POWER = 150.0
 
-    def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE):
-        super().__init__(device, baudrate=baudrate)
+    def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
+        super().__init__(device, baudrate=baudrate, **kwargs)
 
     # Measurment Commands
     def measure_voltage(self):

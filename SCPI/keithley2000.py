@@ -11,8 +11,8 @@ INF = float("9.9E+37")
 class Keithley2000(SCPI):
     BAUDRATE = 4800  # factory baudrate
 
-    def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE):
-        super().__init__(device, baudrate=baudrate)
+    def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
+        super().__init__(device, baudrate=baudrate, **kwargs)
 
     # SCPI commands
     class Function(Enum):

@@ -58,8 +58,8 @@ class HP54600(SCPI):
         -440: "Query UNTERMINATED after indefinite response",
     }
 
-    def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE):
-        super().__init__(device, baudrate=baudrate)
+    def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
+        super().__init__(device, baudrate=baudrate, **kwargs)
 
     def learn(self):
         self._info("learn")
