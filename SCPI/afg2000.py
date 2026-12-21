@@ -344,13 +344,13 @@ class AFG2105(AFG2005):
         self._assert_mod_function(mod)
 
         if fun is None:
-            self.device.write(f"SOUR:{mod.value}:INT:FUN?")
+            self.device.write(f"SOUR:{mod.value}:INT:FUNC?")
             fun = self.Function(self.device.readline())
         else:
             F = self.Function
             if fun not in (F.Sine, F.Square, F.Ramp):
                 raise ValueError(f"Modulation function not applicable {fun.name}")
-            self.device.write(f"SOUR:{mod.value}:INT:FUN {fun.value}")
+            self.device.write(f"SOUR:{mod.value}:INT:FUNC {fun.value}")
         self._info("%s modulation function: %s", mod.name, fun.name)
         return fun
 
