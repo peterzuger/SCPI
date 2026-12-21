@@ -931,7 +931,7 @@ class HP54601(HP54600):
                 r = self.ChannelRange(self.device.readline())
             else:
                 self.device.write(f":CHAN{channel}:RANG {r.value}")
-            self._info("channel %d range: %g", channel, r.value)
+            self._info("channel %d range: %s", channel, r.name)
         return r
 
 
