@@ -61,6 +61,8 @@ The `SCPI` directory contains specific implementations for the following hardwar
 | `MP711131`, `MP711128`, etc. | Programmable DC Supply       | `mp711100.py`     |
 | `AFG2005`, `AFG2105`, etc.   | Arbitrary Waveform generator | `afg2000.py`      |
 | `DP832`, `DP831`, `DP811`, etc. | Programmable DC Supply    | `dp800.py`        |
+| `HP34401A`                   | Digital Multimeter (RS-232)  | `hp34401.py`      |
+| `HP34410A`                   | Digital Multimeter (USB/LAN) | `hp34410.py`      |
 
 ## Adding a New Instrument
 

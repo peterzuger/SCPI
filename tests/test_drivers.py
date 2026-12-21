@@ -1,10 +1,14 @@
 #!/usr/bin/env python
+import math
+import struct
 import typing
 import unittest
 
 from SCPI.afg2000 import AFG2005
 from SCPI.device import LoopbackDevice
 from SCPI.dp800 import DP800, DP811, DP831, DP832
+from SCPI.hp34401 import HP34401A
+from SCPI.hp34410 import HP34410A
 from SCPI.hp54600 import HP54600, HP54601
 from SCPI.keithley2000 import Keithley2000
 
@@ -228,6 +232,233 @@ class DP800Test(unittest.TestCase):
     def test_self_test(self):
         dev, psu = self.psu({"*TST?": "TopBoard:PASS,BottomBoard:FAIL,Fan:PASS"})
         self.assertFalse(psu.test())
+
+
+class HP34401ATest(unittest.TestCase):
+    F = HP34401A.Function
+
+    def test_configure_query(self):
+        dev = LoopbackDevice({"CONF?": '"VOLT +1.000000E+01,+1.000000E-05"'})
+        config = HP34401A(dev).configure()
+        self.assertEqual(config, HP34401A.Configuration(self.F.Voltage, 10.0, 1e-5))
+
+    def test_configure_query_without_range(self):
+        dev = LoopbackDevice({"CONF?": '"CONT"'})
+        self.assertEqual(
+            HP34401A(dev).configure(), HP34401A.Configuration(self.F.Continuity)
+        )
+
+    def test_configure_set(self):
+        dev = LoopbackDevice({"CONF?": '"VOLT:RAT +1.000000E+01,+1.000000E-05"'})
+        dmm = HP34401A(dev)
+        config = dmm.configure(self.F.VoltageRatio, 10, 1e-5)
+        self.assertEqual(config.function, self.F.VoltageRatio)
+        dmm.configure(self.F.Current)
+        dmm.configure(self.F.Diode)
+        self.assertEqual(
+            dev.written[::2], ["CONF:VOLT:DC:RAT 10,1e-05", "CONF:CURR:DC", "CONF:DIOD"]
+        )
+
+    def test_configure_invalid(self):
+        dev = LoopbackDevice()
+        dmm = HP34401A(dev)
+        with self.assertRaises(ValueError):
+            dmm.configure(self.F.Voltage, None, 1e-5)
+        with self.assertRaises(ValueError):
+            dmm.configure(self.F.Continuity, 1000)
+        with self.assertRaises(ValueError):
+            dmm.configure(self.F.Capacitance)
+        self.assertEqual(dev.written, [])
+
+    def test_measure_readings(self):
+        dev = LoopbackDevice({"MEAS:FREQ? 10": "+1.00000000E+03,+1.00100000E+03"})
+        self.assertEqual(HP34401A(dev).measure(self.F.Frequency, 10), [1000.0, 1001.0])
+
+    def test_read_single(self):
+        dev = LoopbackDevice({"READ?": "-9.90000000E+37"})
+        self.assertEqual(HP34401A(dev).read(), -9.9e37)
+
+    def test_function(self):
+        dev = LoopbackDevice({"FUNC?": '"CURR"'})
+        dmm = HP34401A(dev)
+        self.assertEqual(dmm.function(), self.F.Current)
+        dmm.function(self.F.Resistance)
+        self.assertEqual(dev.written[-1], 'FUNC "RES"')
+
+    def test_range(self):
+        dev = LoopbackDevice({"FREQ:VOLT:RANG?": "+1.00000000E+01"})
+        dmm = HP34401A(dev)
+        self.assertEqual(dmm.range(self.F.Frequency), 10.0)
+        dmm.range(self.F.CurrentAC, 1)
+        self.assertEqual(dev.written[-1], "CURR:AC:RANG 1")
+        with self.assertRaises(ValueError):
+            dmm.range(self.F.Continuity, 1)
+
+    def test_nplc(self):
+        dev = LoopbackDevice()
+        dmm = HP34401A(dev)
+        dmm.nplc(self.F.Resistance, 0.2)
+        self.assertEqual(dev.written, ["RES:NPLC 0.2"])
+        with self.assertRaises(ValueError):
+            dmm.nplc(self.F.Voltage, 2)
+        with self.assertRaises(ValueError):
+            dmm.nplc(self.F.VoltageAC, 1)
+
+    def test_trigger_count_infinite(self):
+        dev = LoopbackDevice({"TRIG:COUN?": "+9.90000000E+37"})
+        dmm = HP34401A(dev)
+        self.assertEqual(dmm.trigger_count(), math.inf)
+        dmm.trigger_count(math.inf)
+        dmm.trigger_count(5)
+        self.assertEqual(dev.written[1:], ["TRIG:COUN INF", "TRIG:COUN 5"])
+
+    def test_display_text_quotes(self):
+        dev = LoopbackDevice({"DISP:TEXT?": '"SAY ""HI"""'})
+        dmm = HP34401A(dev)
+        dmm.display_text('SAY "HI"')
+        self.assertEqual(dev.written, ['DISP:TEXT "SAY ""HI"""'])
+        self.assertEqual(dmm.display_text(), 'SAY "HI"')
+
+    def test_system_errors(self):
+        dev = LoopbackDevice()
+        dev.queue(
+            '-410,"Query INTERRUPTED"\r\n-221,"Settings conflict"\r\n+0,"No error"\r\n'
+        )
+        errors = HP34401A(dev).system_errors()
+        self.assertEqual(
+            errors, [(-410, "Query INTERRUPTED"), (-221, "Settings conflict")]
+        )
+
+    def test_data_feed(self):
+        dev = LoopbackDevice({"DATA:FEED?": '""'})
+        dmm = HP34401A(dev)
+        self.assertFalse(dmm.data_feed())
+        dmm.data_feed(True)
+        self.assertEqual(dev.written[-1], 'DATA:FEED RDG_STORE, "CALC"')
+
+    def test_statistics(self):
+        dev = LoopbackDevice(
+            {
+                "CALC:AVER:MIN?": "-1.0E-03",
+                "CALC:AVER:MAX?": "+2.0E-03",
+                "CALC:AVER:AVER?": "+5.0E-04",
+                "CALC:AVER:COUN?": "+3.00000000E+00",
+            }
+        )
+        stats = HP34401A(dev).statistics()
+        self.assertEqual(
+            stats, {"minimum": -0.001, "maximum": 0.002, "average": 0.0005, "count": 3}
+        )
+
+
+class HP34410ATest(unittest.TestCase):
+    F = HP34410A.Function
+
+    def test_configure_temperature(self):
+        dev = LoopbackDevice(
+            {"CONF?": '"TEMP THER,5000,+1.00000000E+00,+3.00000000E-07"'}
+        )
+        dmm = HP34410A(dev)
+        config = dmm.configure_temperature(HP34410A.Transducer.Thermistor, 5000)
+        self.assertEqual(dev.written[0], "CONF:TEMP THER,5000")
+        self.assertEqual(config.transducer, HP34410A.Transducer.Thermistor)
+        self.assertEqual(config.transducer_type, 5000)
+        self.assertIsNone(config.range)
+        with self.assertRaises(ValueError):
+            dmm.configure_temperature(HP34410A.Transducer.RTD, 5000)
+
+    def test_configure_ratio_not_supported(self):
+        with self.assertRaises(ValueError):
+            HP34410A(LoopbackDevice()).measure(self.F.VoltageRatio)
+
+    def test_read_memory_empty(self):
+        dev = LoopbackDevice({"DATA:POIN?": "+0"})
+        self.assertEqual(HP34410A(dev).read_memory(), [])
+        self.assertEqual(dev.written, ["DATA:POIN?"])
+
+    def test_read_memory_ascii(self):
+        dev = LoopbackDevice(
+            {"DATA:POIN?": "+1", "R? 5": "#215+2.84730041E-03", "FORM?": "ASC,9"}
+        )
+        self.assertEqual(HP34410A(dev).read_memory(5), [2.84730041e-03])
+
+    def test_read_memory_real(self):
+        block = struct.pack("<2d", 1.5, -0.25)
+        dev = LoopbackDevice(
+            {
+                "DATA:POIN?": "+2",
+                "R?": b"#216" + block,
+                "FORM?": "REAL,64",
+                "FORM:BORD?": "SWAP",
+            }
+        )
+        self.assertEqual(HP34410A(dev).read_memory(), [1.5, -0.25])
+
+    def test_data_remove_not_enough_readings(self):
+        dev = LoopbackDevice({"DATA:POIN?": "+2"})
+        with self.assertRaises(ValueError):
+            HP34410A(dev).data_remove(3)
+
+    def test_data_last_with_unit(self):
+        dev = LoopbackDevice({"DATA:LAST?": "+2.84730041E-03 VDC"})
+        self.assertEqual(HP34410A(dev).data_last(), 2.84730041e-03)
+
+    def test_aperture(self):
+        dev = LoopbackDevice()
+        dmm = HP34410A(dev)
+        dmm.aperture(self.F.Voltage, 0.0005)
+        dmm.aperture(self.F.Period, 0.001)
+        self.assertEqual(dev.written, ["VOLT:DC:APER 0.0005", "PER:APER 0.001"])
+        with self.assertRaises(ValueError):
+            dmm.aperture(self.F.Frequency, 0.5)
+        with self.assertRaises(ValueError):
+            dmm.aperture(self.F.Voltage, 2)
+
+    def test_fetch_peak(self):
+        dev = LoopbackDevice({"FETC:VOLT:AC:PTP?": "+1.0E-02"})
+        self.assertEqual(
+            HP34410A(dev).fetch_peak(self.F.VoltageAC), {"peak_to_peak": 0.01}
+        )
+
+    def test_state_name(self):
+        dev = LoopbackDevice({"MEM:STAT:NAME? 2": "MY_STATE"})
+        dmm = HP34410A(dev)
+        self.assertEqual(dmm.state_name(2), "MY_STATE")
+        dmm.state_name(2, "BENCH_1")
+        dmm.state_name(2, "")
+        self.assertEqual(
+            dev.written[1:], ["MEM:STAT:NAME 2,BENCH_1", "MEM:STAT:NAME 2"]
+        )
+        with self.assertRaises(ValueError):
+            dmm.state_name(2, "1 invalid")
+        with self.assertRaises(ValueError):
+            dmm.save(5)
+
+    def test_power_on_state(self):
+        dev = LoopbackDevice({"MEM:STAT:REC:AUTO?": "0"})
+        dmm = HP34410A(dev)
+        self.assertIsNone(dmm.power_on_state())
+        dmm.power_on_state(1)
+        self.assertEqual(
+            dev.written[1:], ["MEM:STAT:REC:SEL 1", "MEM:STAT:REC:AUTO ON"]
+        )
+
+    def test_state_names(self):
+        dev = LoopbackDevice({"MEM:STAT:CAT?": '"POWER_DOWN","STATE_1","STATE_2"'})
+        self.assertEqual(
+            HP34410A(dev).state_names(), ["POWER_DOWN", "STATE_1", "STATE_2"]
+        )
+
+    def test_type_hints(self):
+        for cls in (HP34401A, HP34410A):
+            for name in dir(cls):
+                attr = getattr(cls, name)
+                if (
+                    not name.startswith("_")
+                    and callable(attr)
+                    and not isinstance(attr, type)
+                ):
+                    typing.get_type_hints(attr)
 
 
 if __name__ == "__main__":

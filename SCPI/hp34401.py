@@ -1,0 +1,92 @@
+#!/usr/bin/env python
+import time
+from typing import Optional
+
+from SCPI.device import Device, SerialDevice
+from SCPI.hp344xx import HP344xx
+
+_F = HP344xx.Function
+
+
+class HP34401A(HP344xx):
+    """HP/Agilent 34401A 6½ digit multimeter over RS-232.
+
+    The RS-232 interface uses 8 data bits without parity (set in the front panel
+    I/O menu, the factory setting is 7 data bits with even parity) and the
+    DTR/DSR handshake, so the meter must be connected with a null-modem cable
+    that carries DTR and DSR. On connecting, a running measurement is aborted
+    and the meter is put into remote mode.
+    """
+
+    BAUDRATE = 9600  # factory baudrate
+
+    FUNCTIONS = frozenset(set(_F) - {_F.Capacitance, _F.Temperature})
+    RANGE_FUNCTIONS = frozenset(
+        {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
+         _F.FResistance, _F.Frequency, _F.Period}
+    )  # fmt: skip
+    RESOLUTION_FUNCTIONS = frozenset(
+        {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
+         _F.FResistance}
+    )  # fmt: skip
+    NPLC_FUNCTIONS = frozenset({_F.Voltage, _F.Current, _F.Resistance, _F.FResistance})
+    NPLC_VALUES = (0.02, 0.2, 1, 10, 100)
+    FREQUENCY_APERTURES = (0.01, 0.1, 1)
+    # s the meter needs to process a Ctrl-C (device clear)
+    CLEAR_DELAY = 0.3
+
+    def __init__(self, device: Device | str, baudrate=BAUDRATE, **kwargs):
+        kwargs.setdefault("dsrdtr", True)
+        super().__init__(device, baudrate=baudrate, **kwargs)
+        if isinstance(self.device, SerialDevice):
+            self.abort()
+            self.system_remote()
+
+    def abort(self):
+        """Abort a measurement and discard pending output (Ctrl-C, the RS-232
+        device clear).
+
+        Also returns from an infinite trigger count. Settings, status registers and
+        the error queue are kept.
+        """
+        self._info("abort")
+        if not isinstance(self.device, SerialDevice):
+            self.device.write(b"\x03", end=False)
+            return
+        # the meter holds DSR low while measuring, which would block the handshake
+        self.device.interrupt(b"\x03")
+        time.sleep(self.CLEAR_DELAY)
+        self.device.reset_input()
+
+    def data_feed(self, state: Optional[bool] = None) -> bool:
+        """Set or query whether `initiate()` stores readings in reading memory
+        (DATA:FEED).
+
+        Without storage the readings can't be fetched, which is useful to only
+        collect `statistics()`. CONFigure and MEASure? enable it. Queries the current
+        value if `state` is None, otherwise sets it. Returns the value.
+        """
+        if state is None:
+            state = self._query_string("DATA:FEED?") != ""
+        else:
+            self.device.write(f'DATA:FEED RDG_STORE, "{"CALC" if state else ""}"')
+        self._info("store readings: %s", state)
+        return state
+
+    # RS-232 interface
+    def system_local(self):
+        """Return to local mode, all front panel keys work again (SYSTem:LOCal)."""
+        self._info("system local")
+        self.device.write("SYST:LOC")
+
+    def system_remote(self):
+        """Enter remote mode, front panel keys except LOCAL are disabled
+        (SYSTem:REMote)."""
+        self._info("system remote")
+        self.device.write("SYST:REM")
+
+    def system_rwlock(self):
+        """Enter remote mode with all front panel keys disabled, including LOCAL
+        (SYSTem:RWLock)."""
+        self._info("system remote with lock")
+        self.device.write("SYST:RWL")
