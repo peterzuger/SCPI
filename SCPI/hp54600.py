@@ -805,27 +805,27 @@ class HP54600(SCPI):
         self._info("waveform points: %d", points)
         return points
 
-    def waveform_preamble(self):
+    @dataclass(frozen=True)
+    class WaveformPreamble:
+        format: "HP54600.WaveformFormat"
+        type: "HP54600.AcquireType"
+        points: int
+        xincrement: float
+        xorigin: float
+        xreference: int
+        yincrement: float
+        yorigin: float
+        yreference: int
+
+    def waveform_preamble(self) -> WaveformPreamble:
         self.device.write(b":WAV:PRE?")
 
         F = self.WaveformFormat
         T = self.AcquireType
 
-        @dataclass(frozen=True)
-        class Preamble:
-            format: F
-            type: T
-            points: int
-            xincrement: float
-            xorigin: float
-            xreference: int
-            yincrement: float
-            yorigin: float
-            yreference: int
-
         data = self.device.readline().split(",")
 
-        return Preamble(
+        return self.WaveformPreamble(
             {0: F.Ascii, 1: F.Byte, 2: F.Word}[int(data[0])],
             {0: T.Average, 1: T.Normal, 2: T.Peak}[int(data[1])],
             int(data[2]),
