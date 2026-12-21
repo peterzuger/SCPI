@@ -16,24 +16,32 @@ class MP711127(SCPI):
 
     # Measurment Commands
     def measure_voltage(self):
+        """Measure and return the actual output voltage in V."""
         self.device.write(b"MEAS:VOLT?")
         value = self.device.read_float()
         self._info("Measure Voltage: %g", value)
         return value
 
     def measure_current(self):
+        """Measure and return the actual output current in A."""
         self.device.write(b"MEAS:CURR?")
         value = self.device.read_float()
         self._info(f"Measure Current: %g", value)
         return value
 
     def measure_power(self):
+        """Measure and return the actual output power in W."""
         self.device.write(b"MEAS:POW?")
         value = self.device.read_float()
         self._info(f"Measure Power: %g", value)
         return value
 
     def measure_all(self, info: bool = False):
+        """Measure output voltage (V) and current (A) and return them as a dict.
+
+        If `info` is True, the dict also has power (W), overvoltage/overcurrent/
+        overtemperature flags and mode (STDBY, CV, CC or fail).
+        """
         self.device.write(f'MEAS:ALL{":INFO" if info else ""}?')
         value = self.device.readline()
         self._info(f"Measure ALL: %s", value)
@@ -55,6 +63,12 @@ class MP711127(SCPI):
 
     # Output Commands
     def output(self, state: Optional[bool] = None):
+        """Turn the power supply output on/off or query its state (changes the
+        instrument output).
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b"OUTP?")
             state = self.device.read_bool()
@@ -88,6 +102,12 @@ class MP711127(SCPI):
             )
 
     def current(self, value: Optional[float] = None):
+        """Set or query the output current setpoint in A (0 to MAX_CURRENT); changes the
+        output.
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        value.
+        """
         if value is None:
             self.device.write(b"CURR?")
             value = self.device.read_float()
@@ -98,6 +118,11 @@ class MP711127(SCPI):
         return value
 
     def current_limit(self, value: Optional[float] = None):
+        """Set or query the overcurrent protection limit in A (0 to MAX_CURRENT + 0.1).
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        value.
+        """
         if value is None:
             self.device.write(b"CURR:LIM?")
             value = self.device.read_float()
@@ -108,6 +133,12 @@ class MP711127(SCPI):
         return value
 
     def voltage(self, value: Optional[float] = None):
+        """Set or query the output voltage setpoint in V (0 to MAX_VOLTAGE); changes the
+        output.
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        value.
+        """
         if value is None:
             self.device.write(b"VOLT?")
             value = self.device.read_float()
@@ -118,6 +149,11 @@ class MP711127(SCPI):
         return value
 
     def voltage_limit(self, value: Optional[float] = None):
+        """Set or query the overvoltage protection limit in V (0 to MAX_VOLTAGE + 1.0).
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        value.
+        """
         if value is None:
             self.device.write(b"VOLT:LIM?")
             value = self.device.read_float()
@@ -129,10 +165,12 @@ class MP711127(SCPI):
 
     # System Commands
     def system_local(self):
+        """Switch the instrument to local (front panel) control."""
         self._info("local mode")
         self.device.write(":SYST:LOC")
 
     def system_remote(self):
+        """Switch the instrument to remote control."""
         self._info("remote mode")
         self.device.write(":SYST:REM")
 
