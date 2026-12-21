@@ -243,7 +243,8 @@ class Keithley2000(SCPI):
         if state is None:
             self.device.write(b":DISP:TEXT:STAT?")
             state = self.device.read_bool()
-        self.device.write(f":DISP:TEXT:STAT {int(state)}")
+        else:
+            self.device.write(f":DISP:TEXT:STAT {int(state)}")
         self._info("text %s", state)
         return state
 
