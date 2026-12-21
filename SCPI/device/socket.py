@@ -13,6 +13,7 @@ class SocketDevice(Device):
         self.port = port
         self._timeout = timeout
         self._sock = None
+        self._file = None
 
         self.open()
 
@@ -21,18 +22,21 @@ class SocketDevice(Device):
             self._sock = socket.create_connection(
                 (self.host, self.port), timeout=self._timeout
             )
+            self._file = self._sock.makefile("rb")
 
     def close(self):
         if self._sock:
+            self._file.close()
+            self._file = None
             self._sock.close()
             self._sock = None
 
     def _read(self, n=1):
-        return self._sock.recv(n)
+        return self._file.read(n)
 
     def _readline(self):
-        with self._sock.makefile("rb") as f:
-            return f.readline().strip()
+        return self._file.readline().strip()
 
     def _write(self, buf):
-        return self._sock.send(buf)
+        self._sock.sendall(buf)
+        return len(buf)
