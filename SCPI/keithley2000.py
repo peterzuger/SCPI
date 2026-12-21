@@ -304,8 +304,8 @@ class Keithley2000(SCPI):
         return self.device.readline()
 
     def route_multi_open(self, channels: list[int]):
-        self._info("route multiple close %s", channels)
-        self.device.write(f':ROUT:MULT:CLOS (@{",".join(str(x) for x in channels)})')
+        self._info("route multiple open %s", channels)
+        self.device.write(f':ROUT:MULT:OPEN (@{",".join(str(x) for x in channels)})')
 
     class Route(Enum):
         NONE = "NONE"
