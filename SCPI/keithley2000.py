@@ -29,6 +29,13 @@ class Keithley2000(SCPI):
         Continuity = "CONT"
 
     def configure(self, function: Optional[Function] = None):
+        """Set or query the configured measurement function (:CONF).
+
+        Queries the current value if `function` is None, otherwise sets it. Returns the
+        value.
+        `function` is a `Keithley2000.Function` member; setting waits for operation
+        complete.
+        """
         if function is None:
             self.device.write(b":CONF?")
             _function = self.Function(self.device.read_string())
@@ -40,6 +47,10 @@ class Keithley2000(SCPI):
         return _function
 
     def fetch(self):
+        """Return the latest reading (:FETC?) as a float, or None if it can't be parsed.
+
+        Does not trigger a new measurement.
+        """
         self._info("fetch")
         self.device.write(b":FETC?")
         try:
@@ -48,6 +59,10 @@ class Keithley2000(SCPI):
             return None
 
     def read(self):
+        """Trigger and return a new reading (:READ?) as a float.
+
+        Falls back to `fetch()` if the response can't be parsed.
+        """
         self._info("read")
         self.device.write(b":READ?")
         try:
@@ -56,6 +71,11 @@ class Keithley2000(SCPI):
             return self.fetch()
 
     def measure(self, function: Function):
+        """Configure `function` and return a single reading (:MEAS?) as a float.
+
+        `function` is a `Keithley2000.Function` member. Falls back to `fetch()` if the
+        response can't be parsed.
+        """
         self._info("measure %s", function.name)
         self.device.write(f":MEAS:{function.value}?")
         try:
@@ -81,6 +101,13 @@ class Keithley2000(SCPI):
         calc: int,
         form: Optional[CALC1Format | CALC2Format] = None,
     ):
+        """Set or query the math format of calculate subsystem `calc` (1 or 2).
+
+        Queries the current value if `form` is None, otherwise sets it. Returns the
+        value.
+        Use a `CALC1Format` member (NONE, MXB, Percent) for calc 1, a `CALC2Format`
+        member (NONE, Mean, StandardDeviation, Max, Min) for calc 2.
+        """
         if form is None:
             self.device.write(f":CALC{calc}:FORM?")
             _format = self.CALC1Format if calc == 1 else self.CALC2Format
@@ -91,6 +118,11 @@ class Keithley2000(SCPI):
         return form
 
     def calculate_state(self, calc: int, state: Optional[bool] = None):
+        """Enable/disable or query calculate subsystem `calc` (1 or 2).
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(f":CALC{calc}:STAT?")
             state = self.device.read_bool()
@@ -100,6 +132,8 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_data(self, calc: int):
+        """Return the result of calculate subsystem `calc` as a float, or None if it
+        can't be parsed."""
         self.device.write(f":CALC{calc}:DATA?")
         self._info("calculate %d data", calc)
         try:
@@ -108,6 +142,11 @@ class Keithley2000(SCPI):
             return None
 
     def calculate_immediate(self, calc: int, read: bool = False):
+        """Recalculate calculate subsystem `calc` (e.g. CALC2 statistics on buffer
+        data).
+
+        If `read` is True, also returns the result as a float; otherwise returns None.
+        """
         val = None
         if read:
             self.device.write(f":CALC{calc}:IMM?")
@@ -124,6 +163,11 @@ class Keithley2000(SCPI):
         m: Optional[float] = None,
         b: Optional[float] = None,
     ):
+        """Set or query the mx+b scale factor `m` and offset `b` of calculate subsystem
+        `calc`.
+
+        Each of `m`/`b` is queried if None, otherwise set. Returns the tuple (m, b).
+        """
         if m is None:
             self.device.write(f":CALC{calc}:KMAT:MMF?")
             m = self.device.read_float()
@@ -140,6 +184,12 @@ class Keithley2000(SCPI):
         return m, b
 
     def calculate_kmath_units(self, calc: int, unit: Optional[str] = None):
+        """Set or query the mx+b unit name of calculate subsystem `calc`.
+
+        Queries the current value if `unit` is None, otherwise sets it. Returns the
+        value.
+        `unit` must be exactly 3 characters.
+        """
         if unit is None:
             self.device.write(f":CALC{calc}:KMAT:MUN?")
             unit = self.device.read_string()
@@ -151,6 +201,11 @@ class Keithley2000(SCPI):
         return unit
 
     def calculate_kmath_percent(self, calc: int, target: Optional[float] = None):
+        """Set or query the target value of the percent calculation of `calc`.
+
+        Queries the current value if `target` is None, otherwise sets it. Returns the
+        value.
+        """
         if target is None:
             self.device.write(f":CALC{calc}:KMAT:PERC?")
             target = self.device.read_float()
@@ -160,6 +215,7 @@ class Keithley2000(SCPI):
         return target
 
     def calculate_kmath_aquire(self, calc: int):
+        """Use the current input reading as the percent calculation target of `calc`."""
         self._info("calculate %s aquire percentage target", calc)
         self.device.write(f":CALC{calc}:KMAT:PERC:ACQ")
 
@@ -170,6 +226,12 @@ class Keithley2000(SCPI):
         lower: Optional[float] = None,
         upper: Optional[float] = None,
     ):
+        """Set or query the lower and upper limits of calculate subsystem `calc` (CALC3
+        on the 2000).
+
+        Each of `lower`/`upper` is queried if None, otherwise set. Returns the tuple
+        (lower, upper).
+        """
         if lower is None:
             self.device.write(f":CALC{calc}:LIM:LOW?")
             lower = self.device.read_float()
@@ -186,6 +248,11 @@ class Keithley2000(SCPI):
         return lower, upper
 
     def calculate_limit_state(self, calc: int, state: Optional[bool] = None):
+        """Enable/disable or query the limit test of calculate subsystem `calc`.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(f":CALC{calc}:LIM:STAT?")
             state = self.device.read_bool()
@@ -195,15 +262,23 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_limit_fail(self, calc: int):
+        """Return True if the limit test of calculate subsystem `calc` failed."""
         self._info("calculate %s fail?", calc)
         self.device.write(f":CALC{calc}:LIM:FAIL?")
         return self.device.read_bool()
 
     def calculate_limit_clear(self, calc: int):
+        """Clear the latched limit test failure of calculate subsystem `calc`."""
         self._info("calculate %s clear", calc)
         self.device.write(f":CALC{calc}:LIM:CLE")
 
     def calculate_limit_clear_auto(self, calc: int, state: Optional[bool] = None):
+        """Enable/disable or query automatic clearing of the limit test failure of
+        `calc`.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(f":CALC{calc}:LIM:CLE:AUTO?")
             state = self.device.read_bool()
@@ -213,11 +288,17 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_limit_immediate(self, calc: int):
+        """Re-run the limit test of calculate subsystem `calc` on the current data."""
         self._info("calculate %s limit immediate", calc)
         self.device.write(f":CALC{calc}:IMM")
 
     # DISPlay subsystem
     def display(self, state: Optional[bool] = None):
+        """Enable/disable or query the front panel display.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":DISP:ENAB?")
             state = self.device.read_bool()
@@ -227,6 +308,12 @@ class Keithley2000(SCPI):
         return state
 
     def display_text(self, data: Optional[str] = None):
+        """Set or query the custom display text message.
+
+        Queries the current value if `data` is None, otherwise sets it. Returns the
+        value.
+        `data` is at most 12 characters; enable it with `text_state(True)`.
+        """
         if data is None:
             self.device.write(b":DISP:TEXT:DATA?")
             data = self.device.read_string()
@@ -238,6 +325,11 @@ class Keithley2000(SCPI):
         return data
 
     def text_state(self, state: Optional[bool] = None):
+        """Enable/disable or query display of the custom text message.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":DISP:TEXT:STAT?")
             state = self.device.read_bool()
@@ -256,6 +348,7 @@ class Keithley2000(SCPI):
         Unit = 4
 
         def to_elements(self):
+            """Return the comma separated :FORM:ELEM element list for this flag."""
             return (
                 f'{"READ" if self.value & self.Reading else ""},'
                 + f'{"CHAN" if self.value & self.Channel else ""},'
@@ -264,12 +357,20 @@ class Keithley2000(SCPI):
 
         @classmethod
         def from_elements(cls, val):
+            """Create a FormatElements flag from a :FORM:ELEM response string."""
             reading = cls.Reading if "READ" in val else cls(0)
             channel = cls.Channel if "CHAN" in val else cls(0)
             unit = cls.Unit if "UNIT" in val else cls(0)
             return cls(reading | channel | unit)
 
     def format_elements(self, elements: Optional[FormatElements] = None):
+        """Set or query which data elements (reading, channel, unit) are returned with
+        readings.
+
+        Queries the current value if `elements` is None, otherwise sets it. Returns the
+        value.
+        `elements` is a `Keithley2000.FormatElements` flag combination.
+        """
         if elements is None:
             self.device.write(b":FORM:ELEM?")
             elements = self.FormatElements.from_elements(self.device.readline())
@@ -280,28 +381,35 @@ class Keithley2000(SCPI):
 
     # ROUTe subsystem
     def route_close(self, channel: int):
+        """Close scanner card `channel` (single channel, opening any other)."""
         self._info("route close %d", channel)
         self.device.write(f":ROUT:CLOS (@{channel})")
 
     def route_state(self):
+        """Return the currently closed scanner channel as the raw response string."""
         self._info("route state?")
         self.device.write(b":ROUT:CLOS:STAT?")
         return self.device.readline()
 
     def route_open_all(self):
+        """Open all scanner card channels."""
         self._info("route open all")
         self.device.write(b":ROUT:OPEN:ALL")
 
     def route_multi_close(self, channels: list[int]):
+        """Close the given scanner card `channels` (multiple channel operation)."""
         self._info("route multiple close %s", channels)
         self.device.write(f':ROUT:MULT:CLOS (@{",".join(str(x) for x in channels)})')
 
     def route_multi_state(self):
+        """Return the closed channels (multiple channel operation) as the raw response
+        string."""
         self._info("route multiple state?")
         self.device.write(b":ROUT:MULT:CLOS:STAT?")
         return self.device.readline()
 
     def route_multi_open(self, channels: list[int]):
+        """Open the given scanner card `channels` (multiple channel operation)."""
         self._info("route multiple open %s", channels)
         self.device.write(f':ROUT:MULT:OPEN (@{",".join(str(x) for x in channels)})')
 
@@ -311,6 +419,12 @@ class Keithley2000(SCPI):
         External = "EXT"
 
     def route_scan(self, route: Route, channels: Optional[list[int]] = None):
+        """Set or query the scan list `channels` for the internal or external scan.
+
+        Queries the current value if `channels` is None, otherwise sets it. Returns the
+        value.
+        `route` must be `Keithley2000.Route.Internal` or `Route.External`.
+        """
         if route is self.Route.NONE:
             raise ValueError("scan route must be Internal or External")
         if channels is None:
@@ -324,6 +438,12 @@ class Keithley2000(SCPI):
         return channels
 
     def route_select(self, route: Optional[Route] = None):
+        """Select or query the scan operation (none, internal or external).
+
+        Queries the current value if `route` is None, otherwise sets it. Returns the
+        value.
+        `route` is a `Keithley2000.Route` member.
+        """
         if route is None:
             self.device.write(b":ROUT:SCAN:LSEL?")
             route = self.Route(self.device.readline())
@@ -334,6 +454,12 @@ class Keithley2000(SCPI):
 
     # SENSe subsystem
     def function(self, function: Optional[Function] = None):
+        """Select or query the active measurement function (:FUNC).
+
+        Queries the current value if `function` is None, otherwise sets it. Returns the
+        value.
+        `function` is a `Keithley2000.Function` member.
+        """
         if function is None:
             self.device.write(b":FUNC?")
             function = self.Function(self.device.readline()[1:-1])
@@ -343,6 +469,8 @@ class Keithley2000(SCPI):
         return function
 
     def data(self):
+        """Return the latest reading (:DATA?) as a float, or None if it can't be
+        parsed."""
         self._info("data")
         self.device.write(b":DATA?")
         try:
@@ -351,6 +479,11 @@ class Keithley2000(SCPI):
             return None
 
     def hold_window(self, window: Optional[float] = None):
+        """Set or query the hold window in percent (0.01-20).
+
+        Queries the current value if `window` is None, otherwise sets it. Returns the
+        value.
+        """
         if window is None:
             self.device.write(b":HOLD:WIND?")
             window = self.device.read_float()
@@ -362,6 +495,11 @@ class Keithley2000(SCPI):
         return window
 
     def hold_count(self, count: Optional[int] = None):
+        """Set or query the hold count (2-100).
+
+        Queries the current value if `count` is None, otherwise sets it. Returns the
+        value.
+        """
         if count is None:
             self.device.write(b":HOLD:COUN?")
             count = self.device.read_int()
@@ -373,6 +511,11 @@ class Keithley2000(SCPI):
         return count
 
     def hold_state(self, state: Optional[bool] = None):
+        """Enable/disable or query the hold feature.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":HOLD:STAT?")
             state = self.device.read_bool()
@@ -382,6 +525,13 @@ class Keithley2000(SCPI):
         return state
 
     def range(self, function: Function, upper: Optional[float] = None):
+        """Set or query the measurement range (expected maximum reading) of `function`.
+
+        Queries the current value if `upper` is None, otherwise sets it. Returns the
+        value.
+        Units follow the function (V, A, Ohm, ...); `function` is a
+        `Keithley2000.Function` member.
+        """
         if upper is None:
             self.device.write(f":{function.value}:RANG?")
             upper = self.device.read_float()
@@ -391,6 +541,11 @@ class Keithley2000(SCPI):
         return upper
 
     def autorange(self, function: Function, state: Optional[bool] = None):
+        """Enable/disable or query autoranging for `function`.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(f":{function.value}:RANG:AUTO?")
             state = self.device.read_bool()
@@ -400,6 +555,11 @@ class Keithley2000(SCPI):
         return state
 
     def reference(self, function: Function, state: Optional[bool] = None):
+        """Enable/disable or query relative (REL) mode for `function`.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(f":{function.value}:STAT?")
             state = self.device.read_bool()
@@ -409,6 +569,11 @@ class Keithley2000(SCPI):
         return state
 
     def reference_value(self, function: Function, value: Optional[float] = None):
+        """Set or query the relative (REL) reference value for `function`.
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        value.
+        """
         if value is None:
             self.device.write(f":{function.value}:REF?")
             value = self.device.read_float()
@@ -418,10 +583,17 @@ class Keithley2000(SCPI):
         return value
 
     def reference_aquire(self, function: Function):
+        """Use the current reading as the relative (REL) reference value for
+        `function`."""
         self._info("aquire reference value %s", function.name)
         self.device.write(f":{function.value}:ACQ")
 
     def digits(self, function: Function, digits: Optional[int] = None):
+        """Set or query the display resolution (4-7 digits) for `function`.
+
+        Queries the current value if `digits` is None, otherwise sets it. Returns the
+        value.
+        """
         if digits is None:
             self.device.write(f":{function.value}:DIG?")
             digits = self.device.read_int()
@@ -446,6 +618,14 @@ class Keithley2000(SCPI):
             raise ValueError(f"not applicable to {function.name}")
 
     def nplc(self, function: Function, cycles: Optional[float] = None):
+        """Set or query the integration time in power line cycles (0.01-10) for
+        `function`.
+
+        Queries the current value if `cycles` is None, otherwise sets it. Returns the
+        value.
+        Only for DC/AC voltage and current, resistance, 4-wire resistance and
+        temperature.
+        """
         self._assert_sense_function(function)
         if cycles is None:
             self.device.write(f"{function.value}:NPLC?")
@@ -458,6 +638,13 @@ class Keithley2000(SCPI):
         return cycles
 
     def average(self, function: Function, state: Optional[bool] = None):
+        """Enable/disable or query the averaging filter for `function`.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        Only for DC/AC voltage and current, resistance, 4-wire resistance and
+        temperature.
+        """
         self._assert_sense_function(function)
         if state is None:
             self.device.write(f":{function.value}:AVER:STATE?")
@@ -472,6 +659,11 @@ class Keithley2000(SCPI):
         Moving = "MOV"
 
     def average_type(self, function: Function, t: Optional[AverageType] = None):
+        """Set or query the averaging filter type (repeating or moving) for `function`.
+
+        Queries the current value if `t` is None, otherwise sets it. Returns the value.
+        `t` is a `Keithley2000.AverageType` member.
+        """
         self._assert_sense_function(function)
         if t is None:
             self.device.write(f":{function.value}:AVER:TCON?")
@@ -482,6 +674,11 @@ class Keithley2000(SCPI):
         return t
 
     def average_count(self, function: Function, count: Optional[int] = None):
+        """Set or query the averaging filter count (1-100) for `function`.
+
+        Queries the current value if `count` is None, otherwise sets it. Returns the
+        value.
+        """
         self._assert_sense_function(function)
         if count is None:
             self.device.write(f":{function.value}:AVER:COUN?")
@@ -494,6 +691,11 @@ class Keithley2000(SCPI):
         return count
 
     def bandwidth(self, function: Function, bw: Optional[float] = None):
+        """Set or query the AC measurement bandwidth in Hz (e.g. 3, 30, 300).
+
+        Queries the current value if `bw` is None, otherwise sets it. Returns the value.
+        `function` must be `Function.VoltageAC` or `Function.CurrentAC`.
+        """
         if function not in (self.Function.CurrentAC, self.Function.VoltageAC):
             raise ValueError(f"Bandwidth is not applicable to {function.name}")
         if bw is None:
@@ -505,6 +707,12 @@ class Keithley2000(SCPI):
         return bw
 
     def threshold(self, function: Function, voltage: Optional[int] = None):
+        """Set or query the input threshold voltage range in V for frequency/period.
+
+        Queries the current value if `voltage` is None, otherwise sets it. Returns the
+        value.
+        `function` must be `Function.Frequency` or `Function.Period`.
+        """
         if function not in (self.Function.Period, self.Function.Frequency):
             raise ValueError(f"Threshold is not applicable to {function.name}")
         if voltage is None:
@@ -521,6 +729,11 @@ class Keithley2000(SCPI):
         T = "T"
 
     def thermocouple(self, t: Optional[Thermocouple] = None):
+        """Set or query the thermocouple type (J, K or T).
+
+        Queries the current value if `t` is None, otherwise sets it. Returns the value.
+        `t` is a `Keithley2000.Thermocouple` member.
+        """
         if t is None:
             self.device.write(b":TEMP:TC:TYPE?")
             t = self.Thermocouple(self.device.readline())
@@ -534,6 +747,12 @@ class Keithley2000(SCPI):
         Real = "REAL"
 
     def thermocouple_reference(self, ref: Optional[ThermocoupleReference] = None):
+        """Set or query the thermocouple reference junction type (simulated or real).
+
+        Queries the current value if `ref` is None, otherwise sets it. Returns the
+        value.
+        `ref` is a `Keithley2000.ThermocoupleReference` member.
+        """
         if ref is None:
             self.device.write(b":TEMP:TC:RJUN:RSEL?")
             ref = self.ThermocoupleReference(self.device.readline())
@@ -543,6 +762,12 @@ class Keithley2000(SCPI):
         return ref
 
     def thermocouple_simulated_reference(self, temp: Optional[float] = None):
+        """Set or query the simulated reference junction temperature.
+
+        Queries the current value if `temp` is None, otherwise sets it. Returns the
+        value.
+        Temperature is in the current temperature unit.
+        """
         if temp is None:
             self.device.write(b":TEMP:TC:RJUN:SIM?")
             temp = self.device.read_float()
@@ -556,6 +781,12 @@ class Keithley2000(SCPI):
         coeff: Optional[float] = None,
         offset: Optional[float] = None,
     ):
+        """Set or query the real reference junction temperature coefficient and offset
+        (V).
+
+        Each of `coeff`/`offset` is queried if None, otherwise set. Returns the tuple
+        (coeff, offset).
+        """
         if coeff is None:
             self.device.write(b":TEMP:TC:RJUN:REAL:TC?")
             coeff = self.device.read_float()
@@ -572,6 +803,11 @@ class Keithley2000(SCPI):
         return coeff, offset
 
     def diode_current(self, current: Optional[float] = None):
+        """Set or query the diode test current range in A (0-1e-3).
+
+        Queries the current value if `current` is None, otherwise sets it. Returns the
+        value.
+        """
         if current is None:
             self.device.write(b":DIOD:CURR:RANG?")
             current = self.device.read_float()
@@ -583,6 +819,11 @@ class Keithley2000(SCPI):
         return current
 
     def continuity_threshold(self, threshold: Optional[float] = None):
+        """Set or query the continuity threshold resistance in Ohm (1-1000).
+
+        Queries the current value if `threshold` is None, otherwise sets it. Returns the
+        value.
+        """
         if threshold is None:
             self.device.write(b":CONT:THR?")
             threshold = self.device.read_float()
@@ -619,15 +860,28 @@ class Keithley2000(SCPI):
         Operation = ("OPER", "OperationRegister")
 
         def get_type(self, other):
+            """Return the IntFlag register class for this register from `other`."""
             return getattr(other, self.value[1])
 
     def status_register_event(self, register: Register):
+        """Read (and clear) the event register of `register`.
+
+        `register` is a `Keithley2000.Register` member; returns the matching IntFlag
+        value.
+        """
         self.device.write(f":STAT:{register.value[0]}?")
         value = register.get_type(self)(self.device.read_int())
         self._info("register %s value: %s", register.name, value)
         return value
 
     def status_register_enable(self, register: Register, value: Optional[int] = None):
+        """Set or query the enable mask of status `register`.
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        value.
+        `register` is a `Keithley2000.Register` member; query returns the matching
+        IntFlag value.
+        """
         if value is None:
             self.device.write(f":STAT:{register.value[0]}:ENAB?")
             value = register.get_type(self)(self.device.read_int())
@@ -637,25 +891,34 @@ class Keithley2000(SCPI):
         return value
 
     def status_register_condition(self, register: Register):
+        """Return the condition register of `register` as the matching IntFlag value."""
         self.device.write(f":STAT:{register.value[0]}:COND?")
         value = register.get_type(self)(self.device.read_int())
         self._info("condition register %s value: %s", register.name, value)
         return value
 
     def status_preset(self):
+        """Reset the status enable registers to their preset values."""
         self._info("status preset")
         self.device.write(b":STAT:PRES")
 
     def status_queue_next(self):
+        """Return the next message from the error/status queue as a raw string."""
         self._info("status queue next?")
         self.device.write(b":STAT:QUE?")
         return self.device.readline()
 
     def status_queue_clear(self):
+        """Clear all messages from the error/status queue."""
         self._info("status queue clear")
         self.device.write(b":STAT:QUE:CLE")
 
     def status_queue_enable(self, errors: Optional[list[int]] = None):
+        """Set or query the list of message codes enabled for the error queue.
+
+        Queries the current value if `errors` is None, otherwise sets it. Returns the
+        value.
+        """
         if errors is None:
             self.device.write(b":STAT:QUE:ENAB?")
             errors = [int(x) for x in self.device.readline().split(",")]
@@ -665,6 +928,11 @@ class Keithley2000(SCPI):
         return errors
 
     def status_queue_disable(self, errors: Optional[list[int]] = None):
+        """Set or query the list of message codes disabled for the error queue.
+
+        Queries the current value if `errors` is None, otherwise sets it. Returns the
+        value.
+        """
         if errors is None:
             self.device.write(b":STAT:QUE:DIS?")
             errors = [int(x) for x in self.device.readline().split(",")]
@@ -675,6 +943,11 @@ class Keithley2000(SCPI):
 
     # SYSTem subsystem
     def system_beep(self, state: Optional[bool] = None):
+        """Enable/disable or query the beeper.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":SYST:BEEP:STAT?")
             state = self.device.read_bool()
@@ -684,10 +957,16 @@ class Keithley2000(SCPI):
         return state
 
     def system_preset(self):
+        """Return the instrument to its system preset defaults."""
         self._info("preset")
         self.device.write(":SYST:PRES")
 
     def system_keyclick(self, state: Optional[bool] = None):
+        """Enable/disable or query the front panel key click.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":SYST:KCL?")
             state = self.device.read_bool()
@@ -702,6 +981,12 @@ class Keithley2000(SCPI):
         Save = "SAV0"
 
     def system_power_on_defaults(self, default: Optional[PowerOnDefault] = None):
+        """Set or query the power-on setup (reset, presets or saved setup).
+
+        Queries the current value if `default` is None, otherwise sets it. Returns the
+        value.
+        `default` is a `Keithley2000.PowerOnDefault` member.
+        """
         if default is None:
             self.device.write(b":SYST:POS?")
             default = self.PowerOnDefault(self.device.readline())
@@ -711,24 +996,33 @@ class Keithley2000(SCPI):
         return default
 
     def system_front_switch(self):
+        """Return True if the front inputs are selected, False for the rear inputs."""
         self.device.write(b":SYST:FRSW?")
         val = self.device.read_bool()
         self._info("front panel switch: %s", val)
         return val
 
     def system_version(self):
+        """Return the SCPI version string of the instrument."""
         self.device.write(b":SYST:VERS?")
         ver = self.device.readline()
         self._info("version: %s", ver)
         return ver
 
     def system_error(self):
+        """Read the next error from the error queue. Returns (code, message) as
+        strings."""
         self.device.write(b":SYST:ERR?")
         err, msg = self.device.readline().split(",")
         self._info("error: %s", msg)
         return err, msg[1:-1]
 
     def system_autozero(self, state: Optional[bool] = None):
+        """Enable/disable or query autozero.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":SYST:AZER:STAT?")
             state = self.device.read_bool()
@@ -738,10 +1032,18 @@ class Keithley2000(SCPI):
         return state
 
     def system_clear(self):
+        """Clear all messages from the error queue."""
         self._info("system clear")
         self.device.write(b":SYST:CLE")
 
     def system_key(self, key: int | str):
+        """Simulate pressing a front panel key given by key code or name.
+
+        Names: SHIFT, DCV, ACV, DCI, ACI, R2/Ω2, R4/Ω4, FREQ, RANGE_UP, AUTO,
+        RANGE_DOWN, ENTER, RIGHT, TEMP,
+        LOCAL, EX_TRIG, TRIG, STORE, RECALL, FILTER, REL, LEFT, OPEN, CLOSE, STEP, SCAN,
+        DIGITS, RATE, EXIT.
+        """
         self._info("key %s", key)
 
         if isinstance(key, str):
@@ -782,18 +1084,22 @@ class Keithley2000(SCPI):
         self.device.write(f":SYST:KEY {int(key)}")
 
     def system_local(self):
+        """Put the instrument in local (front panel) mode."""
         self._info("system local")
         self.device.write(b":SYST:LOC")
 
     def system_remote(self):
+        """Put the instrument in remote mode."""
         self._info("system remote")
         self.device.write(b":SYST:REM")
 
     def system_lock(self):
+        """Put the instrument in remote mode with the front panel keys locked out."""
         self._info("system lock keys")
         self.device.write(b":SYST:RWL")
 
     def system_line_frequency(self):
+        """Return the power line frequency in Hz."""
         self.device.write(b":SYST:LFR?")
         freq = self.device.read_float()
         self._info("Line Frequency %s", freq)
@@ -801,15 +1107,22 @@ class Keithley2000(SCPI):
 
     # TRACE subsystem
     def trace_clear(self):
+        """Clear the reading buffer."""
         self._info("trace clear")
         self.device.write(b":TRAC:CLE")
 
     def trace_free(self):
+        """Return the buffer memory status as a list [bytes available, bytes used]."""
         self._info("trace free?")
         self.device.write(b":TRAC:FREE?")
         return [int(x) for x in self.device.readline().split(",")]
 
     def trace_points(self, points: Optional[int] = None):
+        """Set or query the reading buffer size (2-1024 readings).
+
+        Queries the current value if `points` is None, otherwise sets it. Returns the
+        value.
+        """
         if points is None:
             self.device.write(b":TRAC:POIN?")
             points = self.device.read_int()
@@ -826,6 +1139,12 @@ class Keithley2000(SCPI):
         NONE = "NONE"
 
     def trace_feed(self, feed: Optional[Feed] = None):
+        """Set or query the source of readings stored in the buffer.
+
+        Queries the current value if `feed` is None, otherwise sets it. Returns the
+        value.
+        `feed` is a `Keithley2000.Feed` member (Sense, Calculate, NONE).
+        """
         if feed is None:
             self.device.write(b":TRAC:FEED?")
             feed = self.Feed(self.device.readline())
@@ -839,6 +1158,12 @@ class Keithley2000(SCPI):
         Next = "NEXT"
 
     def trace_feed_control(self, ctrl: Optional[FeedControl] = None):
+        """Set or query buffer storage control (never or next).
+
+        Queries the current value if `ctrl` is None, otherwise sets it. Returns the
+        value.
+        `ctrl` is a `Keithley2000.FeedControl` member; Next fills the buffer once.
+        """
         if ctrl is None:
             self.device.write(b":TRAC:FEED:CONT?")
             ctrl = self.FeedControl(self.device.readline())
@@ -848,6 +1173,10 @@ class Keithley2000(SCPI):
         return ctrl
 
     def trace_data(self, raw: bool = False):
+        """Read all readings from the buffer.
+
+        Returns a list of floats, or the raw string if `raw` is True or parsing fails.
+        """
         self._info("trace data?")
         self.device.write(b":TRAC:DATA?")
         data = self.device.readline()
@@ -860,10 +1189,16 @@ class Keithley2000(SCPI):
 
     # TRIGger subsystem
     def immediate(self):
+        """Initiate one trigger cycle, taking the instrument out of idle (:INIT)."""
         self._info("trigger init")
         self.device.write(b":INIT")
 
     def continuous(self, state: Optional[bool] = None):
+        """Enable/disable or query continuous initiation of the trigger model.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        value.
+        """
         if state is None:
             self.device.write(b":INIT:CONT?")
             state = self.device.read_bool()
@@ -873,10 +1208,16 @@ class Keithley2000(SCPI):
         return state
 
     def abort(self):
+        """Abort the current operation and reset the trigger model to idle."""
         self._info("trigger abort")
         self.device.write(b":ABOR")
 
     def trigger_count(self, count: Optional[int] = None):
+        """Set or query the trigger count (1-9999, or 0 for infinite).
+
+        Queries the current value if `count` is None, otherwise sets it. Returns the
+        value.
+        """
         if count is None:
             self.device.write(b":TRIG:COUN?")
             count = self.device.read_int()
@@ -891,6 +1232,11 @@ class Keithley2000(SCPI):
         return count
 
     def trigger_delay(self, delay: Optional[float] = None):
+        """Set or query the trigger delay in s (0-999999.999).
+
+        Queries the current value if `delay` is None, otherwise sets it. Returns the
+        value.
+        """
         if delay is None:
             self.device.write(b":TRIG:DEL?")
             delay = self.device.read_float()
@@ -909,6 +1255,12 @@ class Keithley2000(SCPI):
         External = "EXT"
 
     def trigger_source(self, source: Optional[TriggerSource] = None):
+        """Set or query the trigger (control) source.
+
+        Queries the current value if `source` is None, otherwise sets it. Returns the
+        value.
+        `source` is a `Keithley2000.TriggerSource` member.
+        """
         if source is None:
             self.device.write(b":TRIG:SOUR?")
             source = self.TriggerSource(self.device.readline())
@@ -918,6 +1270,11 @@ class Keithley2000(SCPI):
         return source
 
     def trigger_timer(self, interval: Optional[float] = None):
+        """Set or query the timer trigger interval in s (0.001-999999.999).
+
+        Queries the current value if `interval` is None, otherwise sets it. Returns the
+        value.
+        """
         if interval is None:
             self.device.write(b":TRIG:TIM?")
             interval = self.device.read_float()
@@ -929,10 +1286,16 @@ class Keithley2000(SCPI):
         return interval
 
     def trigger_signal(self):
+        """Bypass the trigger control source once (software trigger)."""
         self._info("signal")
         self.device.write(b":TRIG:SIGN")
 
     def sample_count(self, samples: Optional[int] = None):
+        """Set or query the number of samples per trigger (1-1024).
+
+        Queries the current value if `samples` is None, otherwise sets it. Returns the
+        value.
+        """
         if samples is None:
             self.device.write(b":SAMP:COUN?")
             samples = self.device.read_int()
@@ -950,6 +1313,12 @@ class Keithley2000(SCPI):
         K = "K"
 
     def temperature_unit(self, unit: Optional[TempUnit] = None):
+        """Set or query the temperature unit (°C, °F or K).
+
+        Queries the current value if `unit` is None, otherwise sets it. Returns the
+        value.
+        `unit` is a `Keithley2000.TempUnit` member.
+        """
         if unit is None:
             self.device.write(b":UNIT:TEMP?")
             unit = self.TempUnit(self.device.readline())
@@ -968,6 +1337,12 @@ class Keithley2000(SCPI):
         dBm = "DBM"
 
     def voltage_unit(self, t: VoltageType, unit: Optional[VoltageUnit] = None):
+        """Set or query the reading unit (V, dB or dBm) for AC or DC voltage `t`.
+
+        Queries the current value if `unit` is None, otherwise sets it. Returns the
+        value.
+        `t` is a `Keithley2000.VoltageType`, `unit` a `Keithley2000.VoltageUnit` member.
+        """
         if unit is None:
             self.device.write(f":UNIT:VOLT:{t.value}?")
             unit = self.VoltageUnit(self.device.readline())
@@ -977,6 +1352,11 @@ class Keithley2000(SCPI):
         return unit
 
     def dB_reference(self, t: VoltageType, reference: Optional[float] = None):
+        """Set or query the dB reference voltage in V (1e-7-1000) for voltage type `t`.
+
+        Queries the current value if `reference` is None, otherwise sets it. Returns the
+        value.
+        """
         if reference is None:
             self.device.write(f":UNIT:VOLT:{t.value}:DB:REF?")
             reference = self.device.read_float()
@@ -988,6 +1368,12 @@ class Keithley2000(SCPI):
         return reference
 
     def dBm_impedance(self, t: VoltageType, impedance: Optional[float] = None):
+        """Set or query the dBm reference impedance in Ohm (1-9999) for voltage type
+        `t`.
+
+        Queries the current value if `impedance` is None, otherwise sets it. Returns the
+        value.
+        """
         if impedance is None:
             self.device.write(f":UNIT:VOLT:{t.value}:DBM:IMP?")
             impedance = self.device.read_float()
@@ -1006,4 +1392,6 @@ class Keithley2000(SCPI):
             return self.device.fetch()
 
     def continous_reading(self):
+        """Return a Reader object; each `next()` on it returns a new `fetch()`
+        reading."""
         return self.Reader(self)
