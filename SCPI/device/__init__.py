@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 from .util import Device
+from .loopback import LoopbackDevice
 from .serial import SerialDevice
 from .socket import SocketDevice
 from .usbtmc import usbtmcDevice
@@ -26,6 +27,7 @@ def make_device(dev, **kwargs):
 __all__ = [
     "make_device",
     "Device",
+    "LoopbackDevice",
     "SerialDevice",
     "SocketDevice",
     "usbtmcDevice",
