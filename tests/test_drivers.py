@@ -4,6 +4,7 @@ import unittest
 
 from SCPI.afg2000 import AFG2005
 from SCPI.device import LoopbackDevice
+from SCPI.dp800 import DP800, DP811, DP831, DP832
 from SCPI.hp54600 import HP54600, HP54601
 from SCPI.keithley2000 import Keithley2000
 
@@ -87,6 +88,110 @@ class AFG2005Test(unittest.TestCase):
         dev = LoopbackDevice()
         AFG2005(dev).apply(AFG2005.Settings(AFG2005.Function.Square, 1e3, 2.0, 0.0))
         self.assertEqual(dev.written, ["SOUR:APPL:SQU 1000.0,2.0,0.0"])
+
+
+class DP800Test(unittest.TestCase):
+    @staticmethod
+    def psu(responses=None, model=DP832):
+        dev = LoopbackDevice(responses)
+        psu = model(dev)
+        psu.SETTLE = 0
+        return dev, psu
+
+    def test_apply_query_channel(self):
+        dev, psu = self.psu({":APPL? CH1": "CH1:30V/3A,26.000,0.100"})
+        self.assertEqual(psu.apply(1), DP800.Channel(1, 26.0, 0.1, "30V/3A"))
+
+    def test_apply_query_current_channel(self):
+        dev, psu = self.psu({":APPL?": "26.000,0.100"})
+        self.assertEqual(psu.apply(), DP800.Channel(None, 26.0, 0.1))
+
+    def test_apply_set(self):
+        dev, psu = self.psu()
+        psu.apply(2, 3.3, 0.5)
+        psu.apply(None, 5)
+        self.assertEqual(dev.written, [":APPL CH2,3.3,0.5", ":APPL 5"])
+
+    def test_voltage_limit(self):
+        dev, psu = self.psu()
+        with self.assertRaises(ValueError):
+            psu.voltage(3, 6)
+        with self.assertRaises(ValueError):
+            psu.output(4, True)
+        self.assertEqual(dev.written, [])
+
+    def test_negative_channel(self):
+        dev, psu = self.psu(model=DP831)
+        psu.voltage(3, -20)
+        self.assertEqual(dev.written, [":SOUR3:VOLT -20"])
+        with self.assertRaises(ValueError):
+            psu.voltage(3, 5)
+
+    def test_measure_all(self):
+        dev, psu = self.psu({":MEAS:ALL? CH2": "2.0000,0.0500,0.100"})
+        self.assertEqual(
+            psu.measure_all(2), {"voltage": 2.0, "current": 0.05, "power": 0.1}
+        )
+
+    def test_output(self):
+        dev, psu = self.psu({":OUTP? CH1": "ON"})
+        self.assertTrue(psu.output(1))
+        psu.set_outputs(ch1=False, ch3=True)
+        self.assertEqual(dev.written, [":OUTP? CH1", ":OUTP CH1,OFF", ":OUTP CH3,ON"])
+
+    def test_protection(self):
+        dev, psu = self.psu({":OUTP:OCP:QUES? CH1": "YES", ":OUTP:OVP:QUES?": "NO"})
+        self.assertTrue(psu.protection_tripped(DP800.Protection.Current, 1))
+        self.assertFalse(psu.protection_tripped(DP800.Protection.Voltage))
+        psu.protection_value(DP800.Protection.Voltage, 2, 10.5)
+        self.assertEqual(dev.written[-1], ":OUTP:OVP:VAL CH2,10.5")
+        with self.assertRaises(ValueError):
+            psu.protection_value(DP800.Protection.Current, 1, 3.5)
+
+    def test_step_with_unit(self):
+        dev, psu = self.psu({":SOUR1:VOLT:STEP?": "0.100V"})
+        self.assertEqual(psu.voltage_step(1), 0.1)
+
+    def test_sense_not_supported(self):
+        dev, psu = self.psu({":OUTP:SENS? CH1": "NONE"})
+        self.assertIsNone(psu.output_sense(1))
+
+    def test_channel_info(self):
+        dev, psu = self.psu({":INST?": "CH1:30V/3A"})
+        self.assertEqual(psu.channel_info(), (1, "30V/3A"))
+
+    def test_couple(self):
+        dev, psu = self.psu({":INST:COUP?": "CH1:30V/3A,CH2:30V/3A"})
+        self.assertEqual(psu.couple(), [1, 2])
+        psu.couple([1, 2, 3])
+        psu.couple([])
+        self.assertEqual(dev.written[1:], [":INST:COUP ALL", ":INST:COUP NONE"])
+
+    def test_output_range(self):
+        dev, psu = self.psu({":OUTP:RANG?": "40V/5A"}, model=DP811)
+        self.assertEqual(psu.output_range(), DP800.Range.P40V)
+
+    def test_analyze_value(self):
+        dev, psu = self.psu({":ANAL:VAL? 5": "Volt:1.2817V,Curr:0.0485A,Power:0.0622W"})
+        self.assertEqual(
+            psu.analyze_value(5),
+            {"voltage": 1.2817, "current": 0.0485, "power": 0.0622},
+        )
+
+    def test_trigger_out_condition(self):
+        dev, psu = self.psu({":TRIG:OUT:COND? D1": ">V,8.800"})
+        cond = DP800.TriggerOutCondition
+        self.assertEqual(psu.trigger_out_condition(1), (cond.VoltageAbove, 8.8))
+        psu.trigger_out_condition(2, cond.Auto)
+        self.assertEqual(dev.written[-1], ":TRIG:OUT:COND D2,AUTO")
+
+    def test_system_error(self):
+        dev, psu = self.psu({":SYST:ERR?": '-113,"Undefined header; keyword"'})
+        self.assertEqual(psu.system_error(), ("-113", "Undefined header; keyword"))
+
+    def test_self_test(self):
+        dev, psu = self.psu({"*TST?": "TopBoard:PASS,BottomBoard:FAIL,Fan:PASS"})
+        self.assertFalse(psu.test())
 
 
 if __name__ == "__main__":
