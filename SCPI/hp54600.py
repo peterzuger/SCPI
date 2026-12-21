@@ -560,7 +560,7 @@ class HP54600(SCPI):
             self.device.write(f":CHAN{channel}:VERN?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":CHAN{channel}:VENR {self._bool_state(state)}")
+            self.device.write(f":CHAN{channel}:VERN {self._bool_state(state)}")
         self._info("channel %d vernier: %s", channel, state)
         return state
 
