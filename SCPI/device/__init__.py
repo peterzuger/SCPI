@@ -13,10 +13,12 @@ def make_device(dev, **kwargs):
         return usbtmcDevice(dev)
 
     if "/dev/" in dev:
-        return SerialDevice(dev, baudrate=kwargs.get("baudrate"))
+        return SerialDevice(
+            dev, baudrate=kwargs.get("baudrate"), timeout=kwargs.get("timeout")
+        )
 
     if "." in dev:
-        return SocketDevice(dev, kwargs.get("port"))
+        return SocketDevice(dev, kwargs.get("port"), timeout=kwargs.get("timeout"))
 
     raise ValueError("invalid device config")
 

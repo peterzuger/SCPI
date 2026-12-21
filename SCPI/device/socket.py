@@ -6,19 +6,21 @@ from .util import Device
 
 
 class SocketDevice(Device):
-    def __init__(self, host, port, name=None, end=b"\n"):
+    def __init__(self, host, port, name=None, end=b"\n", timeout=None):
         super().__init__(name or f"{host}:{port}", end)
 
         self.host = host
         self.port = port
+        self._timeout = timeout
         self._sock = None
 
         self.open()
 
     def open(self):
         if self._sock is None:
-            self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            self._sock.connect((self.host, self.port))
+            self._sock = socket.create_connection(
+                (self.host, self.port), timeout=self._timeout
+            )
 
     def close(self):
         if self._sock:
