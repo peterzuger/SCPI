@@ -10,7 +10,11 @@ logger = logging.getLogger(__name__)
 
 
 class SCPI:
-    """Implements the commands that *almost* all devices support. This includes:"""
+    """Base class for SCPI instruments.
+
+    Implements the IEEE-488.2 common commands that almost all devices support,
+    plus raw command access for anything not covered by a driver method.
+    """
 
     def __init__(self, device: Device, **kwargs):
         self.device = make_device(device, **kwargs)
@@ -57,22 +61,29 @@ class SCPI:
 
     # IEEE-488.2 common commands and queries
     def identification(self) -> str:
+        """Query the identification string (manufacturer, model, serial, firmware)."""
         self.device.write(b"*IDN?")
         identification = self.device.readline()
         self._info("identification code: %s", identification)
         return identification
 
     def reset(self):
+        """Reset the instrument to its factory default state (*RST)."""
         self._info("reset")
         # ensure previous commands are ignored with the initial newline
         self.device.write(b"\n*RST")
 
     def test(self):
+        """Run the instrument self test. Returns True if it passed."""
         self._info("self test")
         self.device.write(b"*TST?")
         return not self.device.read_bool()
 
     def operation_complete(self, timeout: float = 10.0):
+        """Wait until all pending operations have completed (*OPC?).
+
+        Returns True, or raises TimeoutError after `timeout` seconds.
+        """
         self._info("operation complete?")
         self.device.write(b"*OPC?")
 
@@ -87,10 +98,12 @@ class SCPI:
         raise TimeoutError(f"operation not complete after {timeout}s")
 
     def wait(self):
+        """Make the instrument finish pending commands before executing new ones (*WAI)."""
         self._info("wait")
         self.device.write(b"*WAI")
 
     def clear(self):
+        """Clear the status registers and the error queue (*CLS)."""
         self._info("clear")
         self.device.write(b"*CLS")
 
@@ -105,6 +118,10 @@ class SCPI:
         PowerON = 128
 
     def event_status_enable(self, mask: Optional[EventStatusRegister] = None):
+        """Set or query the Event Status Enable register mask (*ESE).
+
+        Queries the current mask if `mask` is None, otherwise sets it. Returns the mask.
+        """
         if mask is None:
             self.device.write(b"*ESE?")
             mask = self.EventStatusRegister(self.device.read_int())
@@ -114,6 +131,7 @@ class SCPI:
         return mask
 
     def event_status_register(self):
+        """Query and clear the Event Status Register (*ESR?)."""
         self.device.write(b"*ESR?")
         val = self.EventStatusRegister(self.device.read_int())
         self._info("Event Status Register: %s", val.name)
@@ -129,6 +147,10 @@ class SCPI:
         OperationSummaryBit = 128
 
     def service_request_enable(self, mask: Optional[ServiceRequestRegister] = None):
+        """Set or query the Service Request Enable register mask (*SRE).
+
+        Queries the current mask if `mask` is None, otherwise sets it. Returns the mask.
+        """
         if mask is None:
             self.device.write(b"*SRE?")
             mask = self.ServiceRequestRegister(self.device.read_int())
@@ -138,11 +160,13 @@ class SCPI:
         return mask
 
     def service_request_register(self):
+        """Query the Status Byte register (*STB?)."""
         self.device.write(b"*STB?")
         val = self.ServiceRequestRegister(self.device.read_int())
         self._info("Service Request Register: %s", val.name)
         return val
 
     def trigger(self):
+        """Send a bus trigger to the instrument (*TRG)."""
         self._info("trigger")
         self.device.write(b"*TRG")
