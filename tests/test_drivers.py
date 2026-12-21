@@ -47,6 +47,13 @@ class HP54600Test(unittest.TestCase):
         r = HP54601(dev).channel_range(3)
         self.assertEqual(r, HP54601.ChannelRange.High)
 
+    def test_measurment_source(self):
+        dev = LoopbackDevice({":MEAS:SOUR?": "CHAN2"})
+        scope = HP54600(dev)
+        self.assertEqual(scope.measurment_source(), 2)
+        scope.measurment_source(1)
+        self.assertEqual(dev.written[-1], ":MEAS:SOUR CHAN1")
+
     def test_type_hints(self):
         hints = typing.get_type_hints(HP54600.WaveformPreamble)
         self.assertIs(hints["format"], HP54600.WaveformFormat)

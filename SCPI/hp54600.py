@@ -510,10 +510,10 @@ class HP54600(SCPI):
         """
         if channel is None:
             self.device.write(b":MEAS:SOUR?")
-            channel = self.device.read_int()
+            channel = int(self.device.readline().strip()[4:])
         else:
             self._assert_channel(channel)
-            self.device.write(f":MEAS:SOUR CHAN {channel}")
+            self.device.write(f":MEAS:SOUR CHAN{channel}")
         self._info("measurment source: %d", channel)
         return channel
 
