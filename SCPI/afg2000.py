@@ -83,6 +83,8 @@ class AFG2005(SCPI):
 
         Queries the current Settings if `function` is None, otherwise applies the given
         Settings (changes the output signal). Returns the Settings.
+        Applying settings also switches the output ON; use `function`, `frequency`,
+        `amplitude` and `offset` to change settings without enabling the output.
         """
         if function is None:
             self.device.write(b"SOUR:APPL?")
