@@ -760,7 +760,7 @@ class HP54600(SCPI):
         return intensity
 
     # WAVeform commands
-    class ByteOrder:
+    class ByteOrder(Enum):
         LSBfirst = "LSB"
         MSBfirst = "MSB"
 
