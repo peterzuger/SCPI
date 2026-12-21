@@ -248,30 +248,31 @@ class HP54600(SCPI):
         return t
 
     # MEASure commands
-    def measure_all(self):
+    @dataclass(frozen=True)
+    class Measurements:
+        frequency: float
+        period: float
+        nwidth: float
+        pwidth: float
+        risetime: float
+        falltime: float
+        Vpp: float
+        dutycycle: float
+        Vrms: float
+        Vmax: float
+        Vmin: float
+        Vtop: float
+        Vbase: float
+        Vavg: float
+        Vamp: float
+        Vovershoot: float
+        Vpreshoot: float
+
+    def measure_all(self) -> Measurements:
         self.device.write(b":MEAS:ALL?")
-
-        @dataclass(frozen=True)
-        class Measurments:
-            frequency: float
-            period: float
-            nwidth: float
-            pwidth: float
-            risetime: float
-            falltime: float
-            Vpp: float
-            dutycycle: float
-            Vrms: float
-            Vmax: float
-            Vmin: float
-            Vtop: float
-            Vbase: float
-            Vavg: float
-            Vamp: float
-            Vovershoot: float
-            Vpreshoot: float
-
-        return Measurments(*[float(i) for i in self.device.readline().split(",")])
+        return self.Measurements(
+            *[float(i) for i in self.device.readline().split(",")]
+        )
 
     class Slope(Enum):
         Positive = "+"
