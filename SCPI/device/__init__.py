@@ -15,7 +15,10 @@ def make_device(dev, **kwargs):
 
     if "/dev/" in dev:
         return SerialDevice(
-            dev, baudrate=kwargs.get("baudrate"), timeout=kwargs.get("timeout")
+            dev,
+            baudrate=kwargs.get("baudrate"),
+            timeout=kwargs.get("timeout"),
+            dsrdtr=kwargs.get("dsrdtr", False),
         )
 
     if "." in dev:
