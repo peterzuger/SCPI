@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
@@ -38,16 +39,17 @@ class AFG2005(SCPI):
         if not -10 <= offset <= 10:
             raise ValueError(f"-10 <= offset <= 10 (got {offset})")
 
+    @dataclass(frozen=True)
     class Settings:
-        def __init__(self, function, frequency=None, amplitude=None, offset=None):
-            self.function = function
-            self.frequency = frequency or ""
-            self.amplitude = amplitude or ""
-            self.offset = offset or ""
+        function: "AFG2005.Function"
+        frequency: Optional[float] = None
+        amplitude: Optional[float] = None
+        offset: Optional[float] = None
 
         def apply(self):
-            return (
-                f"{self.function.value} {self.frequency},{self.amplitude},{self.offset}"
+            params = (self.frequency, self.amplitude, self.offset)
+            return f"{self.function.value} " + ",".join(
+                "" if p is None else str(p) for p in params
             )
 
         @classmethod
