@@ -753,10 +753,10 @@ class HP54600(SCPI):
 
     def display_pixel(self, xy: tuple[int, int], intensity: Optional[int] = None):
         if intensity is None:
-            self.device.write(f":DISP:PIX? {xy[0]},{xy[0]}")
+            self.device.write(f":DISP:PIX? {xy[0]},{xy[1]}")
             intensity = self.device.read_int()
         else:
-            self.device.write(f":DISP:PIX {xy[0]},{xy[0]},{intensity}")
+            self.device.write(f":DISP:PIX {xy[0]},{xy[1]},{intensity}")
         self._info("display pixel intensity: %s,%s: %s", xy[0], xy[1], intensity)
         return intensity
 
