@@ -213,9 +213,7 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_limit_immediate(self, calc: int):
-        self._info(
-            "calculate %s limit immediate",
-        )
+        self._info("calculate %s limit immediate", calc)
         self.device.write(f":CALC{calc}:IMM")
 
     # DISPlay subsystem
