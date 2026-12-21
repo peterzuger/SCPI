@@ -11,7 +11,7 @@ def make_device(dev, **kwargs):
         return dev
 
     if "/dev/usbtmc" in dev:
-        return usbtmcDevice(dev)
+        return usbtmcDevice(dev, timeout=kwargs.get("timeout"))
 
     if "/dev/" in dev:
         return SerialDevice(
