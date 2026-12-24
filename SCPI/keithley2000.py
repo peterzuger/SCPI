@@ -228,10 +228,10 @@ class Keithley2000(SCPI):
         self._info("calculate %s percentage target %g", calc, target)
         return target
 
-    def calculate_kmath_aquire(self, calc: int):
+    def calculate_kmath_acquire(self, calc: int):
         """Use the current input reading as the percent calculation target of `calc`."""
         self._assert_calc(calc, 1)
-        self._info("calculate %s aquire percentage target", calc)
+        self._info("calculate %s acquire percentage target", calc)
         self.device.write(f":CALC{calc}:KMAT:PERC:ACQ")
 
     # LIMITS
@@ -615,10 +615,10 @@ class Keithley2000(SCPI):
         self._info("reference value %s: %g", function.name, value)
         return value
 
-    def reference_aquire(self, function: Function):
+    def reference_acquire(self, function: Function):
         """Use the current reading as the relative (REL) reference value for
         `function`."""
-        self._info("aquire reference value %s", function.name)
+        self._info("acquire reference value %s", function.name)
         self.device.write(f":{function.value}:REF:ACQ")
 
     def digits(self, function: Function, digits: Optional[int] = None):
@@ -868,7 +868,7 @@ class Keithley2000(SCPI):
         return threshold
 
     # STATus subsystem
-    class MeasurmentRegister(IntFlag):
+    class MeasurementRegister(IntFlag):
         ReadingOverflow = 1
         LowLimit = 2
         HighLimit = 4
@@ -888,7 +888,7 @@ class Keithley2000(SCPI):
         Idle = 1024
 
     class Register(Enum):
-        Measurment = ("MEAS", "MeasurmentRegister")
+        Measurement = ("MEAS", "MeasurementRegister")
         Questionable = ("QUES", "QuestionableRegister")
         Operation = ("OPER", "OperationRegister")
 

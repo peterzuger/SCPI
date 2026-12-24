@@ -35,7 +35,7 @@ class UnansweredQueriesTest(unittest.TestCase):
             ("calculate_kmath_factors", 2),
             ("calculate_kmath_units", 2),
             ("calculate_kmath_percent", 2),
-            ("calculate_kmath_aquire", 2),
+            ("calculate_kmath_acquire", 2),
             ("calculate_limits", 1),
             ("calculate_limit_state", 1),
             ("calculate_limit_clear", 1),
@@ -69,7 +69,7 @@ class Keithley2000QueriesTest(unittest.TestCase):
         dev = LoopbackDevice({":VOLT:DC:REF:STAT?": "1"})
         dmm = Keithley2000(dev)
         self.assertTrue(dmm.reference(dmm.Function.Voltage))
-        dmm.reference_aquire(dmm.Function.Voltage)
+        dmm.reference_acquire(dmm.Function.Voltage)
         self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
 
     def test_route_scan(self):
