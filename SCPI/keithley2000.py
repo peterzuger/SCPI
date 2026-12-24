@@ -1076,7 +1076,7 @@ class Keithley2000(SCPI):
         self._info("key %s", key)
 
         if isinstance(key, str):
-            key = {
+            keys = {
                 "SHIFT": 1,
                 "DCV": 2,
                 "ACV": 3,
@@ -1108,7 +1108,10 @@ class Keithley2000(SCPI):
                 "DIGITS": 30,
                 "RATE": 31,
                 "EXIT": 32,
-            }[key]
+            }
+            if key not in keys:
+                raise ValueError(f"invalid key {key!r}, valid: {', '.join(keys)}")
+            key = keys[key]
 
         self.device.write(f":SYST:KEY {int(key)}")
 
