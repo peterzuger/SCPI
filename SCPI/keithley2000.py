@@ -788,10 +788,10 @@ class Keithley2000(SCPI):
         (coeff, offset).
         """
         if coeff is None:
-            self.device.write(b":TEMP:TC:RJUN:REAL:TC?")
+            self.device.write(b":TEMP:TC:RJUN:REAL:TCO?")
             coeff = self.device.read_float()
         else:
-            self.device.write(f":TEMP:TC:RJUN:REAL:TC {coeff}")
+            self.device.write(f":TEMP:TC:RJUN:REAL:TCO {coeff}")
 
         if offset is None:
             self.device.write(b":TEMP:TC:RJUN:REAL:OFFSET?")
