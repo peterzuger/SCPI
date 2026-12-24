@@ -604,6 +604,8 @@ class HP54600(SCPI):
 
         Queries the current value if `math` is None, otherwise sets it. Returns the
         value.
+        Some firmware (e.g. 54600B A.01.33) only answers the query and rejects setting
+        it with "Undefined header"; use the front panel there.
         """
         if math is None:
             self.device.write(b":CHAN:MATH?")
