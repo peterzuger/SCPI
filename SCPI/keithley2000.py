@@ -50,7 +50,8 @@ class Keithley2000(SCPI):
     def fetch(self):
         """Return the latest reading (:FETC?) as a float, or None if it can't be parsed.
 
-        Does not trigger a new measurement.
+        Does not trigger a new measurement. Raises ValueError if there is no valid
+        reading, e.g. after changing the configuration.
         """
         self._info("fetch")
         self.device.write(b":FETC?")
@@ -58,6 +59,15 @@ class Keithley2000(SCPI):
             return self.device.read_float()
         except ValueError:
             return None
+        except TimeoutError:
+            # without a reading the query is not answered, only an error is queued
+            try:
+                codes = [code for code, _ in self.system_errors()]
+            except ValueError:
+                codes = []  # not an error but the late reading
+            if -230 in codes:
+                raise ValueError("no valid reading, use read() first") from None
+            raise
 
     def read(self):
         """Trigger and return a new reading (:READ?) as a float.

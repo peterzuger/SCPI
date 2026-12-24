@@ -72,6 +72,16 @@ class Keithley2000QueriesTest(unittest.TestCase):
         dmm.reference_acquire(dmm.Function.Voltage)
         self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
 
+    def test_fetch_without_reading(self):
+        dev = LoopbackDevice({"SYST:ERR?": '-230,"Data corrupt or stale"'})
+        with self.assertRaisesRegex(ValueError, "no valid reading"):
+            Keithley2000(dev).fetch()
+
+    def test_fetch_late_reading(self):
+        dev = LoopbackDevice({"SYST:ERR?": "+1.5E+00"})
+        with self.assertRaises(TimeoutError):
+            Keithley2000(dev).fetch()
+
     def test_route_scan(self):
         dmm = Keithley2000(LoopbackDevice({":ROUT:SCAN:INT?": "(@1:4)"}))
         self.assertEqual(dmm.route_scan(dmm.Route.Internal), [1, 2, 3, 4])
