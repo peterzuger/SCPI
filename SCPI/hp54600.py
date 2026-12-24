@@ -333,7 +333,7 @@ class HP54600(SCPI):
         },
     )
 
-    def measurment_delay_parameters(
+    def measurement_delay_parameters(
         self, edges: Optional[list[DelayParameter, DelayParameter]] = None
     ):
         """Set or query the edges used for the delay measurement.
@@ -346,7 +346,7 @@ class HP54600(SCPI):
             edges = list(float(i) for i in self.device.readline().split(","))
         else:
             self.device.write(f":MEAS:DEF DEL,{edges[0]},{edges[1]}")
-        self._info("measurment delay parameters: %s,%s", *edges)
+        self._info("measurement delay parameters: %s,%s", *edges)
         return edges
 
     class Thresholds(Enum):
@@ -354,7 +354,7 @@ class HP54600(SCPI):
         T2080 = "T2080"
         Voltage = "VOLTage"
 
-    def measurment_thresholds(self, thresholds: Optional[Thresholds] = None):
+    def measurement_thresholds(self, thresholds: Optional[Thresholds] = None):
         """Set or query the measurement threshold mode (`Thresholds`: T1090, T2080,
         Voltage).
 
@@ -366,10 +366,10 @@ class HP54600(SCPI):
             thresholds = self.Thresholds(self.device.readline())
         else:
             self.device.write(f":MEAS:THR {thresholds.value}")
-        self._info("measurment thresholds: %s", thresholds.name)
+        self._info("measurement thresholds: %s", thresholds.name)
         return thresholds
 
-    def measurment_voltage_thresholds(
+    def measurement_voltage_thresholds(
         self, lower: Optional[float] = None, upper: Optional[float] = None
     ):
         """Set or query the lower and upper measurement voltage thresholds in V.
@@ -389,7 +389,7 @@ class HP54600(SCPI):
         else:
             self.device.write(f":MEAS:UPP {upper}")
 
-        self._info("measurment voltage thresholds: %g, %g", lower, upper)
+        self._info("measurement voltage thresholds: %g, %g", lower, upper)
         return lower, upper
 
     class Marker(Enum):
@@ -402,7 +402,7 @@ class HP54600(SCPI):
         VoltagePercentageStart = "VPSTA"
         VoltagePercentageStop = "VPSTO"
 
-    def measurment_marker(self, marker: Marker, position: Optional[float] = None):
+    def measurement_marker(self, marker: Marker, position: Optional[float] = None):
         """Set or query the position of a measurement marker (`Marker` enum).
 
         Time markers in s, voltage markers in V. Queries the current value if `position`
@@ -456,7 +456,7 @@ class HP54600(SCPI):
         self._info("measurements set 360°")
         self.device.write(b":MEAS:SET360")
 
-    def measurment_show(self, state: Optional[bool] = None):
+    def measurement_show(self, state: Optional[bool] = None):
         """Set or query whether measurement markers are shown on the display.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -467,10 +467,10 @@ class HP54600(SCPI):
             state = self.device.read_bool()
         else:
             self.device.write(f":MEAS:SHOW {self._bool_state(state)}")
-        self._info("measurment show: %s", state)
+        self._info("measurement show: %s", state)
         return state
 
-    def measurment_source(self, channel: Optional[int] = None):
+    def measurement_source(self, channel: Optional[int] = None):
         """Set or query the channel used as the measurement source.
 
         Queries the current value if `channel` is None, otherwise sets it. Returns the
@@ -482,7 +482,7 @@ class HP54600(SCPI):
         else:
             self._assert_channel(channel)
             self.device.write(f":MEAS:SOUR CHAN{channel}")
-        self._info("measurment source: %d", channel)
+        self._info("measurement source: %d", channel)
         return channel
 
     class Measurement(Enum):
@@ -494,7 +494,7 @@ class HP54600(SCPI):
         Overshoot = "OVER"
         Period = "PER"
         Phase = "PHAS"  # Settings conflict
-        PostiveWidth = "PWID"
+        PositiveWidth = "PWID"
         Preshoot = "PRES"
         RiseTime = "RIS"
         TimeDelta = "TDEL"

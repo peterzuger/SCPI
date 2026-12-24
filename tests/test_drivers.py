@@ -164,11 +164,11 @@ class HP54600Test(unittest.TestCase):
         HP54600(dev).display_inverse(False)
         self.assertEqual(dev.written, [":DISP:INV OFF"])
 
-    def test_measurment_source(self):
+    def test_measurement_source(self):
         dev = LoopbackDevice({":MEAS:SOUR?": "CHAN2"})
         scope = HP54600(dev)
-        self.assertEqual(scope.measurment_source(), 2)
-        scope.measurment_source(1)
+        self.assertEqual(scope.measurement_source(), 2)
+        scope.measurement_source(1)
         self.assertEqual(dev.written[-1], ":MEAS:SOUR CHAN1")
 
     def test_type_hints(self):
