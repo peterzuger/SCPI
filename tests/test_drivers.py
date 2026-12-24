@@ -109,6 +109,10 @@ class Keithley2000QueriesTest(unittest.TestCase):
         dev.responses[":FETC?"] = "2.5"
         self.assertEqual(next(readings), 2.5)
 
+    def test_return_types(self):
+        for name in ("fetch", "function", "range", "calculate_format"):
+            self.assertIn("return", typing.get_type_hints(getattr(Keithley2000, name)))
+
     def test_format_elements(self):
         dev = LoopbackDevice()
         F = Keithley2000.FormatElements
