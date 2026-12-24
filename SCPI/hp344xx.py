@@ -223,12 +223,25 @@ class HP344xx(SCPI):
         self._info("initiate")
         self.device.write("INIT")
 
+    def _nothing_to_fetch(self) -> bool:
+        # DATA:POIN? is answered after a running measurement has completed
+        return self.data_points() == 0
+
     def fetch(self) -> float | list[float]:
         """Return the readings taken since the last `initiate()` (FETCh?).
 
         Waits until the measurement has completed.
+
+        Raises:
+            ValueError: If reading memory is empty. The instrument does not
+                answer `FETCh?` in that case, so the query would time out.
         """
         self._info("fetch")
+        if self._nothing_to_fetch():
+            raise ValueError(
+                "reading memory is empty, nothing to fetch; "
+                "call initiate() first (or read() for a single measurement)"
+            )
         self.device.write("FETC?")
         return self._read_readings()
 

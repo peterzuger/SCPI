@@ -175,6 +175,12 @@ class HP34410A(HP344xx):
         self._info("%s peak detection: %s", function.name, state)
         return state
 
+    def _nothing_to_fetch(self) -> bool:
+        # DATA:POIN? is answered immediately, 0 can also mean still measuring
+        R = self.OperationRegister
+        busy = self.operation_condition() & (R.Measuring | R.WaitingForTrigger)
+        return not busy and super()._nothing_to_fetch()
+
     def fetch_peak(self, function: HP344xx.Function) -> dict[str, float]:
         """Return the peak values of the last measurement with peak detection
         (FETCh:...:PEAK).

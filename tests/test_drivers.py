@@ -64,6 +64,18 @@ class SystemErrorTest(unittest.TestCase):
         self.assertEqual(psu.device.written, [])
 
 
+class FetchTest(unittest.TestCase):
+    def test_empty(self):
+        with self.assertRaises(ValueError):
+            HP34401A(LoopbackDevice({"DATA:POIN?": "0"})).fetch()
+
+    def test_still_measuring(self):
+        dev = LoopbackDevice(
+            {"STAT:OPER:COND?": "+16", "DATA:POIN?": "+0", "FETC?": "1.5"}
+        )
+        self.assertEqual(HP34410A(dev).fetch(), 1.5)
+
+
 class HP54600Test(unittest.TestCase):
     def test_digitize(self):
         dev = LoopbackDevice()
