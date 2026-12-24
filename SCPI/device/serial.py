@@ -73,6 +73,15 @@ class SerialDevice(Device):
         """Discard received data that has not been read."""
         self._ser.reset_input_buffer()
 
+    def drain(self, quiet: float = 1.0):
+        """Discard received data until nothing arrives for `quiet` seconds."""
+        self._ser.timeout = quiet
+        try:
+            while self._ser.read(1):
+                self._ser.reset_input_buffer()
+        finally:
+            self._ser.timeout = self._timeout
+
     def _read(self, n=1):
         return self._ser.read(n)
 

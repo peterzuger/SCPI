@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 from SCPI import SCPI
-from SCPI.device import LoopbackDevice
+from SCPI.device import LoopbackDevice, SerialDevice
 
 
 class LoopbackDeviceTest(unittest.TestCase):
@@ -63,6 +63,21 @@ class SCPITest(unittest.TestCase):
         with mock.patch.object(dev, "_set_timeout") as set_timeout:
             self.assertTrue(SCPI(dev).test())
         self.assertEqual(set_timeout.mock_calls, [mock.call(30.0), mock.call(5.0)])
+
+    def test_synchronize(self):
+        with mock.patch("serial.Serial") as serial:
+            port = serial.return_value
+            port.read.side_effect = [b"A", b""]
+            SCPI(SerialDevice("/dev/null", 9600, timeout=5.0)).synchronize()
+        port.write.assert_any_call(b"*IDN?")
+        port.reset_input_buffer.assert_called_once()
+        self.assertEqual(port.timeout, 5.0)
+
+    def test_synchronize_not_serial(self):
+        dev = LoopbackDevice({"*IDN?": "ACME", "VAL?": "1.5"})
+        scpi = SCPI(dev)
+        scpi.synchronize()
+        self.assertEqual(scpi.scpi_query("VAL?"), "1.5")
 
     def test_raw(self):
         dev = LoopbackDevice({"SYST:ERR?": '0,"No error"'})

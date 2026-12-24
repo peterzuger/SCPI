@@ -4,7 +4,7 @@ import time
 from enum import IntFlag
 from typing import Optional
 
-from .device import Device, make_device
+from .device import Device, SerialDevice, make_device
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,19 @@ class SCPI:
     def _write(self, command: str | bytes):
         """Send a command, drivers can override it to e.g. add delays."""
         self.device.write(command)
+
+    def synchronize(self):
+        """Discard late responses after a communication error.
+
+        Some instruments only send an overdue response when they receive the next
+        command, so send a query and discard everything that comes back. Does nothing
+        for sockets and USB-TMC, reopening these already discards old responses.
+        """
+        if not isinstance(self.device, SerialDevice):
+            return
+        self._info("synchronize")
+        self._write(b"*IDN?")
+        self.device.drain()
 
     def __enter__(self):
         return self
