@@ -186,7 +186,7 @@ class HP54600(SCPI):
         Returns True if a trigger has occurred since the last query.
         """
         self._info("ter")
-        self.device.write(b":TER")
+        self.device.write(b":TER?")
         return self.device.read_bool()
 
     def vautoscale(self):
