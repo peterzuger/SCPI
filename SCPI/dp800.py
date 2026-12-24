@@ -1091,14 +1091,6 @@ class DP800(SCPI):
     # TODO: :SYSTem:COMMunicate:GPIB/LAN/RS232 commands
     # TODO: :SYSTem:CONTrast
 
-    def system_error(self):
-        """Read the next error from the error queue. Returns (code, message) as
-        strings."""
-        self._write(b":SYST:ERR?")
-        err, msg = self.device.readline().split(",", 1)
-        self._info("error: %s", msg)
-        return err, msg[1:-1]
-
     def system_key_lock(self, key: str, state: Optional[bool] = None):
         """Lock/unlock or query a single front panel `key` (e.g. "OUTPUT1", "CH2").
 

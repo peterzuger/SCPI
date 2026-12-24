@@ -1009,14 +1009,6 @@ class Keithley2000(SCPI):
         self._info("version: %s", ver)
         return ver
 
-    def system_error(self):
-        """Read the next error from the error queue. Returns (code, message) as
-        strings."""
-        self.device.write(b":SYST:ERR?")
-        err, msg = self.device.readline().split(",")
-        self._info("error: %s", msg)
-        return err, msg[1:-1]
-
     def system_autozero(self, state: Optional[bool] = None):
         """Enable/disable or query autozero.
 

@@ -660,27 +660,6 @@ class HP344xx(SCPI):
         self._info("beeper: %s", state)
         return state
 
-    def system_error(self) -> tuple[int, str]:
-        """Read and remove the oldest entry of the error queue (SYSTem:ERRor?).
-
-        Returns (code, message); code 0 means no error.
-        """
-        code, _, message = self._query("SYST:ERR?").partition(",")
-        error = (int(code), message.strip('"'))
-        self._info("system error: %s", error)
-        return error
-
-    def system_errors(self) -> list[tuple[int, str]]:
-        """Read and remove all entries of the error queue as (code, message) tuples."""
-        errors = []
-        # the queue holds at most 20 entries
-        for _ in range(21):
-            error = self.system_error()
-            if error[0] == 0:
-                break
-            errors.append(error)
-        return errors
-
     def system_version(self) -> str:
         """Return the SCPI version the meter complies with (SYSTem:VERSion?)."""
         version = self._query("SYST:VERS?")

@@ -10,9 +10,14 @@ class MP711127(SCPI):
     MAX_VOLTAGE = 30.0
     MAX_CURRENT = 5.0
     MAX_POWER = 150.0
+    UNSUPPORTED = frozenset({"system_error", "system_errors"})
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
+
+    def system_error(self) -> tuple[int, str]:
+        """Not supported by this instrument (SYST:ERR?)."""
+        raise ValueError(f"error queue not supported by {type(self).__name__}")
 
     # Measurment Commands
     def measure_voltage(self):

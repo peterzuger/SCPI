@@ -12,6 +12,29 @@ from SCPI.hp34401 import HP34401A
 from SCPI.hp34410 import HP34410A
 from SCPI.hp54600 import HP54600, HP54601
 from SCPI.keithley2000 import Keithley2000
+from SCPI.mp711100 import MP711127
+
+
+class SystemErrorTest(unittest.TestCase):
+    def test_formats(self):
+        for response, error in (
+            ('+0,"No error"', (0, "No error")),
+            ("No Error", (0, "No error")),
+            ("+0", (0, "No error")),
+            ("-222", (-222, "Data out of range")),
+            ('-113,"Undefined header"', (-113, "Undefined header")),
+        ):
+            for cls in (AFG2005, DP832, HP34401A, HP54600, Keithley2000):
+                self.assertEqual(
+                    cls(LoopbackDevice({"SYST:ERR?": response})).system_error(), error
+                )
+
+    def test_unsupported(self):
+        psu = MP711127(LoopbackDevice())
+        for method in (psu.system_error, psu.system_errors):
+            with self.assertRaisesRegex(ValueError, "not supported"):
+                method()
+        self.assertEqual(psu.device.written, [])
 
 
 class HP54600Test(unittest.TestCase):
@@ -235,8 +258,8 @@ class DP800Test(unittest.TestCase):
         self.assertEqual(dev.written[-1], ":TRIG:OUT:COND D2,AUTO")
 
     def test_system_error(self):
-        dev, psu = self.psu({":SYST:ERR?": '-113,"Undefined header; keyword"'})
-        self.assertEqual(psu.system_error(), ("-113", "Undefined header; keyword"))
+        dev, psu = self.psu({"SYST:ERR?": '-113,"Undefined header; keyword"'})
+        self.assertEqual(psu.system_error(), (-113, "Undefined header; keyword"))
 
     def test_self_test(self):
         dev, psu = self.psu({"*TST?": "TopBoard:PASS,BottomBoard:FAIL,Fan:PASS"})

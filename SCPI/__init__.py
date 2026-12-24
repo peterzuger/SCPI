@@ -18,6 +18,51 @@ class SCPI:
 
     # names of methods the instrument model does not support
     UNSUPPORTED: frozenset[str] = frozenset()
+    # descriptions for instruments that only answer SYST:ERR? with the code
+    ERRORS = {
+        -100: "Command error (unknown command)",
+        -101: "Invalid character",
+        -102: "Syntax error",
+        -103: "Invalid separator",
+        -104: "Data type error",
+        -105: "GET not allowed",
+        -108: "Parameter not allowed",
+        -109: "Missing parameter",
+        -112: "Program mnemonic too long",
+        -113: "Undefined header",
+        -121: "Invalid character in number",
+        -123: "Numeric overflow",
+        -124: "Too many digits",
+        -128: "Numeric data not allowed",
+        -130: "Suffix error",
+        -131: "Invalid suffix",
+        -138: "Suffix not allowed",
+        -140: "Character data error",
+        -141: "Invalid character data",
+        -144: "Character data too long",
+        -148: "Character data not allowed",
+        -150: "String data error",
+        -151: "Invalid string data",
+        -158: "String data not allowed",
+        -160: "Block data error",
+        -161: "Invalid block data",
+        -168: "Block data not allowed",
+        -170: "Expression error",
+        -171: "Invalid expression",
+        -178: "Expression data not allowed",
+        -200: "Execution error",
+        -211: "Trigger ignored",
+        -221: "Settings conflict",
+        -222: "Data out of range",
+        -223: "Too much data",
+        -310: "System error",
+        -350: "Too many errors",
+        -400: "Query error",
+        -410: "Query INTERRUPTED",
+        -420: "Query UNTERMINATED",
+        -430: "Query DEADLOCKED",
+        -440: "Query UNTERMINATED after indefinite response",
+    }
     # s to wait at least for the result of the self test
     TEST_TIMEOUT = 30.0
 
@@ -80,6 +125,39 @@ class SCPI:
         data = self.device.read_binary_block()
         self._info("raw binary query: %s -> %d bytes", command, len(data))
         return data
+
+    def _parse_error(self, response: str) -> tuple[int, str]:
+        """Parse an error like '-113,"Undefined header"', "-113" or "No Error"."""
+        code, _, message = response.partition(",")
+        try:
+            number = int(code)
+        except ValueError:
+            if "no error" in response.lower():
+                return 0, "No error"
+            raise ValueError(f"invalid error response: {response!r}") from None
+        if not message:
+            message = "No error" if number == 0 else self.ERRORS.get(number, "")
+        return number, message.strip().strip('"')
+
+    def system_error(self) -> tuple[int, str]:
+        """Read and remove the oldest entry of the error queue (SYSTem:ERRor?).
+
+        Returns (code, message); code 0 means no error.
+        """
+        error = self._parse_error(self.scpi_query("SYST:ERR?"))
+        self._info("system error: %s", error)
+        return error
+
+    def system_errors(self, limit: int = 20) -> list[tuple[int, str]]:
+        """Read and remove up to `limit` entries of the error queue as
+        (code, message) tuples."""
+        errors = []
+        for _ in range(limit):
+            error = self.system_error()
+            if error[0] == 0:
+                break
+            errors.append(error)
+        return errors
 
     # IEEE-488.2 common commands and queries
     def identification(self) -> str:
