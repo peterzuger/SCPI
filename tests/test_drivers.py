@@ -3,6 +3,7 @@ import math
 import struct
 import typing
 import unittest
+from unittest import mock
 
 from SCPI.afg2000 import AFG2005
 from SCPI.device import LoopbackDevice
@@ -137,6 +138,14 @@ class DP800Test(unittest.TestCase):
         psu = model(dev)
         psu.SETTLE = 0
         return dev, psu
+
+    def test_settle(self):
+        dev, psu = self.psu({"*IDN?": "RIGOL"})
+        psu.SETTLE = 10
+        psu.clear()
+        with mock.patch("time.sleep") as sleep:
+            psu.identification()
+        sleep.assert_called_once()
 
     def test_apply_query_channel(self):
         dev, psu = self.psu({":APPL? CH1": "CH1:30V/3A,26.000,0.100"})

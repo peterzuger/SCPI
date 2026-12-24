@@ -61,18 +61,6 @@ class DP800(SCPI):
         if (b"?" if isinstance(command, bytes) else "?") not in command:
             self._last_set = time.monotonic()
 
-    def scpi_write(self, command: str):
-        """Send a raw SCPI command without reading a response."""
-        self._info("raw write: %s", command)
-        self._write(command)
-
-    def scpi_query(self, command: str) -> str:
-        """Send a raw SCPI query and return the response line."""
-        self._write(command)
-        response = self.device.readline()
-        self._info("raw query: %s -> %s", command, response)
-        return response
-
     def _channels(self) -> list[int]:
         return sorted(self.CHANNELS) if self.CHANNELS else [1, 2, 3]
 

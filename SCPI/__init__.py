@@ -31,6 +31,10 @@ class SCPI:
     def _info(self, msg, *args):
         self._log(logging.INFO, msg, *args)
 
+    def _write(self, command: str | bytes):
+        """Send a command, drivers can override it to e.g. add delays."""
+        self.device.write(command)
+
     def __enter__(self):
         return self
 
@@ -46,18 +50,18 @@ class SCPI:
     def scpi_write(self, command: str):
         """Send a raw SCPI command without reading a response."""
         self._info("raw write: %s", command)
-        self.device.write(command)
+        self._write(command)
 
     def scpi_query(self, command: str) -> str:
         """Send a raw SCPI query and return the response line."""
-        self.device.write(command)
+        self._write(command)
         response = self.device.readline()
         self._info("raw query: %s -> %s", command, response)
         return response
 
     def scpi_query_binary(self, command: str) -> bytes:
         """Send a raw SCPI query and return the IEEE-488.2 binary block response."""
-        self.device.write(command)
+        self._write(command)
         data = self.device.read_binary_block()
         self._info("raw binary query: %s -> %d bytes", command, len(data))
         return data
@@ -65,7 +69,7 @@ class SCPI:
     # IEEE-488.2 common commands and queries
     def identification(self) -> str:
         """Query the identification string (manufacturer, model, serial, firmware)."""
-        self.device.write(b"*IDN?")
+        self._write(b"*IDN?")
         identification = self.device.readline()
         self._info("identification code: %s", identification)
         return identification
@@ -74,12 +78,12 @@ class SCPI:
         """Reset the instrument to its factory default state (*RST)."""
         self._info("reset")
         # ensure previous commands are ignored with the initial newline
-        self.device.write(b"\n*RST")
+        self._write(b"\n*RST")
 
     def test(self):
         """Run the instrument self test. Returns True if it passed."""
         self._info("self test")
-        self.device.write(b"*TST?")
+        self._write(b"*TST?")
         return not self.device.read_bool()
 
     def operation_complete(self, timeout: float = 10.0):
@@ -88,7 +92,7 @@ class SCPI:
         Returns True, or raises TimeoutError after `timeout` seconds.
         """
         self._info("operation complete?")
-        self.device.write(b"*OPC?")
+        self._write(b"*OPC?")
 
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -103,12 +107,12 @@ class SCPI:
     def wait(self):
         """Make the instrument finish pending commands before executing new ones (*WAI)."""
         self._info("wait")
-        self.device.write(b"*WAI")
+        self._write(b"*WAI")
 
     def clear(self):
         """Clear the status registers and the error queue (*CLS)."""
         self._info("clear")
-        self.device.write(b"*CLS")
+        self._write(b"*CLS")
 
     class EventStatusRegister(IntFlag):
         OperationComplete = 1
@@ -126,16 +130,16 @@ class SCPI:
         Queries the current mask if `mask` is None, otherwise sets it. Returns the mask.
         """
         if mask is None:
-            self.device.write(b"*ESE?")
+            self._write(b"*ESE?")
             mask = self.EventStatusRegister(self.device.read_int())
         else:
-            self.device.write(f"*ESE {mask.value}")
+            self._write(f"*ESE {mask.value}")
         self._info("Event Status Register mask %s", mask.name)
         return mask
 
     def event_status_register(self):
         """Query and clear the Event Status Register (*ESR?)."""
-        self.device.write(b"*ESR?")
+        self._write(b"*ESR?")
         val = self.EventStatusRegister(self.device.read_int())
         self._info("Event Status Register: %s", val.name)
         return val
@@ -155,16 +159,16 @@ class SCPI:
         Queries the current mask if `mask` is None, otherwise sets it. Returns the mask.
         """
         if mask is None:
-            self.device.write(b"*SRE?")
+            self._write(b"*SRE?")
             mask = self.ServiceRequestRegister(self.device.read_int())
         else:
-            self.device.write(f"*SRE {mask.value}")
+            self._write(f"*SRE {mask.value}")
         self._info("Service Request Register mask %s", mask.name)
         return mask
 
     def service_request_register(self):
         """Query the Status Byte register (*STB?)."""
-        self.device.write(b"*STB?")
+        self._write(b"*STB?")
         val = self.ServiceRequestRegister(self.device.read_int())
         self._info("Service Request Register: %s", val.name)
         return val
@@ -172,4 +176,4 @@ class SCPI:
     def trigger(self):
         """Send a bus trigger to the instrument (*TRG)."""
         self._info("trigger")
-        self.device.write(b"*TRG")
+        self._write(b"*TRG")
