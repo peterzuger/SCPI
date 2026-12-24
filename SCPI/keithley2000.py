@@ -920,7 +920,8 @@ class Keithley2000(SCPI):
             self.device.write(f":STAT:{register.value[0]}:ENAB?")
             value = register.get_type(self)(self.device.read_int())
         else:
-            self.device.write(f":STAT:{register.value[0]}:ENAB {value}")
+            self.device.write(f":STAT:{register.value[0]}:ENAB {int(value)}")
+            value = register.get_type(self)(value)
         self._info("enable register %s value: %s", register.name, value)
         return value
 
