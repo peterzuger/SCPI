@@ -89,6 +89,16 @@ class Keithley2000QueriesTest(unittest.TestCase):
         dmm = Keithley2000(LoopbackDevice({":FREQ:THR:VOLT:RANG?": "10.000000"}))
         self.assertEqual(dmm.threshold(dmm.Function.Frequency), 10.0)
 
+    def test_continuous_reading(self):
+        dev = LoopbackDevice({":FETC?": "1.5"})
+        readings = Keithley2000(dev).continuous_reading()
+        self.assertEqual(next(readings), 1.5)
+        dev.responses.clear()
+        with self.assertRaises(TimeoutError):
+            next(readings)
+        dev.responses[":FETC?"] = "2.5"
+        self.assertEqual(next(readings), 2.5)
+
     def test_format_elements(self):
         dev = LoopbackDevice()
         F = Keithley2000.FormatElements

@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+from collections.abc import Iterator
 from enum import Enum, Flag, IntFlag
 from typing import Optional
 
@@ -1428,14 +1429,7 @@ class Keithley2000(SCPI):
         self._info("Voltage %s dBm impedance: °%g", t.name, impedance)
         return impedance
 
-    class Reader:
-        def __init__(self, device):
-            self.device = device
-
-        def __next__(self):
-            return self.device.fetch()
-
-    def continous_reading(self):
-        """Return a Reader object; each `next()` on it returns a new `fetch()`
-        reading."""
-        return self.Reader(self)
+    def continuous_reading(self) -> Iterator[float]:
+        """Return an iterator; each `next()` on it returns a new `fetch()` reading."""
+        # unlike a generator this can continue after an error, e.g. a timeout
+        return iter(self.fetch, object())
