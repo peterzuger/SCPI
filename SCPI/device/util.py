@@ -37,6 +37,7 @@ class BaseDevice:
 
 class Device(BaseDevice):
     _timeout = None
+    messages = 0  # number of write() calls
 
     def __init__(self, name, end):
         self.name = name
@@ -75,6 +76,7 @@ class Device(BaseDevice):
         return data
 
     def write(self, buf=None, end=Missing):
+        self.messages += 1
         if buf:
             if isinstance(buf, str):
                 self._debug('write: "%.60s"', buf[:60])
