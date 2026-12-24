@@ -1045,19 +1045,23 @@ class HP54600(SCPI):
         F = self.WaveformFormat
         T = self.AcquireType
 
-        data = self.device.readline().split(",")
+        line = self.device.readline()
+        data = line.split(",")
 
-        return self.WaveformPreamble(
-            {0: F.Ascii, 1: F.Byte, 2: F.Word}[int(data[0])],
-            {0: T.Average, 1: T.Normal, 2: T.Peak}[int(data[1])],
-            int(data[2]),
-            float(data[4]),
-            float(data[5]),
-            int(data[6]),
-            float(data[7]),
-            float(data[8]),
-            int(data[9]),
-        )
+        try:
+            return self.WaveformPreamble(
+                {0: F.Ascii, 1: F.Byte, 2: F.Word}[int(data[0])],
+                {0: T.Average, 1: T.Normal, 2: T.Peak}[int(data[1])],
+                int(data[2]),
+                float(data[4]),
+                float(data[5]),
+                int(data[6]),
+                float(data[7]),
+                float(data[8]),
+                int(data[9]),
+            )
+        except (KeyError, ValueError, IndexError) as e:
+            raise ValueError(f"invalid waveform preamble response: {line!r}") from e
 
     def waveform_source(self, source: Optional[int] = None, function: bool = False):
         """Set or query the channel (or function if `function=True`) used as waveform
