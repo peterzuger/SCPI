@@ -561,10 +561,10 @@ class Keithley2000(SCPI):
         value.
         """
         if state is None:
-            self.device.write(f":{function.value}:STAT?")
+            self.device.write(f":{function.value}:REF:STAT?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":{function.value}:STAT {int(state)}")
+            self.device.write(f":{function.value}:REF:STAT {int(state)}")
         self._info("reference mode %s: %s", function.name, state)
         return state
 
@@ -586,7 +586,7 @@ class Keithley2000(SCPI):
         """Use the current reading as the relative (REL) reference value for
         `function`."""
         self._info("aquire reference value %s", function.name)
-        self.device.write(f":{function.value}:ACQ")
+        self.device.write(f":{function.value}:REF:ACQ")
 
     def digits(self, function: Function, digits: Optional[int] = None):
         """Set or query the display resolution (4-7 digits) for `function`.

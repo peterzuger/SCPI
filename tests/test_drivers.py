@@ -42,6 +42,15 @@ class UnansweredQueriesTest(unittest.TestCase):
         self.assertFalse(DP832(dev).system_key_lock("ALL"))
 
 
+class Keithley2000QueriesTest(unittest.TestCase):
+    def test_reference(self):
+        dev = LoopbackDevice({":VOLT:DC:REF:STAT?": "1"})
+        dmm = Keithley2000(dev)
+        self.assertTrue(dmm.reference(dmm.Function.Voltage))
+        dmm.reference_aquire(dmm.Function.Voltage)
+        self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
+
+
 class SystemErrorTest(unittest.TestCase):
     def test_formats(self):
         for response, error in (
