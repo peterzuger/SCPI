@@ -108,6 +108,7 @@ class Keithley2000(SCPI):
         Use a `CALC1Format` member (NONE, MXB, Percent) for calc 1, a `CALC2Format`
         member (NONE, Mean, StandardDeviation, Max, Min) for calc 2.
         """
+        self._assert_calc(calc, 1, 2)
         if form is None:
             self.device.write(f":CALC{calc}:FORM?")
             _format = self.CALC1Format if calc == 1 else self.CALC2Format
@@ -123,6 +124,7 @@ class Keithley2000(SCPI):
         Queries the current value if `state` is None, otherwise sets it. Returns the
         value.
         """
+        self._assert_calc(calc, 1, 2)
         if state is None:
             self.device.write(f":CALC{calc}:STAT?")
             state = self.device.read_bool()
@@ -134,6 +136,7 @@ class Keithley2000(SCPI):
     def calculate_data(self, calc: int):
         """Return the result of calculate subsystem `calc` as a float, or None if it
         can't be parsed."""
+        self._assert_calc(calc, 1, 2)
         self.device.write(f":CALC{calc}:DATA?")
         self._info("calculate %d data", calc)
         try:
@@ -141,12 +144,20 @@ class Keithley2000(SCPI):
         except ValueError:
             return None
 
+    @staticmethod
+    def _assert_calc(calc: int, *valid: int):
+        # the instrument doesn't answer queries a calculate subsystem doesn't have
+        if calc not in valid:
+            raise ValueError(f"not available for CALC{calc}, valid: {list(valid)}")
+
     def calculate_immediate(self, calc: int, read: bool = False):
         """Recalculate calculate subsystem `calc` (e.g. CALC2 statistics on buffer
         data).
 
-        If `read` is True, also returns the result as a float; otherwise returns None.
+        `calc` is 2 or 3. If `read` is True (CALC2 only), also returns the result as a
+        float; otherwise returns None.
         """
+        self._assert_calc(calc, 2, *(() if read else (3,)))
         val = None
         if read:
             self.device.write(f":CALC{calc}:IMM?")
@@ -168,6 +179,7 @@ class Keithley2000(SCPI):
 
         Each of `m`/`b` is queried if None, otherwise set. Returns the tuple (m, b).
         """
+        self._assert_calc(calc, 1)
         if m is None:
             self.device.write(f":CALC{calc}:KMAT:MMF?")
             m = self.device.read_float()
@@ -190,6 +202,7 @@ class Keithley2000(SCPI):
         value.
         `unit` must be exactly 3 characters.
         """
+        self._assert_calc(calc, 1)
         if unit is None:
             self.device.write(f":CALC{calc}:KMAT:MUN?")
             unit = self.device.read_string()
@@ -206,6 +219,7 @@ class Keithley2000(SCPI):
         Queries the current value if `target` is None, otherwise sets it. Returns the
         value.
         """
+        self._assert_calc(calc, 1)
         if target is None:
             self.device.write(f":CALC{calc}:KMAT:PERC?")
             target = self.device.read_float()
@@ -216,6 +230,7 @@ class Keithley2000(SCPI):
 
     def calculate_kmath_aquire(self, calc: int):
         """Use the current input reading as the percent calculation target of `calc`."""
+        self._assert_calc(calc, 1)
         self._info("calculate %s aquire percentage target", calc)
         self.device.write(f":CALC{calc}:KMAT:PERC:ACQ")
 
@@ -232,6 +247,7 @@ class Keithley2000(SCPI):
         Each of `lower`/`upper` is queried if None, otherwise set. Returns the tuple
         (lower, upper).
         """
+        self._assert_calc(calc, 3)
         if lower is None:
             self.device.write(f":CALC{calc}:LIM:LOW?")
             lower = self.device.read_float()
@@ -253,6 +269,7 @@ class Keithley2000(SCPI):
         Queries the current value if `state` is None, otherwise sets it. Returns the
         value.
         """
+        self._assert_calc(calc, 3)
         if state is None:
             self.device.write(f":CALC{calc}:LIM:STAT?")
             state = self.device.read_bool()
@@ -262,13 +279,16 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_limit_fail(self, calc: int):
-        """Return True if the limit test of calculate subsystem `calc` failed."""
+        """Return True if the limit test of calculate subsystem `calc` (3) failed."""
+        # the manual documents 1 as passed, the instrument returns 1 on failure
+        self._assert_calc(calc, 3)
         self._info("calculate %s fail?", calc)
         self.device.write(f":CALC{calc}:LIM:FAIL?")
         return self.device.read_bool()
 
     def calculate_limit_clear(self, calc: int):
         """Clear the latched limit test failure of calculate subsystem `calc`."""
+        self._assert_calc(calc, 3)
         self._info("calculate %s clear", calc)
         self.device.write(f":CALC{calc}:LIM:CLE")
 
@@ -279,6 +299,7 @@ class Keithley2000(SCPI):
         Queries the current value if `state` is None, otherwise sets it. Returns the
         value.
         """
+        self._assert_calc(calc, 3)
         if state is None:
             self.device.write(f":CALC{calc}:LIM:CLE:AUTO?")
             state = self.device.read_bool()
@@ -289,6 +310,7 @@ class Keithley2000(SCPI):
 
     def calculate_limit_immediate(self, calc: int):
         """Re-run the limit test of calculate subsystem `calc` on the current data."""
+        self._assert_calc(calc, 3)
         self._info("calculate %s limit immediate", calc)
         self.device.write(f":CALC{calc}:IMM")
 

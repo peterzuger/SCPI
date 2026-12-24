@@ -23,6 +23,28 @@ class UnansweredQueriesTest(unittest.TestCase):
             getattr(driver, method)(*args)
         self.assertEqual(driver.device.written, [])
 
+    def test_keithley(self):
+        self.assertRejected(Keithley2000(LoopbackDevice()), "calculate_limit_fail", 1)
+        self.assertRejected(
+            Keithley2000(LoopbackDevice()), "calculate_immediate", 1, True
+        )
+        for method, calc in (
+            ("calculate_format", 3),
+            ("calculate_state", 3),
+            ("calculate_data", 3),
+            ("calculate_kmath_factors", 2),
+            ("calculate_kmath_units", 2),
+            ("calculate_kmath_percent", 2),
+            ("calculate_kmath_aquire", 2),
+            ("calculate_limits", 1),
+            ("calculate_limit_state", 1),
+            ("calculate_limit_clear", 1),
+            ("calculate_limit_clear_auto", 1),
+            ("calculate_limit_immediate", 1),
+        ):
+            with self.subTest(method):
+                self.assertRejected(Keithley2000(LoopbackDevice()), method, calc)
+
     def test_afg(self):
         for method in ("test", "event_status_register", "service_request_register"):
             self.assertRejected(AFG2005(LoopbackDevice()), method)
