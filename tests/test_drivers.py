@@ -147,6 +147,11 @@ class HP54600Test(unittest.TestCase):
         HP54610(dev).blank("EXT")
         self.assertEqual(dev.written, [":BLAN CHAN1", ":BLAN EXT"])
 
+    def test_display_inverse(self):
+        dev = LoopbackDevice()
+        HP54600(dev).display_inverse(False)
+        self.assertEqual(dev.written, [":DISP:INV OFF"])
+
     def test_measurment_source(self):
         dev = LoopbackDevice({":MEAS:SOUR?": "CHAN2"})
         scope = HP54600(dev)

@@ -945,7 +945,7 @@ class HP54600(SCPI):
             self.device.write(b":DISP:INV?")
             inverse = self.device.read_bool()
         else:
-            self.device.write(f":DISP:INV {int(inverse)}")
+            self.device.write(f":DISP:INV {self._bool_state(inverse)}")
         self._info("display inverse: %s", inverse)
         return inverse
 
