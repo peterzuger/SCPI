@@ -1022,7 +1022,8 @@ class HP54600(SCPI):
         """Set or query the number of points returned by `waveform_data`.
 
         Queries the current value if `points` is None, otherwise sets it. Returns the
-        value.
+        value. The channel selected with `waveform_source` must be turned on, the
+        instrument doesn't answer the query otherwise.
         """
         if points is None:
             self.device.write(b":WAV:POIN?")
@@ -1189,19 +1190,28 @@ class HP54600(SCPI):
         With `digitize` a new acquisition is made and the scope is set running
         again afterwards; without it the data currently shown (e.g. a stopped
         single shot) is read. `points` sets the number of samples (e.g. 100, 200,
-        250, 400, 500, 800, 1000, 2000, 4000), default is the current setting.
+        250, 400, 500, 800, 1000, 2000, 4000), default is the current setting. 4000
+        needs vectors turned off (`display_connect`). The channel must be turned on.
         """
-        self._assert_channel(channel)
+        if not self.status(channel):
+            raise ValueError(f"channel {channel} is off, turn it on with view()")
         self.waveform_source(channel)
         self.waveform_format(self.WaveformFormat.Byte)
         if points is not None:
             self.waveform_points(points)
-        if digitize:
-            self.digitize([channel])
-        pre = self.waveform_preamble()
-        raw = self.waveform_data()
-        if digitize:
-            self.run()
+            actual = self.waveform_points()
+            if actual != points:
+                raise ValueError(
+                    f"{points} points not accepted by the scope, still {actual}"
+                )
+        try:
+            if digitize:
+                self.digitize([channel])
+            pre = self.waveform_preamble()
+            raw = self.waveform_data()
+        finally:
+            if digitize:
+                self.run()
 
         values = [(b - pre.yreference) * pre.yincrement + pre.yorigin for b in raw]
         x_origin = pre.xorigin - pre.xreference * pre.xincrement

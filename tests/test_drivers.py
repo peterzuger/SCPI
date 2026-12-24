@@ -117,6 +117,8 @@ class HP54600Test(unittest.TestCase):
     def test_read_waveform(self):
         dev = LoopbackDevice(
             {
+                ":STAT? CHAN1": "ON",
+                ":WAV:POIN?": "+4",
                 ":WAV:PRE?": "1,1,4,1,1.0E-6,-2.0E-6,0,0.5,0.0,128",
                 ":WAV:DATA?": b"#14\x80\x82\x7e\x80",
             }
@@ -129,15 +131,25 @@ class HP54600Test(unittest.TestCase):
         self.assertEqual(
             dev.written,
             [
+                ":STAT? CHAN1",
                 ":WAV:SOUR CHAN1",
                 ":WAV:FORM BYTE",
                 ":WAV:POIN 4",
+                ":WAV:POIN?",
                 ":DIG CHAN1",
                 ":WAV:PRE?",
                 ":WAV:DATA?",
                 ":RUN",
             ],
         )
+
+    def test_read_waveform_rejected(self):
+        dev = LoopbackDevice({":STAT? CHAN2": "OFF"})
+        with self.assertRaisesRegex(ValueError, "channel 2 is off"):
+            HP54600(dev).read_waveform(2)
+        dev = LoopbackDevice({":STAT? CHAN1": "ON", ":WAV:POIN?": "+500"})
+        with self.assertRaisesRegex(ValueError, "4000 points not accepted"):
+            HP54600(dev).read_waveform(1, points=4000)
 
     def test_blank(self):
         dev = LoopbackDevice()
