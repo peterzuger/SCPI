@@ -178,9 +178,13 @@ class HP54600(SCPI):
         self._info("run")
         self.device.write(b":RUN")
 
-    def status(self):
-        """Placeholder for a status query; currently only logs and sends nothing."""
-        self._info("status")
+    def status(self, channel: int) -> bool:
+        """Return True if `channel` is turned on (:STATus?)."""
+        self._assert_channel(channel)
+        self.device.write(f":STAT? CHAN{channel}")
+        state = self.device.read_bool()
+        self._info("channel %d status: %s", channel, state)
+        return state
 
     def stop(self):
         """Stop acquisition (:STOP)."""
