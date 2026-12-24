@@ -1348,24 +1348,27 @@ class Keithley2000(SCPI):
         return samples
 
     # UNIT subsystem
-    class TempUnit(Enum):
-        C = "C"
-        F = "F"
-        K = "K"
+    class TemperatureUnit(Enum):
+        Celsius = "C"
+        Fahrenheit = "F"
+        Kelvin = "K"
 
-    def temperature_unit(self, unit: Optional[TempUnit] = None):
+    def temperature_unit(
+        self, unit: Optional[TemperatureUnit] = None
+    ) -> TemperatureUnit:
         """Set or query the temperature unit (°C, °F or K).
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
         value.
-        `unit` is a `Keithley2000.TempUnit` member.
+        `unit` is a `Keithley2000.TemperatureUnit` member. It can't be changed while the
+        buffer is storing readings (settings conflict), see `trace_feed_control`.
         """
         if unit is None:
             self.device.write(b":UNIT:TEMP?")
-            unit = self.TempUnit(self.device.readline())
+            unit = self.TemperatureUnit(self.device.readline())
         else:
             self.device.write(f":UNIT:TEMP {unit.value}")
-        self._info("temperature unit: °%s", unit.name)
+        self._info("temperature unit: %s", unit.name)
         return unit
 
     class VoltageType(Enum):
