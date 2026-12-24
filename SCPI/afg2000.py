@@ -163,6 +163,8 @@ class AFG2005(SCPI):
         """Set or query the output amplitude (0.001 to 20.0, in the unit selected by
         `unit`).
 
+        With a high impedance `load` the amplitude is set as open circuit value, but
+        the instrument answers the query with the value into 50 Ohm (half).
         Queries the current value if `amplitude` is None, otherwise sets it. Returns the
         value.
         """
