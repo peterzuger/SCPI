@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 import unittest
+from unittest import mock
 
 from SCPI import SCPI
 from SCPI.device import LoopbackDevice
@@ -55,6 +56,13 @@ class SCPITest(unittest.TestCase):
     def test_operation_complete_timeout(self):
         with self.assertRaises(TimeoutError):
             SCPI(LoopbackDevice()).operation_complete(timeout=0.01)
+
+    def test_self_test_timeout(self):
+        dev = LoopbackDevice({"*TST?": "0"})
+        dev._timeout = 5.0
+        with mock.patch.object(dev, "_set_timeout") as set_timeout:
+            self.assertTrue(SCPI(dev).test())
+        self.assertEqual(set_timeout.mock_calls, [mock.call(30.0), mock.call(5.0)])
 
     def test_raw(self):
         dev = LoopbackDevice({"SYST:ERR?": '0,"No error"'})

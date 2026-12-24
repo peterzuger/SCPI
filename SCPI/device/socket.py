@@ -24,6 +24,11 @@ class SocketDevice(Device):
             )
             self._file = self._sock.makefile("rb")
 
+    def _set_timeout(self, timeout):
+        super()._set_timeout(timeout)
+        if self._sock:
+            self._sock.settimeout(timeout)
+
     def close(self):
         if self._sock:
             self._file.close()

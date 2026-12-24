@@ -12,6 +12,7 @@ _USBTMC_IOCTL_CLEAR_OUT_HALT = 0x5B06
 _USBTMC_IOCTL_CLEAR_IN_HALT = 0x5B07
 _USBTMC_IOCTL_SET_TIMEOUT = 0x40045B0A
 _USBTMC_MIN_TIMEOUT = 0.1
+_USBTMC_DEFAULT_TIMEOUT = 5.0
 
 
 class usbtmcDevice(Device):
@@ -30,7 +31,7 @@ class usbtmcDevice(Device):
         super().__init__(name or port, end)
 
         self.port = port
-        self._timeout = timeout
+        self._timeout = _USBTMC_DEFAULT_TIMEOUT if timeout is None else timeout
         self._fd = None
         self._buffer = bytearray()
         self._pending = bytearray()
@@ -42,13 +43,16 @@ class usbtmcDevice(Device):
             self._fd = os.open(self.port, os.O_RDWR)
             self._buffer.clear()
             self._pending.clear()
-            if self._timeout is not None:
-                timeout = max(self._timeout, _USBTMC_MIN_TIMEOUT)
-                ms = struct.pack("I", int(timeout * 1000))
-                fcntl.ioctl(self._fd, _USBTMC_IOCTL_SET_TIMEOUT, ms)
+            self._set_timeout(self._timeout)
             # discard data the instrument sent after a previous connection
             # died, it would desync the first query after a reconnect
             self.clear()
+
+    def _set_timeout(self, timeout):
+        super()._set_timeout(timeout)
+        if self._fd is not None:
+            ms = struct.pack("I", int(max(timeout, _USBTMC_MIN_TIMEOUT) * 1000))
+            fcntl.ioctl(self._fd, _USBTMC_IOCTL_SET_TIMEOUT, ms)
 
     def close(self):
         if self._fd is not None:

@@ -637,8 +637,8 @@ class HP344xx(SCPI):
     def test(self) -> bool:
         """Run the self test (*TST?). Returns True if it passed.
 
-        Takes about 15 s on the 34401A and 7 s on the 34410A; the connection
-        timeout must be longer. Failures are reported in the error queue.
+        Takes about 15 s on the 34401A and 7 s on the 34410A. Failures are
+        reported in the error queue. The 34410A resets its settings afterwards (*RST).
         """
         return super().test()
 

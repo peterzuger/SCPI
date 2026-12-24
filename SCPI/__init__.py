@@ -18,6 +18,8 @@ class SCPI:
 
     # names of methods the instrument model does not support
     UNSUPPORTED: frozenset[str] = frozenset()
+    # s to wait at least for the result of the self test
+    TEST_TIMEOUT = 30.0
 
     def __init__(self, device: Device, **kwargs):
         self.device = make_device(device, **kwargs)
@@ -83,8 +85,9 @@ class SCPI:
     def test(self):
         """Run the instrument self test. Returns True if it passed."""
         self._info("self test")
-        self._write(b"*TST?")
-        return not self.device.read_bool()
+        with self.device.minimum_timeout(self.TEST_TIMEOUT):
+            self._write(b"*TST?")
+            return not self.device.read_bool()
 
     def operation_complete(self, timeout: float = 10.0):
         """Wait until all pending operations have completed (*OPC?).

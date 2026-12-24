@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 import logging
+from contextlib import contextmanager
 
 logger = logging.getLogger(__name__)
 
@@ -35,9 +36,27 @@ class BaseDevice:
 
 
 class Device(BaseDevice):
+    _timeout = None
+
     def __init__(self, name, end):
         self.name = name
         self.end = end
+
+    def _set_timeout(self, timeout):
+        self._timeout = timeout
+
+    @contextmanager
+    def minimum_timeout(self, seconds: float):
+        """Raise the timeout to at least `seconds` for slow commands."""
+        previous = self._timeout
+        if previous is None or previous >= seconds:
+            yield
+            return
+        self._set_timeout(seconds)
+        try:
+            yield
+        finally:
+            self._set_timeout(previous)
 
     def _log(self, level, msg, *args):
         logger.log(level, "%s %s", self.name, msg % args)

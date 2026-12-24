@@ -39,6 +39,11 @@ class SerialDevice(Device):
         if self._ser is None:
             self._ser = serial.Serial(self.port, self._baudrate, timeout=self._timeout)
 
+    def _set_timeout(self, timeout):
+        super()._set_timeout(timeout)
+        if self._ser:
+            self._ser.timeout = timeout
+
     def close(self):
         if self._ser:
             self._ser.close()
