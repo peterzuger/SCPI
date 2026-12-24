@@ -15,6 +15,19 @@ from SCPI.keithley2000 import Keithley2000
 from SCPI.mp711100 import MP711127
 
 
+class UnansweredQueriesTest(unittest.TestCase):
+    """Queries the instruments don't answer must fail without being sent."""
+
+    def assertRejected(self, driver, method, *args):
+        with self.assertRaises(ValueError):
+            getattr(driver, method)(*args)
+        self.assertEqual(driver.device.written, [])
+
+    def test_afg(self):
+        for method in ("test", "event_status_register", "service_request_register"):
+            self.assertRejected(AFG2005(LoopbackDevice()), method)
+
+
 class SystemErrorTest(unittest.TestCase):
     def test_formats(self):
         for response, error in (

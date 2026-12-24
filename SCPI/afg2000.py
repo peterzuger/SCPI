@@ -10,9 +10,45 @@ from SCPI.device import SerialDevice
 class AFG2005(SCPI):
     BAUDRATE = 4_000_000  # USB device use max speed
     MAX_FREQUENCY = 5 * 10e5
+    UNSUPPORTED = frozenset(
+        {
+            "test",
+            "event_status_enable",
+            "event_status_register",
+            "service_request_enable",
+            "service_request_register",
+        }
+    )
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
+
+    # The firmware does not implement the self test and the IEEE-488.2 status
+    # registers, it doesn't answer the queries
+    def test(self):
+        """Not supported by this instrument (*TST?)."""
+        raise ValueError(f"self test not supported by {type(self).__name__}")
+
+    def _no_status_registers(self):
+        raise ValueError(f"status registers not supported by {type(self).__name__}")
+
+    def event_status_enable(self, mask: Optional[SCPI.EventStatusRegister] = None):
+        """Not supported by this instrument (*ESE)."""
+        self._no_status_registers()
+
+    def event_status_register(self):
+        """Not supported by this instrument (*ESR?)."""
+        self._no_status_registers()
+
+    def service_request_enable(
+        self, mask: Optional[SCPI.ServiceRequestRegister] = None
+    ):
+        """Not supported by this instrument (*SRE)."""
+        self._no_status_registers()
+
+    def service_request_register(self):
+        """Not supported by this instrument (*STB?)."""
+        self._no_status_registers()
 
     # Apply Commands
     class Function(Enum):
