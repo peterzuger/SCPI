@@ -16,6 +16,9 @@ class SCPI:
     plus raw command access for anything not covered by a driver method.
     """
 
+    # names of methods the instrument model does not support
+    UNSUPPORTED: frozenset[str] = frozenset()
+
     def __init__(self, device: Device, **kwargs):
         self.device = make_device(device, **kwargs)
 

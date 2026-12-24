@@ -86,7 +86,8 @@ class MyNewInstrument(SCPI):
 ```
 
 Give public methods type hints and a docstring: they describe the command to
-tools that inspect the drivers.
+tools that inspect the drivers. List the names of inherited methods the
+instrument doesn't support in `UNSUPPORTED`, so these tools can hide them.
 
 ## Testing
 
