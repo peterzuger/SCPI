@@ -72,6 +72,14 @@ class Keithley2000QueriesTest(unittest.TestCase):
         dmm.reference_aquire(dmm.Function.Voltage)
         self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
 
+    def test_format_elements(self):
+        dev = LoopbackDevice()
+        F = Keithley2000.FormatElements
+        Keithley2000(dev).format_elements(F.Reading | F.Unit)
+        with self.assertRaises(ValueError):
+            Keithley2000(dev).format_elements(F(0))
+        self.assertEqual(dev.written, [":FORM:ELEM READ,UNIT"])
+
 
 class SystemErrorTest(unittest.TestCase):
     def test_formats(self):

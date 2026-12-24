@@ -371,11 +371,9 @@ class Keithley2000(SCPI):
 
         def to_elements(self):
             """Return the comma separated :FORM:ELEM element list for this flag."""
-            return (
-                f'{"READ" if self.value & self.Reading else ""},'
-                + f'{"CHAN" if self.value & self.Channel else ""},'
-                + f'{"UNIT" if self.value & self.Unit else ""}'
-            )
+            cls = type(self)
+            names = {cls.Reading: "READ", cls.Channel: "CHAN", cls.Unit: "UNIT"}
+            return ",".join(name for flag, name in names.items() if flag in self)
 
         @classmethod
         def from_elements(cls, val):
@@ -391,12 +389,16 @@ class Keithley2000(SCPI):
 
         Queries the current value if `elements` is None, otherwise sets it. Returns the
         value.
-        `elements` is a `Keithley2000.FormatElements` flag combination.
+        `elements` is a `Keithley2000.FormatElements` flag combination. With Unit
+        `read`, `fetch` and `data` can't parse the reading and return None, with Channel
+        they also return the channel number.
         """
         if elements is None:
             self.device.write(b":FORM:ELEM?")
             elements = self.FormatElements.from_elements(self.device.readline())
         else:
+            if not elements:
+                raise ValueError("at least one element is needed")
             self.device.write(f":FORM:ELEM {elements.to_elements()}")
         self._info("format elements: %s", elements.name)
         return elements
