@@ -1094,15 +1094,28 @@ class DP800(SCPI):
     # TODO: :SYSTem:COMMunicate:GPIB/LAN/RS232 commands
     # TODO: :SYSTem:CONTrast
 
-    def system_key_lock(self, key: str, state: Optional[bool] = None):
+    KEYS = (
+        "DISPLAY STORAGE UTILITY HELP TIMER ADVANCE PRESET CH1 CH2 CH3 RANGE1 RANGE2 "
+        "M1 M2 M3 M4 M5 NUM0 NUM1 NUM2 NUM3 NUM4 NUM5 NUM6 NUM7 NUM8 NUM9 DOT "
+        "LEFT RIGHT UP DOWN OUTPUT1 OUTPUT2 OUTPUT3 OUTPUTALL KNOB OK BACK DIAL ALL"
+    ).split()
+
+    def system_key_lock(self, key: str, state: Optional[bool] = None) -> bool:
         """Lock/unlock or query a single front panel `key` (e.g. "OUTPUT1", "CH2").
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        value. `key` is one of `KEYS`; querying "ALL" returns True if every key is
+        locked.
         """
+        key = key.upper()
+        # the instrument doesn't answer queries for unknown keys
+        if key not in self.KEYS:
+            raise ValueError(f"invalid key {key!r}, valid: {', '.join(self.KEYS)}")
         if state is None:
             self._write(f":SYST:KLOC? {key}")
-            state = self.device.read_bool()
+            # "ALL" is answered with a comma separated list, one value per key
+            values = self.device.readline().split(",")
+            state = all(v.strip() in ("1", "ON") for v in values)
         else:
             self._write(f":SYST:KLOC {key},{self._bool_state(state)}")
         self._info("key lock %s: %s", key, state)

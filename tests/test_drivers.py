@@ -35,6 +35,12 @@ class UnansweredQueriesTest(unittest.TestCase):
             for name in cls.UNSUPPORTED:
                 self.assertTrue(callable(getattr(cls, name)), name)
 
+    def test_key_lock(self):
+        self.assertRejected(DP832(LoopbackDevice()), "system_key_lock", "BOGUS")
+        dev = LoopbackDevice({":SYST:KLOC? CH1": "1", ":SYST:KLOC? ALL": "1,0,1"})
+        self.assertTrue(DP832(dev).system_key_lock("CH1"))
+        self.assertFalse(DP832(dev).system_key_lock("ALL"))
+
 
 class SystemErrorTest(unittest.TestCase):
     def test_formats(self):
