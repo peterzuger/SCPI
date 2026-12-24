@@ -72,6 +72,19 @@ class Keithley2000QueriesTest(unittest.TestCase):
         dmm.reference_aquire(dmm.Function.Voltage)
         self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
 
+    def test_route_scan(self):
+        dmm = Keithley2000(LoopbackDevice({":ROUT:SCAN:INT?": "(@1:4)"}))
+        self.assertEqual(dmm.route_scan(dmm.Route.Internal), [1, 2, 3, 4])
+
+    def test_channels(self):
+        for response, channels in (
+            ("(@)", []),
+            ("(@11)", [11]),
+            ("(@1,3:5)", [1, 3, 4, 5]),
+        ):
+            dmm = Keithley2000(LoopbackDevice({":ROUT:MULT:CLOS:STAT?": response}))
+            self.assertEqual(dmm.route_multi_state(), channels)
+
     def test_format_elements(self):
         dev = LoopbackDevice()
         F = Keithley2000.FormatElements

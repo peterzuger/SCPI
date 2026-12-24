@@ -409,11 +409,21 @@ class Keithley2000(SCPI):
         self._info("route close %d", channel)
         self.device.write(f":ROUT:CLOS (@{channel})")
 
-    def route_state(self):
-        """Return the currently closed scanner channel as the raw response string."""
+    @staticmethod
+    def _parse_channels(response: str) -> list[int]:
+        """Parse a channel list like "(@1,3:5)" into [1, 3, 4, 5]."""
+        channels = []
+        for item in response.strip().removeprefix("(@").removesuffix(")").split(","):
+            if item:
+                first, _, last = item.partition(":")
+                channels.extend(range(int(first), int(last or first) + 1))
+        return channels
+
+    def route_state(self) -> list[int]:
+        """Return the currently closed scanner channel as a list (empty if none)."""
         self._info("route state?")
         self.device.write(b":ROUT:CLOS:STAT?")
-        return self.device.readline()
+        return self._parse_channels(self.device.readline())
 
     def route_open_all(self):
         """Open all scanner card channels."""
@@ -425,12 +435,11 @@ class Keithley2000(SCPI):
         self._info("route multiple close %s", channels)
         self.device.write(f':ROUT:MULT:CLOS (@{",".join(str(x) for x in channels)})')
 
-    def route_multi_state(self):
-        """Return the closed channels (multiple channel operation) as the raw response
-        string."""
+    def route_multi_state(self) -> list[int]:
+        """Return the closed channels (multiple channel operation)."""
         self._info("route multiple state?")
         self.device.write(b":ROUT:MULT:CLOS:STAT?")
-        return self.device.readline()
+        return self._parse_channels(self.device.readline())
 
     def route_multi_open(self, channels: list[int]):
         """Open the given scanner card `channels` (multiple channel operation)."""
@@ -453,7 +462,7 @@ class Keithley2000(SCPI):
             raise ValueError("scan route must be Internal or External")
         if channels is None:
             self.device.write(f":ROUT:SCAN:{route.value}?")
-            channels = [int(x) for x in self.device.readline()[2:-1].split(":")]
+            channels = self._parse_channels(self.device.readline())
         else:
             self.device.write(
                 f':ROUT:SCAN:{route.value} (@{",".join(str(x) for x in channels)})'
