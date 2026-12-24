@@ -14,6 +14,8 @@ INF = float("9.9E+37")
 class HP54600(SCPI):
     BAUDRATE = 9600  # default baudrate
     CHANNELS = 2
+    # display sources besides the channels
+    DISPLAY_SOURCES = ("PMEM1", "PMEM2")
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
@@ -65,7 +67,12 @@ class HP54600(SCPI):
 
     def blank(self, disp: str):
         """Turn off (blank) the display of a source, e.g. "CHAN1" or "PMEM1"."""
-        self._info("blank")
+        valid = [f"CHAN{c}" for c in range(1, self.CHANNELS + 1)]
+        valid.extend(self.DISPLAY_SOURCES)
+        disp = disp.upper()
+        if disp not in valid:
+            raise ValueError(f"invalid display source {disp!r}, valid: {valid}")
+        self._info("blank %s", disp)
         self.device.write(f":BLAN {disp}")
 
     def digitize(self, channels: list[int]):
@@ -1235,6 +1242,8 @@ class HP54602(HP54601):
 
 
 class HP54610(HP54600):
+    DISPLAY_SOURCES = ("PMEM1", "PMEM2", "EXT")
+
     class Impedance(Enum):
         Fifty = "FIFT"
         High = "ONEM"
@@ -1321,6 +1330,8 @@ class HP54610(HP54600):
 
 
 class HP54616C(HP54610):
+    DISPLAY_SOURCES = ("PMEM1", "PMEM2")
+
     class Palette(Enum):
         Default = 0
         Alternate1 = 1

@@ -10,7 +10,7 @@ from SCPI.device import LoopbackDevice
 from SCPI.dp800 import DP800, DP811, DP831, DP832
 from SCPI.hp34401 import HP34401A
 from SCPI.hp34410 import HP34410A
-from SCPI.hp54600 import HP54600, HP54601
+from SCPI.hp54600 import HP54600, HP54601, HP54610
 from SCPI.keithley2000 import Keithley2000
 from SCPI.mp711100 import MP711127
 
@@ -138,6 +138,14 @@ class HP54600Test(unittest.TestCase):
                 ":RUN",
             ],
         )
+
+    def test_blank(self):
+        dev = LoopbackDevice()
+        with self.assertRaises(ValueError):
+            HP54600(dev).blank("BOGUS")
+        HP54600(dev).blank("chan1")
+        HP54610(dev).blank("EXT")
+        self.assertEqual(dev.written, [":BLAN CHAN1", ":BLAN EXT"])
 
     def test_measurment_source(self):
         dev = LoopbackDevice({":MEAS:SOUR?": "CHAN2"})
