@@ -239,7 +239,7 @@ class SCPI:
         return val
 
     class ServiceRequestRegister(IntFlag):
-        MeasurmentSummaryBit = 1
+        MeasurementSummaryBit = 1
         ErrorAvailable = 4
         QuestionableSummaryBit = 8
         MessageAvailable = 16
