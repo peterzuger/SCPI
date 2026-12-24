@@ -926,11 +926,11 @@ class Keithley2000(SCPI):
         self._info("status preset")
         self.device.write(b":STAT:PRES")
 
-    def status_queue_next(self):
-        """Return the next message from the error/status queue as a raw string."""
+    def status_queue_next(self) -> tuple[int, str]:
+        """Return the next (code, message) from the error/status queue."""
         self._info("status queue next?")
         self.device.write(b":STAT:QUE?")
-        return self.device.readline()
+        return self._parse_error(self.device.readline())
 
     def status_queue_clear(self):
         """Clear all messages from the error/status queue."""
