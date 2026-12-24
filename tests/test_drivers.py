@@ -27,6 +27,14 @@ class UnansweredQueriesTest(unittest.TestCase):
         for method in ("test", "event_status_register", "service_request_register"):
             self.assertRejected(AFG2005(LoopbackDevice()), method)
 
+    def test_output_range(self):
+        self.assertRejected(DP832(LoopbackDevice()), "output_range")
+
+    def test_unsupported_names(self):
+        for cls in (AFG2005, DP832):
+            for name in cls.UNSUPPORTED:
+                self.assertTrue(callable(getattr(cls, name)), name)
+
 
 class SystemErrorTest(unittest.TestCase):
     def test_formats(self):

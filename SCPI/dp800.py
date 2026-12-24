@@ -653,6 +653,9 @@ class DP800(SCPI):
         `range` is a `DP800.Range` member; a query returns the matching member, or the
         rating string (e.g. "20V/10A") if the model doesn't know it.
         """
+        # multi channel models don't answer the query
+        if "output_range" in self.UNSUPPORTED:
+            raise ValueError(f"output range not supported by {type(self).__name__}")
         if range is None:
             self._write(b":OUTP:RANG?")
             rating = self.device.readline()
@@ -1579,6 +1582,7 @@ R = DP800.Range
 
 
 class DP832(DP800):
+    UNSUPPORTED = frozenset({"output_range"})
     CHANNELS = {
         1: L("30V/3A", 32, 3.2, 33, 3.3),
         2: L("30V/3A", 32, 3.2, 33, 3.3),
@@ -1591,6 +1595,7 @@ class DP832A(DP832):
 
 
 class DP831(DP800):
+    UNSUPPORTED = frozenset({"output_range"})
     CHANNELS = {
         1: L("8V/5A", 8.4, 5.3, 8.8, 5.5),
         2: L("30V/2A", 32, 2.1, 33, 2.2),
@@ -1603,6 +1608,7 @@ class DP831A(DP831):
 
 
 class DP822(DP800):
+    UNSUPPORTED = frozenset({"output_range"})
     CHANNELS = {
         1: L("20V/5A", 21, 5.3, 22, 5.5),
         2: L("5V/16A", 5.3, 16.4, 5.5, 16.8),
@@ -1614,6 +1620,7 @@ class DP822A(DP822):
 
 
 class DP821(DP800):
+    UNSUPPORTED = frozenset({"output_range"})
     CHANNELS = {
         1: L("60V/1A", 63, 1.05, 66, 1.1),
         2: L("8V/10A", 8.4, 10.5, 8.8, 11),
