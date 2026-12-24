@@ -85,6 +85,10 @@ class Keithley2000QueriesTest(unittest.TestCase):
             dmm = Keithley2000(LoopbackDevice({":ROUT:MULT:CLOS:STAT?": response}))
             self.assertEqual(dmm.route_multi_state(), channels)
 
+    def test_threshold(self):
+        dmm = Keithley2000(LoopbackDevice({":FREQ:THR:VOLT:RANG?": "10.000000"}))
+        self.assertEqual(dmm.threshold(dmm.Function.Frequency), 10.0)
+
     def test_format_elements(self):
         dev = LoopbackDevice()
         F = Keithley2000.FormatElements

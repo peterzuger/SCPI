@@ -739,7 +739,7 @@ class Keithley2000(SCPI):
         self._info("sense bandwidth %s: %gHz", function.name, bw)
         return bw
 
-    def threshold(self, function: Function, voltage: Optional[int] = None):
+    def threshold(self, function: Function, voltage: Optional[float] = None) -> float:
         """Set or query the input threshold voltage range in V for frequency/period.
 
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
@@ -750,7 +750,7 @@ class Keithley2000(SCPI):
             raise ValueError(f"Threshold is not applicable to {function.name}")
         if voltage is None:
             self.device.write(f":{function.value}:THR:VOLT:RANG?")
-            voltage = self.device.read_int()
+            voltage = self.device.read_float()
         else:
             self.device.write(f":{function.value}:THR:VOLT:RANG {voltage}")
         self._info("sense threshold %s: %gV", function.name, voltage)
