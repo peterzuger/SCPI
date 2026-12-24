@@ -121,12 +121,21 @@ class Device(BaseDevice):
         return self._read_raw(length)
 
     def read_binary_block(self) -> bytes:
-        # d<length><data><\n>
-        c = self._read(1)
+        # #<ndigits><length><data>
+        c = self._read_raw(1)
         if c != b"#":
-            self._log(logging.WARNING, f"binary block doesn't start with # ({c})")
-        r = int(self._read(1))
-        length = int(self._read(r))
+            # not a binary block: drain the rest of the line so the connection
+            # stays in sync for the next query, then report what we got
+            try:
+                rest = self._readline()
+            except TimeoutError:
+                rest = b""
+            raise ValueError(
+                "response is not an IEEE-488.2 binary block, it is text: "
+                f"{(c + rest).decode('utf-8', errors='replace')!r}"
+            )
+        r = int(self._read_raw(1))
+        length = int(self._read_raw(r))
 
         self._debug("read binary block length: %d", length)
 

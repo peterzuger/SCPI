@@ -22,6 +22,20 @@ class LoopbackDeviceTest(unittest.TestCase):
         dev.queue(b"#15hello\n")
         self.assertEqual(dev.read_binary_block(), b"hello")
 
+    def test_binary_block_text(self):
+        dev = LoopbackDevice()
+        dev.queue(b"ACME,1000\n1.5\n")
+        with self.assertRaisesRegex(ValueError, "ACME,1000"):
+            dev.read_binary_block()
+        self.assertEqual(dev.read_float(), 1.5)
+
+    def test_binary_block_incomplete(self):
+        for data in (b"", b"#", b"#3", b"#31", b"#15hel"):
+            dev = LoopbackDevice()
+            dev.queue(data)
+            with self.subTest(data), self.assertRaises(TimeoutError):
+                dev.read_binary_block()
+
     def test_timeout(self):
         dev = LoopbackDevice()
         with self.assertRaises(TimeoutError):
