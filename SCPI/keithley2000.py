@@ -937,29 +937,42 @@ class Keithley2000(SCPI):
         self._info("status queue clear")
         self.device.write(b":STAT:QUE:CLE")
 
-    def status_queue_enable(self, errors: Optional[list[int]] = None):
+    @staticmethod
+    def _parse_numlist(response: str) -> list[int | str]:
+        """Parse a list like "(-440:-222,-110)" into ["-440:-222", -110]."""
+        items = [x.strip() for x in response.strip().strip("()").split(",")]
+        return [x if ":" in x else int(x) for x in items if x]
+
+    def status_queue_enable(
+        self, errors: Optional[list[int | str]] = None
+    ) -> list[int | str]:
         """Set or query the list of message codes enabled for the error queue.
 
+        Ranges of codes are strings like "-440:-222".
+        Setting replaces the whole list, codes that aren't in it are no longer reported.
         Queries the current value if `errors` is None, otherwise sets it. Returns the
         value.
         """
         if errors is None:
             self.device.write(b":STAT:QUE:ENAB?")
-            errors = [int(x) for x in self.device.readline().split(",")]
+            errors = self._parse_numlist(self.device.readline())
         else:
             self.device.write(f':STAT:QUE:ENAB ({",".join(str(x) for x in errors)})')
         self._info("status queue enabled errors: %s", errors)
         return errors
 
-    def status_queue_disable(self, errors: Optional[list[int]] = None):
+    def status_queue_disable(
+        self, errors: Optional[list[int | str]] = None
+    ) -> list[int | str]:
         """Set or query the list of message codes disabled for the error queue.
 
+        Ranges of codes are strings like "-440:-222".
         Queries the current value if `errors` is None, otherwise sets it. Returns the
         value.
         """
         if errors is None:
             self.device.write(b":STAT:QUE:DIS?")
-            errors = [int(x) for x in self.device.readline().split(",")]
+            errors = self._parse_numlist(self.device.readline())
         else:
             self.device.write(f':STAT:QUE:DIS ({",".join(str(x) for x in errors)})')
         self._info("status queue disabled errors: %s", errors)

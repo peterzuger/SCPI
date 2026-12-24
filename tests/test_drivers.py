@@ -80,6 +80,10 @@ class Keithley2000QueriesTest(unittest.TestCase):
             Keithley2000(dev).format_elements(F(0))
         self.assertEqual(dev.written, [":FORM:ELEM READ,UNIT"])
 
+    def test_status_queue_enable(self):
+        dev = LoopbackDevice({":STAT:QUE:ENAB?": "(-440:-222,-110)"})
+        self.assertEqual(Keithley2000(dev).status_queue_enable(), ["-440:-222", -110])
+
 
 class SystemErrorTest(unittest.TestCase):
     def test_formats(self):
