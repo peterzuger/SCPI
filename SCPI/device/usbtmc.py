@@ -20,7 +20,8 @@ class usbtmcDevice(Device):
     The kernel driver always applies a timeout to transfers; `timeout=None`
     keeps the driver default (5 s). After a read timeout the pending transfer
     is aborted and the instrument cleared, so a late response can't end up
-    as the answer to the next query.
+    as the answer to the next query. Opening the device clears it as well,
+    which aborts a running measurement.
     """
 
     READ_SIZE = 4096
@@ -45,6 +46,9 @@ class usbtmcDevice(Device):
                 timeout = max(self._timeout, _USBTMC_MIN_TIMEOUT)
                 ms = struct.pack("I", int(timeout * 1000))
                 fcntl.ioctl(self._fd, _USBTMC_IOCTL_SET_TIMEOUT, ms)
+            # discard data the instrument sent after a previous connection
+            # died, it would desync the first query after a reconnect
+            self.clear()
 
     def close(self):
         if self._fd is not None:
