@@ -59,6 +59,16 @@ class Device(BaseDevice):
         finally:
             self._set_timeout(previous)
 
+    @contextmanager
+    def use_timeout(self, seconds: float):
+        """Use `seconds` as timeout inside the block, also if it is shorter."""
+        previous = self._timeout
+        self._set_timeout(seconds)
+        try:
+            yield
+        finally:
+            self._set_timeout(previous)
+
     def _log(self, level, msg, *args):
         logger.log(level, "%s %s", self.name, msg % args)
 

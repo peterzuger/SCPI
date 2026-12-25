@@ -180,22 +180,26 @@ class SCPI:
             self._write(b"*TST?")
             return not self.device.read_bool()
 
-    def operation_complete(self, timeout: float = 10.0):
+    def operation_complete(self, timeout: float = 10.0) -> bool:
         """Wait until all pending operations have completed (*OPC?).
 
-        Returns True, or raises TimeoutError after `timeout` seconds.
+        Returns True, or raises TimeoutError after `timeout` seconds (longer or
+        shorter than the timeout of the connection).
         """
+        if timeout <= 0:
+            raise ValueError(f"timeout must be positive (got {timeout})")
         self._info("operation complete?")
-        self._write(b"*OPC?")
-
         deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
+        # one read with the whole timeout: on USB-TMC a read timeout clears the
+        # instrument, which aborts the operation that is waited for
+        with self.device.use_timeout(timeout):
             try:
-                ret = self.device.readline()
+                self._write(b"*OPC?")
+                while time.monotonic() < deadline:
+                    if "1" in self.device.readline():
+                        return True
             except TimeoutError:
-                continue
-            if "1" in ret:
-                return True
+                pass
         raise TimeoutError(f"operation not complete after {timeout}s")
 
     def wait(self):

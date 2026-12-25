@@ -57,6 +57,23 @@ class SCPITest(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             SCPI(LoopbackDevice()).operation_complete(timeout=0.01)
 
+    def test_operation_complete_uses_timeout(self):
+        for timeout in (0.5, 30.0):
+            dev = LoopbackDevice({"*OPC?": "1"})
+            dev._timeout = 5.0
+            with mock.patch.object(dev, "_set_timeout") as set_timeout:
+                self.assertTrue(SCPI(dev).operation_complete(timeout))
+            self.assertEqual(
+                set_timeout.mock_calls, [mock.call(timeout), mock.call(5.0)]
+            )
+
+    def test_operation_complete_invalid_timeout(self):
+        for timeout in (0, -1):
+            dev = LoopbackDevice({"*OPC?": "1"})
+            with self.subTest(timeout), self.assertRaises(ValueError):
+                SCPI(dev).operation_complete(timeout)
+            self.assertEqual(dev.written, [])
+
     def test_self_test_timeout(self):
         dev = LoopbackDevice({"*TST?": "0"})
         dev._timeout = 5.0
