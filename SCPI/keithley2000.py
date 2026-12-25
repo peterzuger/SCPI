@@ -50,8 +50,13 @@ class Keithley2000(SCPI):
     def fetch(self) -> float | list[float] | None:
         """Return the latest reading (:FETC?) as a float, or None if it can't be parsed.
 
-        Does not trigger a new measurement. Raises ValueError if there is no valid
-        reading, e.g. after changing the configuration.
+        Does not trigger a new measurement, but waits until a reading is available
+        (slow measurement, `hold_state`, waiting for a trigger), and the meter answers
+        nothing else meanwhile. If that takes longer than the connection timeout the
+        call fails and the meter stays blocked until the reading comes; with hold on
+        and an unstable input it never comes, then only `scpi_write("\\x03")` (Ctrl-C)
+        followed by `disconnect` frees it. Raises ValueError after the timeout if
+        there is no valid reading, e.g. after changing the configuration while idle.
         """
         self._info("fetch")
         self.device.write(b":FETC?")
@@ -564,6 +569,12 @@ class Keithley2000(SCPI):
 
     def hold_state(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the hold feature.
+
+        With hold on a reading is only released after `hold_count` consecutive
+        readings are within `hold_window` percent of the first one. `fetch` waits for
+        such a reading: with an unstable input it never returns and the meter answers
+        nothing until `scpi_write("\\x03")` (Ctrl-C) is sent, then `disconnect`.
+        `data` returns the last released reading without waiting.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
         value.
