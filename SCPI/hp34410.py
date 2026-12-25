@@ -335,8 +335,9 @@ class HP34410A(HP344xx):
         """Enable, disable or query offset compensation of an RTD measurement
         (TEMPerature:TRANsducer:RTD:OCOMpensated).
 
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        `transducer` is `Transducer.RTD` or `FRTD`. Queries the current value if
+        `state` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         self._assert_choice(
             "transducer", transducer, (self.Transducer.RTD, self.Transducer.FRTD)

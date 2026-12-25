@@ -751,6 +751,13 @@ class HP34410ATest(unittest.TestCase):
                 HP34410A(dev).fetch_peak(self.F.Voltage)
             self.assertFalse(any(c.startswith("FETC") for c in dev.written))
 
+    def test_rtd_transducer_message(self):
+        dmm = HP34410A(LoopbackDevice())
+        with self.assertRaisesRegex(
+            ValueError, r"^transducer must be RTD or FRTD \(got FThermistor\)$"
+        ):
+            dmm.rtd_offset_compensation(HP34410A.Transducer.FThermistor)
+
     def test_state_name(self):
         dev = LoopbackDevice({"MEM:STAT:NAME? 2": "MY_STATE"})
         dmm = HP34410A(dev)

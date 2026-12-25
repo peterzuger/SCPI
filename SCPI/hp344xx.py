@@ -110,6 +110,11 @@ class HP344xx(SCPI):
     @staticmethod
     def _assert_choice(name: str, value, choices):
         if value not in choices:
+            if isinstance(value, Enum):
+                raise ValueError(
+                    f"{name} must be {' or '.join(c.name for c in choices)} "
+                    f"(got {value.name})"
+                )
             raise ValueError(f"{name} must be one of {list(choices)} (got {value})")
 
     def _assert_function(self, function: Function, supported=None):
