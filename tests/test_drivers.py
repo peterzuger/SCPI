@@ -299,6 +299,26 @@ class Keithley2000Test(unittest.TestCase):
         Keithley2000(dev).calculate_limit_immediate(3)
         self.assertEqual(dev.written, [":CALC3:IMM"])
 
+    def test_route_channels(self):
+        for method, arg in (
+            ("route_close", -1),
+            ("route_close", 0),
+            ("route_close", 11),
+            ("route_multi_close", [-3]),
+            ("route_multi_close", [12]),
+            ("route_multi_close", []),
+            ("route_multi_open", [0]),
+            ("route_multi_open", []),
+        ):
+            dev = LoopbackDevice()
+            with self.subTest(method=method, arg=arg), self.assertRaises(ValueError):
+                getattr(Keithley2000(dev), method)(arg)
+            self.assertEqual(dev.written, [])
+        dev = LoopbackDevice()
+        Keithley2000(dev).route_multi_close([1, 11])
+        Keithley2000(dev).route_close(10)
+        self.assertEqual(dev.written, [":ROUT:MULT:CLOS (@1,11)", ":ROUT:CLOS (@10)"])
+
     def test_trace_feed_query(self):
         F = Keithley2000.Feed
         for response, feed in (("SENS1", F.Sense), ("CALC1", F.Calculate), ("NONE", F.NONE)):

@@ -424,8 +424,17 @@ class Keithley2000(SCPI):
         return elements
 
     # ROUTe subsystem
+    @staticmethod
+    def _assert_channels(channels: list[int], last: int):
+        if not channels:
+            raise ValueError("at least one channel is needed")
+        for channel in channels:
+            if not 1 <= channel <= last:
+                raise ValueError(f"1 <= channel <= {last} (got {channel})")
+
     def route_close(self, channel: int):
         """Close scanner card `channel` (single channel, opening any other)."""
+        self._assert_channels([channel], 10)
         self._info("route close %d", channel)
         self.device.write(f":ROUT:CLOS (@{channel})")
 
@@ -452,6 +461,7 @@ class Keithley2000(SCPI):
 
     def route_multi_close(self, channels: list[int]):
         """Close the given scanner card `channels` (multiple channel operation)."""
+        self._assert_channels(channels, 11)
         self._info("route multiple close %s", channels)
         self.device.write(f':ROUT:MULT:CLOS (@{",".join(str(x) for x in channels)})')
 
@@ -463,6 +473,7 @@ class Keithley2000(SCPI):
 
     def route_multi_open(self, channels: list[int]):
         """Open the given scanner card `channels` (multiple channel operation)."""
+        self._assert_channels(channels, 11)
         self._info("route multiple open %s", channels)
         self.device.write(f':ROUT:MULT:OPEN (@{",".join(str(x) for x in channels)})')
 
