@@ -888,7 +888,7 @@ class Keithley2000(SCPI):
         Moving = "MOV"
 
     def average_type(
-        self, function: Function, t: Optional[AverageType] = None
+        self, function: Function, filter_type: Optional[AverageType] = None
     ) -> AverageType:
         """Set or query the averaging filter type for `function`.
 
@@ -896,17 +896,18 @@ class Keithley2000(SCPI):
         readings). Moving: each reading is averaged with the previous ones (sliding
         window). Same functions as `average`.
 
-        Queries the current value if `t` is None, otherwise sets it. Returns the queried
-        value or the value passed in. `t` is a `Keithley2000.AverageType` member.
+        Queries the current value if `filter_type` is None, otherwise sets it. Returns
+        the queried value or the value passed in. `filter_type` is a
+        `Keithley2000.AverageType` member.
         """
         self._assert_sense_function(function)
-        if t is None:
+        if filter_type is None:
             self.device.write(f":{function.value}:AVER:TCON?")
-            t = self.AverageType(self.device.readline())
+            filter_type = self.AverageType(self.device.readline())
         else:
-            self.device.write(f":{function.value}:AVER:TCON {t.value}")
-        self._info("sense average type %s: %s", function.name, t.name)
-        return t
+            self.device.write(f":{function.value}:AVER:TCON {filter_type.value}")
+        self._info("sense average type %s: %s", function.name, filter_type.name)
+        return filter_type
 
     def average_count(self, function: Function, count: Optional[int] = None) -> int:
         """Set or query the averaging filter count (1-100) for `function`.
@@ -1670,58 +1671,63 @@ class Keithley2000(SCPI):
         dBm = "DBM"
 
     def voltage_unit(
-        self, t: VoltageType, unit: Optional[VoltageUnit] = None
+        self, voltage_type: VoltageType, unit: Optional[VoltageUnit] = None
     ) -> VoltageUnit:
-        """Set or query the reading unit (V, dB or dBm) for AC or DC voltage `t`.
+        """Set or query the reading unit (V, dB or dBm) for AC or DC voltage.
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
-        queried value or the value passed in. `t` is a `Keithley2000.VoltageType`,
-        `unit` a `Keithley2000.VoltageUnit` member.
+        queried value or the value passed in. `voltage_type` is a
+        `Keithley2000.VoltageType`, `unit` a `Keithley2000.VoltageUnit` member.
         """
         if unit is None:
-            self.device.write(f":UNIT:VOLT:{t.value}?")
+            self.device.write(f":UNIT:VOLT:{voltage_type.value}?")
             unit = self.VoltageUnit(self.device.readline())
         else:
-            self.device.write(f":UNIT:VOLT:{t.value} {unit.value}")
-        self._info("voltage %s unit: °%s", t.name, unit.name)
+            self.device.write(f":UNIT:VOLT:{voltage_type.value} {unit.value}")
+        self._info("voltage %s unit: %s", voltage_type.name, unit.name)
         return unit
 
-    def dB_reference(self, t: VoltageType, reference: Optional[float] = None) -> float:
-        """Set or query the dB reference voltage in V (1e-7-1000) for voltage type `t`.
+    def dB_reference(
+        self, voltage_type: VoltageType, reference: Optional[float] = None
+    ) -> float:
+        """Set or query the dB reference voltage in V (1e-7-1000) for AC or DC voltage.
 
-        Only used while `voltage_unit(t)` is dB. DC and AC are separate settings.
+        Only used while `voltage_unit(voltage_type)` is dB. DC and AC are separate
+        settings.
 
         Queries the current value if `reference` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
         if reference is None:
-            self.device.write(f":UNIT:VOLT:{t.value}:DB:REF?")
+            self.device.write(f":UNIT:VOLT:{voltage_type.value}:DB:REF?")
             reference = self.device.read_float()
         else:
             if not 1e-7 <= reference <= 1000:
                 raise ValueError(f"1e-7 <= reference <= 1000 (got {reference})")
-            self.device.write(f":UNIT:VOLT:{t.value}:DB:REF {reference}")
-        self._info("voltage %s dB reference: °%g", t.name, reference)
+            self.device.write(f":UNIT:VOLT:{voltage_type.value}:DB:REF {reference}")
+        self._info("voltage %s dB reference: %g", voltage_type.name, reference)
         return reference
 
-    def dBm_impedance(self, t: VoltageType, impedance: Optional[float] = None) -> float:
-        """Set or query the dBm reference impedance in Ohm (1-9999, default 75) for
-        voltage type `t`.
+    def dBm_impedance(
+        self, voltage_type: VoltageType, impedance: Optional[float] = None
+    ) -> float:
+        """Set or query the dBm reference impedance in Ohm (1-9999, default 75) for AC
+        or DC voltage.
 
-        Whole Ohm only, the meter rounds. Only used while `voltage_unit(t)` is dBm. DC
-        and AC are separate settings.
+        Whole Ohm only, the meter rounds. Only used while `voltage_unit(voltage_type)`
+        is dBm. DC and AC are separate settings.
 
         Queries the current value if `impedance` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
         if impedance is None:
-            self.device.write(f":UNIT:VOLT:{t.value}:DBM:IMP?")
+            self.device.write(f":UNIT:VOLT:{voltage_type.value}:DBM:IMP?")
             impedance = self.device.read_float()
         else:
             if not 1 <= impedance <= 9999:
                 raise ValueError(f"1 <= impedance <= 9999 (got {impedance})")
-            self.device.write(f":UNIT:VOLT:{t.value}:DBM:IMP {impedance}")
-        self._info("Voltage %s dBm impedance: °%g", t.name, impedance)
+            self.device.write(f":UNIT:VOLT:{voltage_type.value}:DBM:IMP {impedance}")
+        self._info("Voltage %s dBm impedance: %g", voltage_type.name, impedance)
         return impedance
 
     def continuous_reading(self) -> Iterator[float]:

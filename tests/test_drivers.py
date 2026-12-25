@@ -388,6 +388,15 @@ class HP54600Test(unittest.TestCase):
 
 
 class Keithley2000Test(unittest.TestCase):
+    def test_renamed_type_parameters(self):
+        K = Keithley2000
+        dev = LoopbackDevice()
+        k = K(dev)
+        k.average_type(K.Function.Voltage, filter_type=K.AverageType.Moving)
+        k.voltage_unit(voltage_type=K.VoltageType.DC, unit=K.VoltageUnit.dB)
+        k.dB_reference(voltage_type=K.VoltageType.AC, reference=1)
+        self.assertEqual(len(dev.written), 3)
+
     def test_text_state_query(self):
         dev = LoopbackDevice({":DISP:TEXT:STAT?": "1"})
         self.assertTrue(Keithley2000(dev).text_state())
