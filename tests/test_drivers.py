@@ -164,7 +164,24 @@ class HP54600Test(unittest.TestCase):
     def test_digitize(self):
         dev = LoopbackDevice()
         HP54600(dev).digitize([1, 2])
+        with self.assertRaises(ValueError):
+            HP54600(dev).digitize([1, 3])
         self.assertEqual(dev.written, [":DIG CHAN1,CHAN2"])
+
+    def test_merge(self):
+        dev = LoopbackDevice()
+        HP54600(dev).merge(2)
+        with self.assertRaises(ValueError):
+            HP54600(dev).merge(3)
+        self.assertEqual(dev.written, [":MERG PMEM2"])
+
+    def test_write_data(self):
+        dev = LoopbackDevice()
+        HP54600(dev).trace_data(5, b"\x00\xff")
+        HP54600(dev).waveform_data(b"\x80\x81\x82")
+        self.assertEqual(
+            bytes(dev.raw), b":TRAC:DATA 5,#12\x00\xff\n:WAV:DATA #13\x80\x81\x82\n"
+        )
 
     def test_waveform_preamble(self):
         dev = LoopbackDevice(

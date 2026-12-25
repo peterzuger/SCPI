@@ -19,7 +19,7 @@ class MP711127(SCPI):
         """Not supported by this instrument (SYST:ERR?)."""
         raise ValueError(f"error queue not supported by {type(self).__name__}")
 
-    # Measurment Commands
+    # Measurement Commands
     def measure_voltage(self):
         """Measure and return the actual output voltage in V."""
         self.device.write(b"MEAS:VOLT?")

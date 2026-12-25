@@ -82,6 +82,8 @@ class HP54600(SCPI):
         Use before reading waveform data; the scope stops after the acquisition
         completes.
         """
+        for channel in channels:
+            self._assert_channel(channel)
         self._info("digitize %s", channels)
         self.device.write(f':DIG {",".join(f"CHAN{c}" for c in channels)}')
 
@@ -132,6 +134,8 @@ class HP54600(SCPI):
     def merge(self, val: int):
         """Store (merge) the current display contents into pixel memory `val` (1 or
         2)."""
+        if not 1 <= val <= 2:
+            raise ValueError(f"pixel memory does not exist: {val}")
         self.device.write(f":MERG PMEM{val}")
         self._info("store pixel memory %d", val)
 
@@ -809,7 +813,7 @@ class HP54600(SCPI):
             data = self.device.read_binary_block()
             self._debug("received %d bytes of data", len(data))
         else:
-            self.device.write(f":TRAC:DATA {trace},")
+            self.device.write(f":TRAC:DATA {trace},", end=None)
             self.device.write_binary_block(data)
         self._info("trace data %s", trace)
         return data
@@ -997,7 +1001,8 @@ class HP54600(SCPI):
             self.device.write(b":WAV:DATA?")
             data = self.device.read_binary_block()
         else:
-            self.device.write(f":WAV:DATA {data}")
+            self.device.write(b":WAV:DATA ", end=None)
+            self.device.write_binary_block(data)
         self._info("waveform data %d bytes", len(data))
         return data
 
