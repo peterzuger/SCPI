@@ -134,9 +134,11 @@ class AFG2005(SCPI):
         """Set or query function, frequency, amplitude and offset in one APPLy command.
 
         Queries the current Settings if `function` is None, otherwise applies the given
-        Settings (changes the output signal). Returns the Settings.
-        Applying settings also switches the output ON; use `function`, `frequency`,
-        `amplitude` and `offset` to change settings without enabling the output.
+        Settings (changes the output signal). Returns the Settings (function, frequency,
+        amplitude, offset). With a high impedance `load` the query returns amplitude and
+        offset as values into 50 Ohm (half of what was set), see `amplitude`. Applying
+        settings also switches the output ON; use `function`, `frequency`, `amplitude`
+        and `offset` to change settings without enabling the output.
         """
         if function is None:
             self.device.write(b"SOUR:APPL?")
@@ -147,7 +149,9 @@ class AFG2005(SCPI):
         return function
 
     def function(self, function: Optional[Function] = None) -> Function:
-        """Set or query the output waveform function (AFG2005.Function).
+        """Set or query the output waveform function.
+
+        Sine, Square, Ramp, Noise or User (the arbitrary waveform written with `data`).
 
         Queries the current value if `function` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -161,7 +165,10 @@ class AFG2005(SCPI):
         return function
 
     def frequency(self, frequency: Optional[float] = None) -> float:
-        """Set or query the output frequency in Hz (0.1 to MAX_FREQUENCY).
+        """Set or query the output frequency in Hz.
+
+        0.1 Hz to the model maximum: 5 MHz (AFG-2005/2105), 12 MHz (AFG-2012/2112) or 25
+        MHz (AFG-2025/2125); the manual limits Ramp to 1 MHz.
 
         Queries the current value if `frequency` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -195,6 +202,9 @@ class AFG2005(SCPI):
 
     def offset(self, offset: Optional[float] = None) -> float:
         """Set or query the DC offset in V (-10 to 10).
+
+        With a high impedance `load` it is set as open circuit value, but the instrument
+        answers the query with the value into 50 Ohm (half).
 
         Queries the current value if `offset` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -422,6 +432,8 @@ class AFG2105(AFG2005):
     ) -> float:
         """Set or query the internal modulating frequency in Hz for AM/FM.
 
+        0.002 to 20000 (default 100 Hz for AM, 10 Hz for FM).
+
         Queries the current value if `freq` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -459,7 +471,11 @@ class AFG2105(AFG2005):
     def modulation_deviation(
         self, mod: Modulation, dev: Optional[float] = None
     ) -> float:
-        """Set or query the FM frequency deviation in Hz; `mod` must be FM.
+        """Set or query the FM peak frequency deviation in Hz; `mod` must be FM.
+
+        The deviation must not exceed the carrier frequency, and carrier + deviation
+        must not exceed the maximum frequency + 1 kHz; otherwise the instrument reduces
+        it to the maximum allowed and reports an out of range error. Default 100 Hz.
 
         Queries the current value if `dev` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -521,6 +537,9 @@ class AFG2105(AFG2005):
         """Set or query the sweep start/stop frequencies in Hz as a (start, stop) tuple;
         `mod` must be Sweep.
 
+        0.1 Hz to the model maximum (see `frequency`); a stop frequency below the start
+        frequency sweeps down. Defaults 100 Hz and 1 kHz.
+
         Queries the current value if `freq` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -580,7 +599,9 @@ class AFG2105(AFG2005):
         return state
 
     def gate(self, t: Optional[float] = None) -> float:
-        """Set or query the frequency counter gate time in s.
+        """Set or query the frequency counter gate time in s: 0.01, 0.1, 1 or 10.
+
+        The query answers 0 while `counter` is off.
 
         Queries the current value if `t` is None, otherwise sets it. Returns the queried
         value or the value passed in.
