@@ -153,7 +153,15 @@ class SystemErrorTest(unittest.TestCase):
 
     def test_unsupported(self):
         psu = MP711127(LoopbackDevice())
-        for method in (psu.system_error, psu.system_errors):
+        for method in (
+            psu.system_error,
+            psu.system_errors,
+            psu.event_status_enable,
+            psu.event_status_register,
+            psu.service_request_enable,
+            psu.service_request_register,
+            psu.wait,
+        ):
             with self.assertRaisesRegex(ValueError, "not supported"):
                 method()
         self.assertEqual(psu.device.written, [])

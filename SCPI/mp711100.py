@@ -10,7 +10,18 @@ class MP711127(SCPI):
     MAX_VOLTAGE = 30.0
     MAX_CURRENT = 5.0
     MAX_POWER = 150.0
-    UNSUPPORTED = frozenset({"system_error", "system_errors"})
+    # the unit answers the status register commands and *WAI with "N/A"
+    UNSUPPORTED = frozenset(
+        {
+            "system_error",
+            "system_errors",
+            "event_status_enable",
+            "event_status_register",
+            "service_request_enable",
+            "service_request_register",
+            "wait",
+        }
+    )
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
@@ -18,6 +29,31 @@ class MP711127(SCPI):
     def system_error(self) -> tuple[int, str]:
         """Not supported by this instrument (SYST:ERR?)."""
         raise ValueError(f"error queue not supported by {type(self).__name__}")
+
+    def _no_status_registers(self):
+        raise ValueError(f"status registers not supported by {type(self).__name__}")
+
+    def event_status_enable(self, mask: Optional[SCPI.EventStatusRegister] = None):
+        """Not supported by this instrument (*ESE)."""
+        self._no_status_registers()
+
+    def event_status_register(self):
+        """Not supported by this instrument (*ESR?)."""
+        self._no_status_registers()
+
+    def service_request_enable(
+        self, mask: Optional[SCPI.ServiceRequestRegister] = None
+    ):
+        """Not supported by this instrument (*SRE)."""
+        self._no_status_registers()
+
+    def service_request_register(self):
+        """Not supported by this instrument (*STB?)."""
+        self._no_status_registers()
+
+    def wait(self):
+        """Not supported by this instrument (*WAI); its answer would shift the next."""
+        raise ValueError(f"*WAI not supported by {type(self).__name__}")
 
     # Measurement Commands
     def measure_voltage(self):
