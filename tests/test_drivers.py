@@ -12,7 +12,7 @@ from SCPI.hp34401 import HP34401A
 from SCPI.hp34410 import HP34410A
 from SCPI.hp54600 import HP54600, HP54601, HP54610
 from SCPI.keithley2000 import Keithley2000
-from SCPI.mp711100 import MP711127
+from SCPI.mp711100 import MP711127, MP711131
 
 
 class UnansweredQueriesTest(unittest.TestCase):
@@ -165,6 +165,25 @@ class SystemErrorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not supported"):
                 method()
         self.assertEqual(psu.device.written, [])
+
+
+class MP711100Test(unittest.TestCase):
+    def test_limits(self):
+        for model, method, ok, bad in (
+            (MP711131, "voltage_limit", 62, 62.5),
+            (MP711131, "current_limit", 10.2, 10.3),
+            (MP711131, "voltage", 60, 61),
+            (MP711131, "current", 10, 10.1),
+            (MP711127, "voltage_limit", 31, 31.5),
+            (MP711127, "current_limit", 5.1, 5.2),
+        ):
+            with self.subTest(model=model, method=method):
+                dev = LoopbackDevice()
+                with self.assertRaisesRegex(ValueError, r"<= value <="):
+                    getattr(model(dev), method)(bad)
+                self.assertEqual(dev.written, [])
+                getattr(model(dev), method)(ok)
+                self.assertEqual(len(dev.written), 1)
 
 
 class FetchTest(unittest.TestCase):
@@ -362,9 +381,11 @@ class Keithley2000Test(unittest.TestCase):
         K = Keithley2000
         dev = LoopbackDevice()
         dmm = K(dev)
-        flags = K.MeasurementRegister.ReadingAvailable | K.MeasurementRegister.BufferFull
-        self.assertEqual(dmm.status_register_enable(K.Register.Measurement, flags), flags)
-        self.assertEqual(dmm.status_register_enable(K.Register.Measurement, 32), 32)
+        M = K.Register.Measurement
+        R = K.MeasurementRegister
+        flags = R.ReadingAvailable | R.BufferFull
+        self.assertEqual(dmm.status_register_enable(M, flags), flags)
+        self.assertEqual(dmm.status_register_enable(M, 32), 32)
         with self.assertRaises(ValueError):
             dmm.status_register_enable(K.Register.Operation, flags)
         self.assertEqual(dev.written, [":STAT:MEAS:ENAB 544", ":STAT:MEAS:ENAB 32"])
@@ -400,7 +421,11 @@ class Keithley2000Test(unittest.TestCase):
 
     def test_trace_feed_query(self):
         F = Keithley2000.Feed
-        for response, feed in (("SENS1", F.Sense), ("CALC1", F.Calculate), ("NONE", F.NONE)):
+        for response, feed in (
+            ("SENS1", F.Sense),
+            ("CALC1", F.Calculate),
+            ("NONE", F.NONE),
+        ):
             with self.subTest(response):
                 dev = LoopbackDevice({":TRAC:FEED?": response})
                 self.assertEqual(Keithley2000(dev).trace_feed(), feed)

@@ -10,6 +10,9 @@ class MP711127(SCPI):
     MAX_VOLTAGE = 30.0
     MAX_CURRENT = 5.0
     MAX_POWER = 150.0
+    # maxima of the protection limits, None for MAX_VOLTAGE + 1 and MAX_CURRENT + 0.1
+    MAX_VOLTAGE_LIMIT: Optional[float] = None
+    MAX_CURRENT_LIMIT: Optional[float] = None
     # the unit answers the status register commands and *WAI with "N/A"
     UNSUPPORTED = frozenset(
         {
@@ -118,29 +121,26 @@ class MP711127(SCPI):
         self._info("output %s", state)
         return state
 
+    @staticmethod
+    def _assert_value(value, maximum):
+        if not 0.0 <= value <= maximum:
+            raise ValueError(f"0.0 <= value <= {maximum} (got {value})")
+
     @classmethod
     def _assert_current(cls, current):
-        if not 0.0 <= current <= cls.MAX_CURRENT:
-            raise ValueError(f"0.0 <= current <= {cls.MAX_CURRENT} (got {current})")
+        cls._assert_value(current, cls.MAX_CURRENT)
 
     @classmethod
     def _assert_voltage(cls, voltage):
-        if not 0.0 <= voltage <= cls.MAX_VOLTAGE:
-            raise ValueError(f"0.0 <= voltage <= {cls.MAX_VOLTAGE} (got {voltage})")
+        cls._assert_value(voltage, cls.MAX_VOLTAGE)
 
     @classmethod
     def _assert_current_limit(cls, current):
-        if not 0.0 <= current <= (cls.MAX_CURRENT + 0.1):
-            raise ValueError(
-                f"0.0 <= current <= {cls.MAX_CURRENT + 0.1} (got {current})"
-            )
+        cls._assert_value(current, cls.MAX_CURRENT_LIMIT or cls.MAX_CURRENT + 0.1)
 
     @classmethod
     def _assert_voltage_limit(cls, voltage):
-        if not 0.0 <= voltage <= (cls.MAX_VOLTAGE + 1.0):
-            raise ValueError(
-                f"0.0 <= voltage <= {cls.MAX_VOLTAGE + 1.0} (got {voltage})"
-            )
+        cls._assert_value(voltage, cls.MAX_VOLTAGE_LIMIT or cls.MAX_VOLTAGE + 1.0)
 
     def current(self, value: Optional[float] = None):
         """Set or query the output current setpoint in A (0 to MAX_CURRENT); changes the
@@ -238,6 +238,9 @@ class MP711131(MP711127):
     MAX_VOLTAGE = 60.0
     MAX_CURRENT = 10.0
     MAX_POWER = 300.0
+    # measured, the unit rejects higher limits
+    MAX_VOLTAGE_LIMIT = 62.0
+    MAX_CURRENT_LIMIT = 10.2
 
 
 # Multimeter not implemented
