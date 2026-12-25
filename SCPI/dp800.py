@@ -235,7 +235,9 @@ class DP800(SCPI):
     def analyze_mmemory(self, path: str):
         """Open the record file `path` on the external memory (D:) for analysis.
 
-        Needs a USB memory with that file.
+        Needs a USB memory with that file. The DP832A gives no error for a missing file
+        or memory: `analyze_file` then returns `path`, but the analyzer still uses the
+        data of the record opened before.
         """
         self._info("analysis open external file %s", path)
         self._write(f":ANAL:MMEM {path}")
@@ -272,9 +274,12 @@ class DP800(SCPI):
         return result
 
     def analyze_result(self) -> dict[str, float]:
-        """Return the analysis results as a dict.
+        """Return the analysis results of `analyze` as a dict.
 
-        Keys: group, median, mode, average, variance, range, min, max, mean.
+        The keys are the names the instrument sends, in lower case. The manual lists
+        group, median, mode, average, variance, range, min, max and mean; the DP832A
+        (firmware 00.01.19) only sends group, median and mean. Values in V, A or W
+        depending on `analyze_object`, group is the number of records analyzed.
         """
         self._write(b":ANAL:RES?")
         values = self._parse_labeled(self.device.readline())
