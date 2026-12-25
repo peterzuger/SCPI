@@ -46,7 +46,14 @@ class UnansweredQueriesTest(unittest.TestCase):
                 self.assertRejected(Keithley2000(LoopbackDevice()), method, calc)
 
     def test_afg(self):
-        for method in ("test", "event_status_register", "service_request_register"):
+        for method in (
+            "test",
+            "event_status_register",
+            "service_request_register",
+            "operation_complete",
+            "wait",
+            "trigger",
+        ):
             self.assertRejected(AFG2005(LoopbackDevice()), method)
 
     def test_output_range(self):

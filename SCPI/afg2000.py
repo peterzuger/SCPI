@@ -17,6 +17,9 @@ class AFG2005(SCPI):
             "event_status_register",
             "service_request_enable",
             "service_request_register",
+            "operation_complete",
+            "wait",
+            "trigger",
         }
     )
 
@@ -49,6 +52,19 @@ class AFG2005(SCPI):
     def service_request_register(self):
         """Not supported by this instrument (*STB?)."""
         self._no_status_registers()
+
+    # *OPC? is never answered, *WAI and *TRG are accepted without any effect
+    def operation_complete(self, timeout: float = 10.0) -> bool:
+        """Not supported by this instrument (*OPC?)."""
+        raise ValueError(f"*OPC? not supported by {type(self).__name__}")
+
+    def wait(self):
+        """Not supported by this instrument (*WAI)."""
+        raise ValueError(f"*WAI not supported by {type(self).__name__}")
+
+    def trigger(self):
+        """Not supported by this instrument (*TRG)."""
+        raise ValueError(f"*TRG not supported by {type(self).__name__}")
 
     # Apply Commands
     class Function(Enum):
