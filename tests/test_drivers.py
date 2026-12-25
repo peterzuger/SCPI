@@ -319,6 +319,26 @@ class Keithley2000Test(unittest.TestCase):
         Keithley2000(dev).route_close(10)
         self.assertEqual(dev.written, [":ROUT:MULT:CLOS (@1,11)", ":ROUT:CLOS (@10)"])
 
+    def test_functions_without_setting(self):
+        F = Keithley2000.Function
+        for method, functions in (
+            ("range", (F.Period, F.Frequency, F.Temperature, F.Diode, F.Continuity)),
+            ("autorange", (F.Period, F.Frequency, F.Temperature, F.Diode)),
+            ("digits", (F.Diode, F.Continuity)),
+            ("reference", (F.Diode, F.Continuity)),
+            ("reference_value", (F.Diode, F.Continuity)),
+            ("reference_acquire", (F.Diode, F.Continuity)),
+        ):
+            for function in functions:
+                dev = LoopbackDevice()
+                with self.subTest(method=method, function=function):
+                    with self.assertRaisesRegex(ValueError, "not available"):
+                        getattr(Keithley2000(dev), method)(function)
+                    self.assertEqual(dev.written, [])
+        dev = LoopbackDevice({":FREQ:DIG?": "5", ":VOLT:AC:RANG?": "10"})
+        self.assertEqual(Keithley2000(dev).digits(F.Frequency), 5)
+        self.assertEqual(Keithley2000(dev).range(F.VoltageAC), 10)
+
     def test_trigger_count_query(self):
         for response, count in (("+9.9e37", 0), ("+1", 1), ("9999", 9999)):
             with self.subTest(response):

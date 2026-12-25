@@ -29,6 +29,13 @@ class Keithley2000(SCPI):
         Diode = "DIOD"
         Continuity = "CONT"
 
+    # functions with a range, and with relative mode and digits
+    RANGE_FUNCTIONS = frozenset(
+        {Function.Current, Function.CurrentAC, Function.Voltage, Function.VoltageAC,
+         Function.Resistance, Function.FResistance}
+    )  # fmt: skip
+    REFERENCE_FUNCTIONS = frozenset(set(Function) - {Function.Diode, Function.Continuity})
+
     def configure(self, function: Optional[Function] = None) -> Function:
         """Set or query the configured measurement function (:CONF).
 
@@ -595,6 +602,13 @@ class Keithley2000(SCPI):
         self._info("hold state: %s", state)
         return state
 
+    def _assert_function(self, function: Function, valid: frozenset, what: str):
+        if function not in valid:
+            raise ValueError(
+                f"{what} is not available for {function.name}, only for "
+                + ", ".join(f.name for f in self.Function if f in valid)
+            )
+
     def range(self, function: Function, upper: Optional[float] = None) -> float:
         """Set or query the measurement range (expected maximum reading) of `function`.
 
@@ -602,6 +616,7 @@ class Keithley2000(SCPI):
         queried value or the value passed in. Units follow the function (V, A, Ohm,
         ...); `function` is a `Keithley2000.Function` member.
         """
+        self._assert_function(function, self.RANGE_FUNCTIONS, "range")
         if upper is None:
             self.device.write(f":{function.value}:RANG?")
             upper = self.device.read_float()
@@ -616,6 +631,7 @@ class Keithley2000(SCPI):
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
+        self._assert_function(function, self.RANGE_FUNCTIONS, "autorange")
         if state is None:
             self.device.write(f":{function.value}:RANG:AUTO?")
             state = self.device.read_bool()
@@ -630,6 +646,7 @@ class Keithley2000(SCPI):
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
+        self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
         if state is None:
             self.device.write(f":{function.value}:REF:STAT?")
             state = self.device.read_bool()
@@ -646,6 +663,7 @@ class Keithley2000(SCPI):
         Queries the current value if `value` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
+        self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
         if value is None:
             self.device.write(f":{function.value}:REF?")
             value = self.device.read_float()
@@ -657,6 +675,7 @@ class Keithley2000(SCPI):
     def reference_acquire(self, function: Function):
         """Use the current reading as the relative (REL) reference value for
         `function`."""
+        self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
         self._info("acquire reference value %s", function.name)
         self.device.write(f":{function.value}:REF:ACQ")
 
@@ -666,6 +685,7 @@ class Keithley2000(SCPI):
         Queries the current value if `digits` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
+        self._assert_function(function, self.REFERENCE_FUNCTIONS, "digits")
         if digits is None:
             self.device.write(f":{function.value}:DIG?")
             digits = self.device.read_int()
