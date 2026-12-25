@@ -189,10 +189,18 @@ class HP34410A(HP344xx):
         """Return the peak values of the last measurement with peak detection
         (FETCh:...:PEAK).
 
-        Dc functions return minimum, maximum and peak_to_peak, ac functions only
-        peak_to_peak.
+        `function` is Voltage, VoltageAC, Current or CurrentAC; it must be the active
+        function and `peak_detection(function)` must be on, otherwise ValueError is
+        raised (the meter would not answer, -230 Data stale). Dc functions return
+        minimum, maximum and peak_to_peak, ac functions only peak_to_peak, in V or A;
+        9.91e37 before the first reading with peak detection.
         """
         self._assert_function(function, self.PEAK_FUNCTIONS)
+        if self.function() is not function or not self.peak_detection(function):
+            raise ValueError(
+                f"no peak values for {function.name}: select it with function() "
+                "and enable peak_detection() before the measurement"
+            )
         command = f"FETC:{function.value}"
         peaks = {}
         if function in (_F.Voltage, _F.Current):

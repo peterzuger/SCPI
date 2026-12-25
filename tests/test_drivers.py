@@ -733,10 +733,23 @@ class HP34410ATest(unittest.TestCase):
             HP34401A(LoopbackDevice()).aperture(F.Capacitance)
 
     def test_fetch_peak(self):
-        dev = LoopbackDevice({"FETC:VOLT:AC:PTP?": "+1.0E-02"})
+        dev = LoopbackDevice(
+            {
+                "FUNC?": '"VOLT:AC"',
+                "VOLT:AC:PEAK:STAT?": "1",
+                "FETC:VOLT:AC:PTP?": "+1.0E-02",
+            }
+        )
         self.assertEqual(
             HP34410A(dev).fetch_peak(self.F.VoltageAC), {"peak_to_peak": 0.01}
         )
+
+    def test_fetch_peak_without_detection(self):
+        for function, state in (('"VOLT"', "0"), ('"CURR"', "1")):
+            dev = LoopbackDevice({"FUNC?": function, "VOLT:DC:PEAK:STAT?": state})
+            with self.subTest(function), self.assertRaisesRegex(ValueError, "peak"):
+                HP34410A(dev).fetch_peak(self.F.Voltage)
+            self.assertFalse(any(c.startswith("FETC") for c in dev.written))
 
     def test_state_name(self):
         dev = LoopbackDevice({"MEM:STAT:NAME? 2": "MY_STATE"})
