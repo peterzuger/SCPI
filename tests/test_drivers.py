@@ -715,6 +715,9 @@ class DP800Test(unittest.TestCase):
             psu.analyze_value(5),
             {"voltage": 1.2817, "current": 0.0485, "power": 0.0622},
         )
+        dev, psu = self.psu({":ANAL:VAL? 1000": "NULL"})
+        with self.assertRaisesRegex(ValueError, "outside the record"):
+            psu.analyze_value(1000)
 
     def test_trigger_out_condition(self):
         dev, psu = self.psu({":TRIG:OUT:COND? D1": ">V,8.800"})

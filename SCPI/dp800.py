@@ -286,10 +286,13 @@ class DP800(SCPI):
 
         Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
         `analyze_file`). Without an open record file the instrument doesn't answer and
-        the call times out.
+        the call times out. Raises ValueError for a time outside the record.
         """
         self._write(f":ANAL:VAL? {time}")
-        raw = self._parse_labeled(self.device.readline())
+        answer = self.device.readline()
+        if answer == "NULL":
+            raise ValueError(f"no recorded value at {time} s (outside the record)")
+        raw = self._parse_labeled(answer)
         values = {
             "voltage": raw["volt"],
             "current": raw["curr"],
