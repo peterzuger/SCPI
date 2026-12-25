@@ -699,6 +699,24 @@ class HP34410ATest(unittest.TestCase):
         with self.assertRaises(ValueError):
             dmm.aperture(self.F.Voltage, 2)
 
+    def test_aperture_query(self):
+        F = self.F
+        for cls, valid, invalid in (
+            (HP34401A, (F.Frequency, F.Period), (F.Voltage, F.VoltageAC, F.Continuity)),
+            (HP34410A, (F.Voltage, F.Temperature, F.Period), (F.CurrentAC, F.Diode)),
+        ):
+            for function in invalid:
+                dev = LoopbackDevice()
+                with self.subTest(cls=cls, function=function):
+                    with self.assertRaisesRegex(ValueError, "only for .*Period"):
+                        cls(dev).aperture(function)
+                    self.assertEqual(dev.written, [])
+            for function in valid:
+                dev = LoopbackDevice({f"{function.value}:APER?": "+1.0E-01"})
+                self.assertEqual(cls(dev).aperture(function), 0.1)
+        with self.assertRaisesRegex(ValueError, "^Capacitance is not supported by the"):
+            HP34401A(LoopbackDevice()).aperture(F.Capacitance)
+
     def test_fetch_peak(self):
         dev = LoopbackDevice({"FETC:VOLT:AC:PTP?": "+1.0E-02"})
         self.assertEqual(

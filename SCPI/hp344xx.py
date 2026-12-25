@@ -70,6 +70,8 @@ class HP344xx(SCPI):
     NPLC_FUNCTIONS: frozenset = frozenset()
     NPLC_VALUES: tuple = ()
     FREQUENCY_APERTURES: tuple = ()
+    # functions with a continuously variable aperture besides frequency and period
+    APERTURE_FUNCTIONS: frozenset = frozenset()
     MAX_SAMPLE_COUNT = 50000
     MAX_TRIGGER_COUNT = 50000
     DBM_REFERENCES = (50, 75, 93, 110, 124, 125, 135, 150, 250, 300, 500, 600, 800,
@@ -111,10 +113,13 @@ class HP344xx(SCPI):
             raise ValueError(f"{name} must be one of {list(choices)} (got {value})")
 
     def _assert_function(self, function: Function, supported=None):
-        supported = self.FUNCTIONS if supported is None else supported
-        if function not in self.FUNCTIONS or function not in supported:
+        model = type(self).__name__
+        if function not in self.FUNCTIONS:
+            raise ValueError(f"{function.name} is not supported by the {model}")
+        if supported is not None and function not in supported:
             raise ValueError(
-                f"{function.name} not supported by {type(self).__name__} here"
+                f"not available for {function.name} on the {model}, only for "
+                + ", ".join(f.name for f in self.Function if f in supported)
             )
 
     def _range_resolution(
@@ -341,7 +346,10 @@ class HP344xx(SCPI):
         queried value or the value passed in.
         """
         if seconds is None:
-            self._assert_function(function)
+            F = self.Function
+            self._assert_function(
+                function, self.APERTURE_FUNCTIONS | {F.Frequency, F.Period}
+            )
             seconds = self._query_float(f"{function.value}:APER?")
         else:
             self._assert_aperture(function, seconds)
