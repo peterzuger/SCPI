@@ -247,7 +247,7 @@ class HP54600(SCPI):
             crit = self.device.read_int()
         else:
             if not 0 <= crit <= 100:
-                raise ValueError("invalid completion criteria")
+                raise ValueError(f"0 <= crit <= 100 (got {crit})")
             self.device.write(f":ACQ:COMP {crit}")
         self._info("acquire criteria: %d", crit)
         return crit
@@ -263,7 +263,7 @@ class HP54600(SCPI):
             count = self.device.read_int()
         else:
             if count not in (8, 64, 256):
-                raise ValueError("invalid acquire count")
+                raise ValueError(f"count must be one of [8, 64, 256] (got {count})")
             self.device.write(f":ACQ:COUN {count}")
         self._info("acquire count: %d", count)
         return count
