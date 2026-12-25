@@ -110,12 +110,33 @@ class HP54600(SCPI):
         2]).
 
         Use before reading waveform data; the scope stops after the acquisition
-        completes.
+        completes. Further commands are only executed after it. In trigger mode
+        Normal, Single or TV the acquisition waits for a trigger event and can't be
+        aborted over RS-232 (the scope has to be power cycled), so the scope is first
+        set running and checked for a trigger event during twice the time range plus
+        0.2 s; without one a ValueError is raised and nothing is acquired. AutoLevel
+        and Auto need no check.
         """
         for channel in channels:
             self._assert_channel(channel)
+        self._assert_trigger()
         self._info("digitize %s", channels)
         self.device.write(f':DIG {",".join(f"CHAN{c}" for c in channels)}')
+
+    def _assert_trigger(self):
+        mode = self.trigger_mode()
+        if mode in (self.TriggerMode.AutoLevel, self.TriggerMode.Auto):
+            return
+        self.run()
+        self.ter()  # clear the trigger event register
+        time.sleep(0.2 + 2 * self.timebase_range())
+        if not self.ter():
+            raise ValueError(
+                f"no trigger event in trigger mode {mode.name}: digitize would wait "
+                "for one and block the scope until it is power cycled; check "
+                "trigger_source, trigger_level and the signal, or use "
+                "trigger_mode(AutoLevel)"
+            )
 
     def dither(self, state: Optional[bool] = None):
         """Set or query the dither state (bool).
@@ -1332,7 +1353,8 @@ class HP54600(SCPI):
         single shot) is read. `points` sets the number of samples (e.g. 100, 200,
         250, 400, 500, 800, 1000, 2000, 4000), default is the current setting; it
         stays set afterwards (`waveform_points`). 4000 needs vectors turned off
-        (`display_connect`). The channel must be turned on.
+        (`display_connect`). The channel must be turned on. With `digitize` in trigger
+        mode Normal, Single or TV a trigger event is needed, see `digitize`.
         """
         if not self.status(channel):
             raise ValueError(f"channel {channel} is off, turn it on with view()")

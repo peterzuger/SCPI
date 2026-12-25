@@ -223,11 +223,26 @@ class FetchTest(unittest.TestCase):
 
 class HP54600Test(unittest.TestCase):
     def test_digitize(self):
-        dev = LoopbackDevice()
+        dev = LoopbackDevice({":TRIG:MODE?": "AUTL"})
         HP54600(dev).digitize([1, 2])
         with self.assertRaises(ValueError):
             HP54600(dev).digitize([1, 3])
-        self.assertEqual(dev.written, [":DIG CHAN1,CHAN2"])
+        self.assertEqual(dev.written, [":TRIG:MODE?", ":DIG CHAN1,CHAN2"])
+
+    @mock.patch("SCPI.hp54600.time.sleep")
+    def test_digitize_trigger_check(self, sleep):
+        answers = {":TRIG:MODE?": "NORM", ":TIM:RANG?": "+1.0E-003", ":TER?": "+1"}
+        dev = LoopbackDevice(answers)
+        HP54600(dev).digitize([1])
+        sleep.assert_called_once_with(0.202)
+        self.assertEqual(
+            dev.written,
+            [":TRIG:MODE?", ":RUN", ":TER?", ":TIM:RANG?", ":TER?", ":DIG CHAN1"],
+        )
+        dev = LoopbackDevice({**answers, ":TRIG:MODE?": "SING", ":TER?": "+0"})
+        with self.assertRaisesRegex(ValueError, "no trigger event in trigger mode"):
+            HP54600(dev).digitize([1])
+        self.assertNotIn(":DIG CHAN1", dev.written)
 
     def test_merge(self):
         dev = LoopbackDevice()
@@ -356,6 +371,7 @@ class HP54600Test(unittest.TestCase):
         dev = LoopbackDevice(
             {
                 ":STAT? CHAN1": "ON",
+                ":TRIG:MODE?": "AUTO",
                 ":WAV:POIN?": "+4",
                 ":WAV:PRE?": "1,1,4,1,1.0E-6,-2.0E-6,0,0.5,0.0,128",
                 ":WAV:DATA?": b"#14\x80\x82\x7e\x80",
@@ -375,6 +391,7 @@ class HP54600Test(unittest.TestCase):
                 ":WAV:FORM BYTE",
                 ":WAV:POIN 4",
                 ":WAV:POIN?",
+                ":TRIG:MODE?",
                 ":DIG CHAN1",
                 ":WAV:PRE?",
                 ":WAV:DATA?",
