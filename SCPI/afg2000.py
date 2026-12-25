@@ -504,14 +504,16 @@ class AFG2105(AFG2005):
             raise ValueError("Modulation start/stop frequency only applicable to Sweep")
 
         if freq is None:
-            self.device.write(b"SOUR:SWE:FREQ:START?")
+            self.device.write(b"SOUR:FREQ:STAR?")
             start = self.device.read_float()
-            self.device.write(b"SOUR:SWE:FREQ:STOP?")
+            self.device.write(b"SOUR:FREQ:STOP?")
             stop = self.device.read_float()
             freq = (start, stop)
         else:
-            self.device.write(f"SOUR:SWE:FREQ:START {freq[0]}")
-            self.device.write(f"SOUR:SWE:FREQ:STOP {freq[1]}")
+            for f in freq:
+                self._assert_frequency(f)
+            self.device.write(f"SOUR:FREQ:STAR {freq[0]}")
+            self.device.write(f"SOUR:FREQ:STOP {freq[1]}")
         self._info("Sweep modulation start/stop frequency: %g/%g", *freq)
         return freq
 

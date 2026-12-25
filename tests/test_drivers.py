@@ -5,7 +5,7 @@ import typing
 import unittest
 from unittest import mock
 
-from SCPI.afg2000 import AFG2005
+from SCPI.afg2000 import AFG2005, AFG2112
 from SCPI.device import LoopbackDevice
 from SCPI.dp800 import DP800, DP811, DP822, DP831, DP832
 from SCPI.hp34401 import HP34401A
@@ -461,6 +461,23 @@ class AFG2005Test(unittest.TestCase):
         dev = LoopbackDevice()
         AFG2005(dev).apply(AFG2005.Settings(AFG2005.Function.Square, 1e3, 2.0, 0.0))
         self.assertEqual(dev.written, ["SOUR:APPL:SQU 1000.0,2.0,0.0"])
+
+
+class AFG2112Test(unittest.TestCase):
+    def test_sweep_frequencies(self):
+        dev = LoopbackDevice(
+            {"SOUR:FREQ:STAR?": "+1.0E+02", "SOUR:FREQ:STOP?": "+1.0E+03"}
+        )
+        awg = AFG2112(dev)
+        Sweep = AFG2112.Modulation.Sweep
+        self.assertEqual(awg.modulation_startstop_frequency(Sweep), (100, 1000))
+        awg.modulation_startstop_frequency(Sweep, (2000, 500))
+        self.assertEqual(
+            dev.written[2:], ["SOUR:FREQ:STAR 2000", "SOUR:FREQ:STOP 500"]
+        )
+        with self.assertRaises(ValueError):
+            awg.modulation_startstop_frequency(Sweep, (100, 13e6))
+        self.assertEqual(len(dev.written), 4)
 
 
 class DP800Test(unittest.TestCase):
