@@ -360,9 +360,7 @@ class HP54600Test(unittest.TestCase):
         self.assertEqual(dev.written, [":MEAS:SET100"])
 
     def test_waveform_preamble(self):
-        dev = LoopbackDevice(
-            {":WAV:PRE?": "1,1,2000,1,2.0E-6,-1.0E-3,0,0.01,0.0,128"}
-        )
+        dev = LoopbackDevice({":WAV:PRE?": "1,1,2000,1,2.0E-6,-1.0E-3,0,0.01,0.0,128"})
         pre = HP54600(dev).waveform_preamble()
         self.assertIsInstance(pre, HP54600.WaveformPreamble)
         self.assertEqual(pre.format, HP54600.WaveformFormat.Byte)
@@ -715,13 +713,10 @@ class AFG2112Test(unittest.TestCase):
         Sweep = AFG2112.Modulation.Sweep
         self.assertEqual(awg.modulation_startstop_frequency(Sweep), (100, 1000))
         awg.modulation_startstop_frequency(Sweep, (2000, 500))
-        self.assertEqual(
-            dev.written[2:], ["SOUR:FREQ:STAR 2000", "SOUR:FREQ:STOP 500"]
-        )
+        self.assertEqual(dev.written[2:], ["SOUR:FREQ:STAR 2000", "SOUR:FREQ:STOP 500"])
         with self.assertRaises(ValueError):
             awg.modulation_startstop_frequency(Sweep, (100, 13e6))
         self.assertEqual(len(dev.written), 4)
-
 
     def test_gate_and_modulation_frequency(self):
         dev = LoopbackDevice()
