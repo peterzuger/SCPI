@@ -222,10 +222,15 @@ class SCPI:
         UserRequest = 64
         PowerON = 128
 
-    def event_status_enable(self, mask: Optional[EventStatusRegister] = None):
+    def event_status_enable(
+        self, mask: Optional[EventStatusRegister] = None
+    ) -> EventStatusRegister:
         """Set or query the Event Status Enable register mask (*ESE).
 
-        Queries the current mask if `mask` is None, otherwise sets it. Returns the mask.
+        Enabled events set EventSummaryBit in the status byte. TriggerQuery is bit 1
+        (Request Control in IEEE 488.2), which most instruments don't use. Queries the
+        current mask if `mask` is None, otherwise sets it. Returns the queried value
+        or the value passed in.
         """
         if mask is None:
             self._write(b"*ESE?")
@@ -235,8 +240,12 @@ class SCPI:
         self._info("Event Status Register mask %s", mask.name)
         return mask
 
-    def event_status_register(self):
-        """Query and clear the Event Status Register (*ESR?)."""
+    def event_status_register(self) -> EventStatusRegister:
+        """Query and clear the Event Status Register (*ESR?).
+
+        Returns the events that occurred since the last query as flags, e.g.
+        CommandError or ExecutionError after a rejected command.
+        """
         self._write(b"*ESR?")
         val = self.EventStatusRegister(self.device.read_int())
         self._info("Event Status Register: %s", val.name)
@@ -251,10 +260,14 @@ class SCPI:
         RequestService = 64
         OperationSummaryBit = 128
 
-    def service_request_enable(self, mask: Optional[ServiceRequestRegister] = None):
+    def service_request_enable(
+        self, mask: Optional[ServiceRequestRegister] = None
+    ) -> ServiceRequestRegister:
         """Set or query the Service Request Enable register mask (*SRE).
 
-        Queries the current mask if `mask` is None, otherwise sets it. Returns the mask.
+        RequestService (bit 6) can't be enabled, the instrument ignores it. Queries the
+        current mask if `mask` is None, otherwise sets it. Returns the queried value or
+        the value passed in.
         """
         if mask is None:
             self._write(b"*SRE?")
@@ -264,14 +277,21 @@ class SCPI:
         self._info("Service Request Register mask %s", mask.name)
         return mask
 
-    def service_request_register(self):
-        """Query the Status Byte register (*STB?)."""
+    def service_request_register(self) -> ServiceRequestRegister:
+        """Query the Status Byte register (*STB?) as flags, without clearing it.
+
+        Which bits an instrument sets depends on the model, unused ones stay 0.
+        """
         self._write(b"*STB?")
         val = self.ServiceRequestRegister(self.device.read_int())
         self._info("Service Request Register: %s", val.name)
         return val
 
     def trigger(self):
-        """Send a bus trigger to the instrument (*TRG)."""
+        """Send a bus trigger to the instrument (*TRG).
+
+        Only has an effect while the instrument waits for a bus trigger; otherwise it
+        is ignored (on many instruments with -211 Trigger ignored in the error queue).
+        """
         self._info("trigger")
         self._write(b"*TRG")
