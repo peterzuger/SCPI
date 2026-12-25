@@ -70,7 +70,8 @@ class SCPI:
         self.device = make_device(device, **kwargs)
 
     def _log(self, level, msg, *args):
-        logger.log(level, "%s %s", self.device.name, msg % args)
+        # like logging, only format with arguments ("set 100%" has none)
+        logger.log(level, "%s %s", self.device.name, msg % args if args else msg)
 
     def _debug(self, msg, *args):
         self._log(logging.DEBUG, msg, *args)

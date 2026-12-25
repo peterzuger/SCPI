@@ -240,6 +240,11 @@ class HP54600Test(unittest.TestCase):
             bytes(dev.raw), b":TRAC:DATA 5,#12\x00\xff\n:WAV:DATA #13\x80\x81\x82\n"
         )
 
+    def test_measurement_set100(self):
+        dev = LoopbackDevice()
+        HP54600(dev).measurement_set100()
+        self.assertEqual(dev.written, [":MEAS:SET100"])
+
     def test_waveform_preamble(self):
         dev = LoopbackDevice(
             {":WAV:PRE?": "1,1,2000,1,2.0E-6,-1.0E-3,0,0.01,0.0,128"}
