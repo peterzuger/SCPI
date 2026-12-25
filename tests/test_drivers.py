@@ -62,6 +62,10 @@ class UnansweredQueriesTest(unittest.TestCase):
         dev = LoopbackDevice({":SYST:KLOC? CH1": "1", ":SYST:KLOC? ALL": "1,0,1"})
         self.assertTrue(DP832(dev).system_key_lock("CH1"))
         self.assertFalse(DP832(dev).system_key_lock("ALL"))
+        for key in ("RANGE1", "range2"):
+            self.assertRejected(DP832(LoopbackDevice()), "system_key_lock", key)
+        dev = LoopbackDevice({":SYST:KLOC? RANGE1": "0"})
+        self.assertFalse(DP811(dev).system_key_lock("RANGE1"))
 
 
 class Keithley2000QueriesTest(unittest.TestCase):

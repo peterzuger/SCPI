@@ -1588,8 +1588,15 @@ L = DP800.Limits
 R = DP800.Range
 
 
-class DP832(DP800):
+class _MultiChannel(DP800):
+    """Commands and values of the models with two or three channels."""
+
     UNSUPPORTED = frozenset({"output_range"})
+    # the range keys only exist on the single channel models
+    KEYS = [key for key in DP800.KEYS if key not in ("RANGE1", "RANGE2")]
+
+
+class DP832(_MultiChannel):
     CHANNELS = {
         1: L("30V/3A", 32, 3.2, 33, 3.3),
         2: L("30V/3A", 32, 3.2, 33, 3.3),
@@ -1601,8 +1608,7 @@ class DP832A(DP832):
     pass
 
 
-class DP831(DP800):
-    UNSUPPORTED = frozenset({"output_range"})
+class DP831(_MultiChannel):
     CHANNELS = {
         1: L("8V/5A", 8.4, 5.3, 8.8, 5.5),
         2: L("30V/2A", 32, 2.1, 33, 2.2),
@@ -1614,8 +1620,7 @@ class DP831A(DP831):
     pass
 
 
-class DP822(DP800):
-    UNSUPPORTED = frozenset({"output_range"})
+class DP822(_MultiChannel):
     CHANNELS = {
         1: L("20V/5A", 21, 5.3, 22, 5.5),
         2: L("5V/16A", 5.3, 16.4, 5.5, 16.8),
@@ -1626,8 +1631,7 @@ class DP822A(DP822):
     pass
 
 
-class DP821(DP800):
-    UNSUPPORTED = frozenset({"output_range"})
+class DP821(_MultiChannel):
     CHANNELS = {
         1: L("60V/1A", 63, 1.05, 66, 1.1),
         2: L("8V/10A", 8.4, 10.5, 8.8, 11),
