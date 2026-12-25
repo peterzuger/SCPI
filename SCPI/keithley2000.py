@@ -1310,7 +1310,9 @@ class Keithley2000(SCPI):
         """
         if count is None:
             self.device.write(b":TRIG:COUN?")
-            count = self.device.read_int()
+            # infinite is answered as +9.9e37
+            value = self.device.read_float()
+            count = 0 if value >= INF else int(value)
         else:
             if count == 0:
                 self.device.write(b":TRIG:COUN INF")

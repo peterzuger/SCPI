@@ -319,6 +319,12 @@ class Keithley2000Test(unittest.TestCase):
         Keithley2000(dev).route_close(10)
         self.assertEqual(dev.written, [":ROUT:MULT:CLOS (@1,11)", ":ROUT:CLOS (@10)"])
 
+    def test_trigger_count_query(self):
+        for response, count in (("+9.9e37", 0), ("+1", 1), ("9999", 9999)):
+            with self.subTest(response):
+                dev = LoopbackDevice({":TRIG:COUN?": response})
+                self.assertEqual(Keithley2000(dev).trigger_count(), count)
+
     def test_trace_feed_query(self):
         F = Keithley2000.Feed
         for response, feed in (("SENS1", F.Sense), ("CALC1", F.Calculate), ("NONE", F.NONE)):
