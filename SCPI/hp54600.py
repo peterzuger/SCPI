@@ -1204,8 +1204,9 @@ class HP54600(SCPI):
         With `digitize` a new acquisition is made and the scope is set running
         again afterwards; without it the data currently shown (e.g. a stopped
         single shot) is read. `points` sets the number of samples (e.g. 100, 200,
-        250, 400, 500, 800, 1000, 2000, 4000), default is the current setting. 4000
-        needs vectors turned off (`display_connect`). The channel must be turned on.
+        250, 400, 500, 800, 1000, 2000, 4000), default is the current setting; it
+        stays set afterwards (`waveform_points`). 4000 needs vectors turned off
+        (`display_connect`). The channel must be turned on.
         """
         if not self.status(channel):
             raise ValueError(f"channel {channel} is off, turn it on with view()")
@@ -1215,8 +1216,13 @@ class HP54600(SCPI):
             self.waveform_points(points)
             actual = self.waveform_points()
             if actual != points:
+                hint = (
+                    " (4000 points need vectors off: display_connect(False))"
+                    if points == 4000
+                    else ""
+                )
                 raise ValueError(
-                    f"{points} points not accepted by the scope, still {actual}"
+                    f"{points} points not accepted by the scope, still {actual}{hint}"
                 )
         try:
             if digitize:
