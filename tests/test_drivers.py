@@ -168,6 +168,10 @@ class SystemErrorTest(unittest.TestCase):
             psu.service_request_enable,
             psu.service_request_register,
             psu.wait,
+            psu.clear,
+            psu.operation_complete,
+            psu.trigger,
+            psu.test,
         ):
             with self.assertRaisesRegex(ValueError, "not supported"):
                 method()

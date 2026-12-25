@@ -13,9 +13,14 @@ class MP711127(SCPI):
     # maxima of the protection limits, None for MAX_VOLTAGE + 1 and MAX_CURRENT + 0.1
     MAX_VOLTAGE_LIMIT: Optional[float] = None
     MAX_CURRENT_LIMIT: Optional[float] = None
-    # the unit answers the status register commands and *WAI with "N/A"
+    # the unit answers the status register commands and *WAI with "N/A"; *CLS,
+    # *OPC?, *TRG and *TST? are not in the manual and have no visible effect
     UNSUPPORTED = frozenset(
         {
+            "clear",
+            "operation_complete",
+            "trigger",
+            "test",
             "system_error",
             "system_errors",
             "event_status_enable",
@@ -57,6 +62,22 @@ class MP711127(SCPI):
     def wait(self):
         """Not supported by this instrument (*WAI); its answer would shift the next."""
         raise ValueError(f"*WAI not supported by {type(self).__name__}")
+
+    def clear(self):
+        """Not supported by this instrument (*CLS)."""
+        raise ValueError(f"*CLS not supported by {type(self).__name__}")
+
+    def operation_complete(self, timeout: float = 10.0) -> bool:
+        """Not supported by this instrument (*OPC?)."""
+        raise ValueError(f"*OPC? not supported by {type(self).__name__}")
+
+    def trigger(self):
+        """Not supported by this instrument (*TRG)."""
+        raise ValueError(f"*TRG not supported by {type(self).__name__}")
+
+    def test(self):
+        """Not supported by this instrument (*TST?)."""
+        raise ValueError(f"self test not supported by {type(self).__name__}")
 
     def reset(self):
         """Reset the instrument (*RST).
