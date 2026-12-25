@@ -592,10 +592,19 @@ class HP34401ATest(unittest.TestCase):
     def test_trigger_count_infinite(self):
         dev = LoopbackDevice({"TRIG:COUN?": "+9.90000000E+37"})
         dmm = HP34401A(dev)
-        self.assertEqual(dmm.trigger_count(), math.inf)
-        dmm.trigger_count(math.inf)
+        self.assertEqual(dmm.trigger_count(), 0)
+        self.assertEqual(dmm.trigger_count(0), 0)
+        self.assertEqual(dmm.trigger_count(math.inf), 0)
         dmm.trigger_count(5)
-        self.assertEqual(dev.written[1:], ["TRIG:COUN INF", "TRIG:COUN 5"])
+        self.assertEqual(
+            dev.written[1:], ["TRIG:COUN INF", "TRIG:COUN INF", "TRIG:COUN 5"]
+        )
+        for count in (1.5, -1, 50001):
+            with self.subTest(count), self.assertRaises(ValueError):
+                dmm.trigger_count(count)
+        self.assertEqual(len(dev.written), 4)
+        dev = LoopbackDevice({"TRIG:COUN?": "+2.00000000E+00"})
+        self.assertEqual(HP34410A(dev).trigger_count(), 2)
 
     def test_display_text_quotes(self):
         dev = LoopbackDevice({"DISP:TEXT?": '"SAY ""HI"""'})

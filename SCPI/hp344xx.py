@@ -588,24 +588,28 @@ class HP344xx(SCPI):
         self._info("automatic trigger delay: %s", state)
         return state
 
-    def trigger_count(self, count: Optional[float] = None) -> float:
+    def trigger_count(self, count: Optional[int] = None) -> int:
         """Set or query the number of triggers before the meter returns to idle
         (TRIGger:COUNt).
 
-        Queries the current value if `count` is None, otherwise sets it (1 to
-        `MAX_TRIGGER_COUNT`, or math.inf to trigger until `abort()`). Returns the
-        queried value or the value passed in, math.inf for infinite.
+        Queries the current value if `count` is None, otherwise sets it: 1 to 50000,
+        or 0 (math.inf works as well) to trigger until `abort()`. Returns the queried
+        value or the value passed in, 0 for infinite.
         """
         if count is None:
-            count = self._query_float("TRIG:COUN?")
-            if count >= OVERLOAD:
-                count = math.inf
-        elif math.isinf(count):
+            value = self._query_float("TRIG:COUN?")
+            # infinite is answered as 9.9e37
+            count = 0 if value >= OVERLOAD else int(value)
+        elif count == 0 or count == math.inf:
             self.device.write("TRIG:COUN INF")
+            count = 0
         else:
+            if count != int(count):
+                raise ValueError(f"count must be a whole number (got {count})")
             self._assert_range("count", count, 1, self.MAX_TRIGGER_COUNT)
-            self.device.write(f"TRIG:COUN {int(count)}")
-        self._info("trigger count: %g", count)
+            count = int(count)
+            self.device.write(f"TRIG:COUN {count}")
+        self._info("trigger count: %d", count)
         return count
 
     def sample_count(self, count: Optional[int] = None) -> int:
