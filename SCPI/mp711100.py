@@ -142,34 +142,53 @@ class MP711127(SCPI):
     def _assert_voltage_limit(cls, voltage):
         cls._assert_value(voltage, cls.MAX_VOLTAGE_LIMIT or cls.MAX_VOLTAGE + 1.0)
 
+    def _set(self, command: str, value: float) -> float:
+        """Send `command` with `value` and return the value read back.
+
+        The unit has no error queue: it answers a rejected setting with a line
+        "ERR" and accepted ones with nothing, so the setting is queried at once.
+        """
+        self.device.write(f"{command} {value}")
+        self.device.write(f"{command}?")
+        answer = self.device.readline()
+        if answer == "ERR":
+            actual = self.device.readline()
+            raise ValueError(
+                f"{command} {value} rejected by the {type(self).__name__}, "
+                f"still {actual}"
+            )
+        return float(answer)
+
     def current(self, value: Optional[float] = None):
         """Set or query the output current setpoint in A (0 to MAX_CURRENT); changes the
         output.
 
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Queries the current value if `value` is None, otherwise sets it and reads it
+        back. Returns the queried or read back value; raises ValueError if the unit
+        rejects the value.
         """
         if value is None:
             self.device.write(b"CURR?")
             value = self.device.read_float()
         else:
             self._assert_current(value)
-            self.device.write(f"CURR {value}")
+            value = self._set("CURR", value)
         self._info("Current: %s", value)
         return value
 
     def current_limit(self, value: Optional[float] = None):
         """Set or query the overcurrent protection limit in A (0 to MAX_CURRENT + 0.1).
 
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Queries the current value if `value` is None, otherwise sets it and reads it
+        back. Returns the queried or read back value; raises ValueError if the unit
+        rejects the value.
         """
         if value is None:
             self.device.write(b"CURR:LIM?")
             value = self.device.read_float()
         else:
             self._assert_current_limit(value)
-            self.device.write(f"CURR:LIM {value}")
+            value = self._set("CURR:LIM", value)
         self._info("Current Limit: %s", value)
         return value
 
@@ -177,30 +196,32 @@ class MP711127(SCPI):
         """Set or query the output voltage setpoint in V (0 to MAX_VOLTAGE); changes the
         output.
 
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Queries the current value if `value` is None, otherwise sets it and reads it
+        back. Returns the queried or read back value; raises ValueError if the unit
+        rejects the value.
         """
         if value is None:
             self.device.write(b"VOLT?")
             value = self.device.read_float()
         else:
             self._assert_voltage(value)
-            self.device.write(f"VOLT {value}")
+            value = self._set("VOLT", value)
         self._info("Voltage: %s", value)
         return value
 
     def voltage_limit(self, value: Optional[float] = None):
         """Set or query the overvoltage protection limit in V (0 to MAX_VOLTAGE + 1.0).
 
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Queries the current value if `value` is None, otherwise sets it and reads it
+        back. Returns the queried or read back value; raises ValueError if the unit
+        rejects the value.
         """
         if value is None:
             self.device.write(b"VOLT:LIM?")
             value = self.device.read_float()
         else:
             self._assert_voltage_limit(value)
-            self.device.write(f"VOLT:LIM {value}")
+            value = self._set("VOLT:LIM", value)
         self._info("Voltage Limit: %s", value)
         return value
 

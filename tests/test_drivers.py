@@ -182,8 +182,20 @@ class MP711100Test(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, r"<= value <="):
                     getattr(model(dev), method)(bad)
                 self.assertEqual(dev.written, [])
-                getattr(model(dev), method)(ok)
-                self.assertEqual(len(dev.written), 1)
+
+    def test_read_back(self):
+        dev = LoopbackDevice({"CURR?": "5.115"})
+        # the current setpoint is reduced by the power limit
+        self.assertEqual(MP711131(dev).current(10), 5.115)
+        self.assertEqual(dev.written, ["CURR 10", "CURR?"])
+
+    def test_rejected(self):
+        dev = LoopbackDevice({"VOLT:LIM?": "ERR\n61.00", "VOLT?": "30.00"})
+        psu = MP711131(dev)
+        with self.assertRaisesRegex(ValueError, "rejected .* still 61.00"):
+            psu.voltage_limit(62)
+        # the answers are in step again
+        self.assertEqual(psu.voltage(), 30)
 
 
 class FetchTest(unittest.TestCase):
