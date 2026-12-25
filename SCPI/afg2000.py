@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import struct
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
@@ -142,13 +143,13 @@ class AFG2005(SCPI):
         """Set or query function, frequency, amplitude and offset in one APPLy command.
 
         Queries the current settings if all arguments are None. Otherwise `function` is
-        needed; frequency (Hz), amplitude (Vpp) and offset (V) left None keep their
-        current value. Returns the Settings (function, frequency, amplitude, offset):
-        the queried ones, or the arguments passed in. With a high impedance `load` the
-        query returns amplitude and offset as values into 50 Ohm (half of what was
-        set), see `amplitude`. Applying settings also switches the output ON; use
-        `function`, `frequency`, `amplitude` and `offset` to change settings without
-        enabling the output.
+        needed; frequency (Hz, rounded to 0.1 Hz), amplitude (Vpp) and offset (V) left
+        None keep their current value. Returns the Settings (function, frequency,
+        amplitude, offset): the queried ones, or the values sent. With a high impedance
+        `load` the query returns amplitude and offset as values into 50 Ohm (half of
+        what was set), see `amplitude`. Applying settings also switches the output ON;
+        use `function`, `frequency`, `amplitude` and `offset` to change settings
+        without enabling the output.
         """
         if function is None:
             if (frequency, amplitude, offset) != (None, None, None):
@@ -158,6 +159,7 @@ class AFG2005(SCPI):
         else:
             if frequency is not None:
                 self._assert_frequency(frequency)
+                frequency = round(frequency, 1)  # finer values are rejected with -222
             if amplitude is not None:
                 self._assert_amplitude(amplitude)
             if offset is not None:
@@ -187,16 +189,18 @@ class AFG2005(SCPI):
         """Set or query the output frequency in Hz.
 
         0.1 Hz to the model maximum: 5 MHz (AFG-2005/2105), 12 MHz (AFG-2012/2112) or 25
-        MHz (AFG-2025/2125); the manual limits Ramp to 1 MHz.
+        MHz (AFG-2025/2125); the manual limits Ramp to 1 MHz. The value is rounded to
+        the 0.1 Hz resolution of the instrument.
 
         Queries the current value if `frequency` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        queried value or the rounded value sent.
         """
         if frequency is None:
             self.device.write(b"SOUR:FREQ?")
             frequency = self.device.read_float()
         else:
             self._assert_frequency(frequency)
+            frequency = round(frequency, 1)  # finer values are rejected with -222
             self.device.write(f"SOUR:FREQ {frequency}")
         self._info("frequency %g", frequency)
         return frequency
@@ -325,29 +329,81 @@ class AFG2005(SCPI):
 
     @classmethod
     def list_to_bytes(cls, data: list[int]) -> bytes:
-        """Convert a list of ints (-511 to 511) to big-endian signed 16-bit bytes for
-        `data`."""
+        """Convert a list of ints (-511 to 511) to little-endian signed 16-bit bytes
+        for `data` (the byte order the instrument reads the binary block in)."""
         cls._assert_list_values(data)
-        b = b""
-        for i in data:
-            b += i.to_bytes(2, signed=True)
-        return b
+        return struct.pack(f"<{len(data)}h", *data)
 
-    def data(self, data: bytes | list[int]):
+    @staticmethod
+    def _read_points(path: str) -> list[int]:
+        """Read waveform points from a file: text with ints separated by
+        whitespace, commas or newlines ("#" starts a comment), or a binary file
+        of little-endian signed 16-bit values, used when the file is not valid
+        text."""
+        with open(path, "rb") as f:
+            raw = f.read()
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            if len(raw) % 2:
+                raise ValueError(
+                    f"{path}: {len(raw)} bytes are not a whole number of "
+                    "16-bit values"
+                ) from None
+            return list(struct.unpack(f"<{len(raw) // 2}h", raw))
+        points = []
+        for number, line in enumerate(text.splitlines(), 1):
+            for token in line.partition("#")[0].replace(",", " ").split():
+                try:
+                    points.append(int(token))
+                except ValueError:
+                    raise ValueError(
+                        f"{path}:{number}: not a point: {token!r}"
+                    ) from None
+        if not points:
+            raise ValueError(f"{path}: no points")
+        return points
+
+    def data(self, data: bytes | list[int] | None = None, file: Optional[str] = None):
         """Write arbitrary waveform points to volatile ARB memory.
 
-        Accepts up to 4096 points as a list of ints (-511 to 511) or as
-        pre-encoded bytes (see `list_to_bytes`).
+        Accepts up to 4096 points with values from -511 to 511, from `data` as
+        a list of ints or pre-encoded bytes (see `list_to_bytes`), or from
+        `file`, the path of a file with the points: text with ints separated by
+        whitespace, commas or newlines ("#" starts a comment), or the little-endian
+        signed 16-bit bytes of the points (used when the file is not valid
+        text). Exactly one of `data` and `file` is required.
         """
-        if len(data) > 4096:
-            raise ValueError("Too many points")
+        if (data is None) == (file is None):
+            raise ValueError("exactly one of data and file is required")
+
+        if file is not None:
+            points = self._read_points(file)
+            if len(points) > 4096:
+                raise ValueError("Too many points")
+            block = self.list_to_bytes(points)  # checks the value range
+            self.device.write("DATA:DAC VOLATILE,0,", end=None)
+            self.device.write_binary_block(block)
+            self._info(
+                "wrote %s points of data from %s to ARB waveform memory",
+                len(points),
+                file,
+            )
+            return
 
         if isinstance(data, bytes):
+            if len(data) % 2:
+                raise ValueError(
+                    f"{len(data)} bytes are not a whole number of 16-bit values"
+                )
+            length = len(data) // 2
+            if length > 4096:
+                raise ValueError("Too many points")
             self.device.write("DATA:DAC VOLATILE,0,", end=None)
             self.device.write_binary_block(data)
-
-            length = len(data) / 2
         else:
+            if len(data) > 4096:
+                raise ValueError("Too many points")
             self._assert_list_values(data)
             self.device.write(f'DATA:DAC VOLATILE,0,{",".join(str(x) for x in data)}')
             length = len(data)

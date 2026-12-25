@@ -1,6 +1,8 @@
 #!/usr/bin/env python
 import math
+import os
 import struct
+import tempfile
 import typing
 import unittest
 from unittest import mock
@@ -621,6 +623,87 @@ class AFG2005Test(unittest.TestCase):
             with self.subTest(kwargs), self.assertRaises(ValueError):
                 afg.apply(**kwargs)
         self.assertEqual(len(dev.written), 1)
+
+    def test_data(self):
+        dev = LoopbackDevice()
+        AFG2005(dev).data([1, -2])
+        self.assertEqual(bytes(dev.raw), b"DATA:DAC VOLATILE,0,1,-2\n")
+        dev = LoopbackDevice()
+        AFG2005(dev).data(AFG2005.list_to_bytes([1, -2]))
+        self.assertEqual(bytes(dev.raw), b"DATA:DAC VOLATILE,0,#14\x01\x00\xfe\xff\n")
+        dev = LoopbackDevice()
+        AFG2005(dev).data(AFG2005.list_to_bytes([0] * 4096))
+        self.assertTrue(bytes(dev.raw).startswith(b"DATA:DAC VOLATILE,0,#48192"))
+        afg = AFG2005(LoopbackDevice())
+        for data in ([512], list(range(4097)), bytes(2 * 4097), b"\x00\x01\x02"):
+            with self.subTest(len(data)), self.assertRaises(ValueError):
+                afg.data(data)
+
+    def test_frequency_rounded(self):
+        dev = LoopbackDevice()
+        afg = AFG2005(dev)
+        self.assertEqual(afg.frequency(8000 / 3966), 2.0)
+        self.assertEqual(afg.frequency(1000.06), 1000.1)
+        afg.apply(AFG2005.Function.User, 2.0171457)
+        self.assertEqual(
+            dev.written, ["SOUR:FREQ 2.0", "SOUR:FREQ 1000.1", "SOUR:APPL:USER 2.0,,"]
+        )
+
+    def test_data_file_text(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write("# arbitrary waveform\n1, -2\n\n+3  -4\n")
+            path = f.name
+        try:
+            dev = LoopbackDevice()
+            AFG2005(dev).data(file=path)
+            self.assertEqual(
+                bytes(dev.raw),
+                b"DATA:DAC VOLATILE,0,#18"
+                + AFG2005.list_to_bytes([1, -2, 3, -4])
+                + b"\n",
+            )
+        finally:
+            os.unlink(path)
+
+    def test_data_file_binary(self):
+        points = [511, -511, 0]
+        with tempfile.NamedTemporaryFile(delete=False) as f:
+            f.write(AFG2005.list_to_bytes(points))
+            path = f.name
+        try:
+            dev = LoopbackDevice()
+            AFG2005(dev).data(file=path)
+            self.assertEqual(
+                bytes(dev.raw),
+                b"DATA:DAC VOLATILE,0,#16" + AFG2005.list_to_bytes(points) + b"\n",
+            )
+        finally:
+            os.unlink(path)
+
+    def test_data_file_errors(self):
+        def write(content) -> str:
+            with tempfile.NamedTemporaryFile(delete=False) as f:
+                f.write(content if isinstance(content, bytes) else content.encode())
+                path = f.name
+            self.addCleanup(os.unlink, path)
+            return path
+
+        afg = AFG2005(LoopbackDevice())
+        cases = {
+            "neither": {},
+            "both": {"data": [1], "file": write("1")},
+            "out of range": {"file": write("512")},
+            "too many points": {"file": write(",".join(["1"] * 4097))},
+            "not an int": {"file": write("1.5")},
+            "no points": {"file": write("# only a comment\n")},
+            "odd binary length": {"file": write(b"\xff\xfe\x00")},
+        }
+        for label, kwargs in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(ValueError):
+                    afg.data(**kwargs)
+        with self.assertRaises(OSError):
+            afg.data(file="/nonexistent/points.txt")
 
 
 class AFG2112Test(unittest.TestCase):
