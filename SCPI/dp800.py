@@ -149,19 +149,30 @@ class DP800(SCPI):
         self._write(f"*SAV {location}")
 
     def recall(self, location: int):
-        """Recall the instrument state from internal memory `location` (1-10) (*RCL)."""
+        """Recall the instrument state from internal memory `location` (1-10) (*RCL).
+
+        The location must hold a saved state (see `save`). This changes the voltage and
+        current settings and possibly the output states, check `output` afterwards.
+        """
         self._assert_range("location", location, 1, 10)
         self._info("recall state %d", location)
         self._write(f"*RCL {location}")
 
     # :ANALyzer Commands
     def analyze(self):
-        """Run the analysis on the currently opened record file."""
+        """Run the analysis on the currently opened record file.
+
+        Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
+        `analyze_file`). Read the result with `analyze_result`.
+        """
         self._info("execute analysis")
         self._write(b":ANAL:ANAL")
 
     def analyze_current_time(self, time: Optional[int] = None) -> int:
-        """Set or query the current time (record point) of the analyzer.
+        """Set or query the current time (record point) of the analyzer in s.
+
+        Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
+        `analyze_file`). Within the start and end time of the record.
 
         Queries the current value if `time` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -175,7 +186,10 @@ class DP800(SCPI):
         return time
 
     def analyze_start_time(self, time: Optional[int] = None) -> int:
-        """Set or query the start time of the analysis.
+        """Set or query the start time of the analyzer in s.
+
+        Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
+        `analyze_file`). Within the start and end time of the record.
 
         Queries the current value if `time` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -189,7 +203,10 @@ class DP800(SCPI):
         return time
 
     def analyze_end_time(self, time: Optional[int] = None) -> int:
-        """Set or query the end time of the analysis.
+        """Set or query the end time of the analyzer in s.
+
+        Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
+        `analyze_file`). Within the start and end time of the record.
 
         Queries the current value if `time` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -216,7 +233,10 @@ class DP800(SCPI):
         self._write(f":ANAL:MEM {location}")
 
     def analyze_mmemory(self, path: str):
-        """Open the record file `path` on the external memory (D:) for analysis."""
+        """Open the record file `path` on the external memory (D:) for analysis.
+
+        Needs a USB memory with that file.
+        """
         self._info("analysis open external file %s", path)
         self._write(f":ANAL:MMEM {path}")
 
@@ -227,6 +247,9 @@ class DP800(SCPI):
 
     def analyze_object(self, obj: Optional[AnalyzeObject] = None) -> AnalyzeObject:
         """Set or query the analysis object (voltage, current or power).
+
+        Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
+        `analyze_file`).
 
         Queries the current value if `obj` is None, otherwise sets it. Returns the
         queried value or the value passed in. `obj` is a `DP800.AnalyzeObject` member.
@@ -259,7 +282,12 @@ class DP800(SCPI):
         return values
 
     def analyze_value(self, time: int) -> dict[str, float]:
-        """Return the recorded voltage, current and power at `time` as a dict."""
+        """Return the recorded voltage, current and power at `time` (s) as a dict.
+
+        Only while a record file is open (see `analyze_memory`, `analyze_mmemory` and
+        `analyze_file`). Without an open record file the instrument doesn't answer and
+        the call times out.
+        """
         self._write(f":ANAL:VAL? {time}")
         raw = self._parse_labeled(self.device.readline())
         values = {
@@ -301,7 +329,8 @@ class DP800(SCPI):
 
         Queries the settings if `voltage` and `current` are None, otherwise sets them;
         `current` can only be set together with `voltage`. If `channel` is None the
-        currently selected channel is used. Returns a `DP800.Channel`.
+        currently selected channel is used. Returns number, voltage, current and rating;
+        number and rating are None without `channel`, and rating is None when setting.
         """
         if voltage is None and current is None:
             self._write(f":APPL?{self._ch(channel)}")
@@ -396,7 +425,13 @@ class DP800(SCPI):
 
     # :INITiate Command
     def immediate(self):
-        """Initialize the trigger system (:INIT)."""
+        """Initialize the trigger system (:INIT).
+
+        With `trigger_source` Immediate the selected channel and the channels of
+        `couple` take their `voltage_triggered`/`current_triggered` values at once, with
+        Bus after `trigger()` and `trigger_delay`. Only channels whose output is on
+        change.
+        """
         self._info("trigger init")
         self._write(b":INIT")
 
@@ -404,8 +439,12 @@ class DP800(SCPI):
     def couple(self, channels: Optional[list[int]] = None) -> list[int]:
         """Set or query the channels coupled for triggering.
 
+        On a trigger the selected channel and the coupled channels take their triggered
+        values (only while their output is on). At least two channels; an empty list
+        removes the coupling.
+
         Queries the current value if `channels` is None, otherwise sets it. Returns the
-        queried value or the value passed in. An empty list removes the coupling.
+        queried value or the value passed in.
         """
         if channels is None:
             self._write(b":INST:COUP?")
@@ -431,6 +470,10 @@ class DP800(SCPI):
 
     def select(self, channel: Optional[int] = None) -> int:
         """Select or query the current channel.
+
+        Commands called without `channel` use the selected channel. Commands called with
+        a `channel` also select it on the instrument, so a later call without `channel`
+        uses that channel.
 
         Queries the current value if `channel` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -606,6 +649,11 @@ class DP800(SCPI):
         """Set or query the over-voltage (V) or over-current (A) protection level of
         `channel`.
 
+        0 up to the channel maximum (DP832: OVP 33 V on CH1/CH2 and 5.5 V on CH3, OCP
+        3.3 A); the driver rejects larger values. Enable the protection with
+        `protection`. If `channel` is None the currently selected channel is used;
+        passing a channel also selects it on the instrument (see `select`).
+
         Queries the current value if `value` is None, otherwise sets it. Returns the
         queried value or the value passed in. `protection` is a `DP800.Protection`
         member.
@@ -745,8 +793,10 @@ class DP800(SCPI):
         return f":PRES:USER{user}:SET"
 
     def preset_user_voltage(self, user: int, voltage: Optional[float] = None) -> float:
-        """Set or query the voltage of the current channel in user preset `user`
-        (1-4).
+        """Set or query the voltage of the selected channel in user preset `user` (1-4).
+
+        Setting it also switches `preset_key` to this user preset. The channel is the
+        one selected with `select`.
 
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -762,8 +812,10 @@ class DP800(SCPI):
         return voltage
 
     def preset_user_current(self, user: int, current: Optional[float] = None) -> float:
-        """Set or query the current of the current channel in user preset `user`
-        (1-4).
+        """Set or query the current of the selected channel in user preset `user` (1-4).
+
+        Setting it also switches `preset_key` to this user preset. The channel is the
+        one selected with `select`.
 
         Queries the current value if `current` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -785,11 +837,12 @@ class DP800(SCPI):
         state: Optional[bool] = None,
         value: Optional[float] = None,
     ) -> tuple[bool, Optional[float]]:
-        """Set or query OVP/OCP of the current channel in user preset `user` (1-4).
+        """Set or query OVP/OCP of the selected channel in user preset `user` (1-4).
 
-        Queries the current value if `state` is None, otherwise sets it (with the
-        optional protection level `value`). Returns the tuple (state, value).
-        `protection` is a `DP800.Protection` member.
+        Setting it also switches `preset_key` to this user preset. Queries the current
+        value if `state` is None, otherwise sets it (with the optional protection level
+        `value`). Returns the tuple (state, value). `protection` is a `DP800.Protection`
+        member.
         """
         cmd = f"{self._preset_user(user)}:{protection.value}"
         if state is None:
@@ -869,9 +922,13 @@ class DP800(SCPI):
     ) -> float:
         """Set or query the output voltage in V of `channel`.
 
+        0 up to the channel maximum, slightly above its rating (DP832: CH1/CH2 32 V, CH3
+        5.3 V); the driver rejects larger values. If `channel` is None the currently
+        selected channel is used; passing a channel also selects it on the instrument
+        (see `select`).
+
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
-        queried value or the value passed in. If `channel` is None the currently
-        selected channel is used.
+        queried value or the value passed in.
         """
         if voltage is None:
             self._write(f"{self._source(channel)}:VOLT?")
@@ -887,9 +944,13 @@ class DP800(SCPI):
     ) -> float:
         """Set or query the output current in A of `channel`.
 
+        0 up to the channel maximum, slightly above its rating (DP832: CH1/CH2 3.2 A,
+        CH3 3.2 A); the driver rejects larger values. If `channel` is None the currently
+        selected channel is used; passing a channel also selects it on the instrument
+        (see `select`).
+
         Queries the current value if `current` is None, otherwise sets it. Returns the
-        queried value or the value passed in. If `channel` is None the currently
-        selected channel is used.
+        queried value or the value passed in.
         """
         if current is None:
             self._write(f"{self._source(channel)}:CURR?")
@@ -939,6 +1000,12 @@ class DP800(SCPI):
     ) -> float:
         """Set or query the voltage in V `channel` changes to on a trigger.
 
+        With `trigger_source` Immediate, `immediate()` applies the triggered values at
+        once; with Bus, `immediate()` arms the trigger and `trigger()` applies them
+        after `trigger_delay`. Only the selected channel and the channels of `couple`
+        change, and only while their output is on; with the output off nothing changes.
+        Same range as `voltage`.
+
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -955,6 +1022,12 @@ class DP800(SCPI):
         self, channel: Optional[int] = None, current: Optional[float] = None
     ) -> float:
         """Set or query the current in A `channel` changes to on a trigger.
+
+        With `trigger_source` Immediate, `immediate()` applies the triggered values at
+        once; with Bus, `immediate()` arms the trigger and `trigger()` applies them
+        after `trigger_delay`. Only the selected channel and the channels of `couple`
+        change, and only while their output is on; with the output off nothing changes.
+        Same range as `current`.
 
         Queries the current value if `current` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -1005,7 +1078,9 @@ class DP800(SCPI):
         """Set or query the questionable enable register mask.
 
         Voltage, Current, OVP and OCP only exist on the single channel models,
-        Instrument only on the multi-channel models. Queries the current value if `mask` is None, otherwise sets it. Returns the
+        Instrument only on the multi-channel models.
+
+        Queries the current value if `mask` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
         if mask is None:
@@ -1126,11 +1201,16 @@ class DP800(SCPI):
     ).split()
 
     def system_key_lock(self, key: str, state: Optional[bool] = None) -> bool:
-        """Lock/unlock or query a single front panel `key` (e.g. "OUTPUT1", "CH2").
+        """Lock/unlock or query a single front panel `key`.
+
+        `key` is one of DISPLAY, STORAGE, UTILITY, HELP, TIMER, ADVANCE, PRESET, CH1,
+        CH2, CH3, M1-M5, NUM0-NUM9, DOT, LEFT, RIGHT, UP, DOWN, OUTPUT1, OUTPUT2,
+        OUTPUT3, OUTPUTALL, KNOB, OK, BACK, DIAL or ALL (all keys and the knob, except
+        the power switch); RANGE1 and RANGE2 only exist on the single channel models.
+        Querying ALL returns True if every key is locked.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in. `key` is one of `KEYS`; querying "ALL"
-        returns True if every key is locked.
+        queried value or the value passed in.
         """
         key = key.upper()
         # the instrument doesn't answer queries for unknown keys
@@ -1317,6 +1397,10 @@ class DP800(SCPI):
     def trigger_source(self, source: Optional[TriggerSource] = None) -> TriggerSource:
         """Set or query the trigger source (bus/software or immediate).
 
+        Immediate: `immediate()` applies the triggered values at once. Bus:
+        `immediate()` arms the trigger, `trigger()` (*TRG) applies them after
+        `trigger_delay`. See `voltage_triggered`.
+
         Queries the current value if `source` is None, otherwise sets it. Returns the
         queried value or the value passed in. `source` is a `DP800.TriggerSource`
         member.
@@ -1330,7 +1414,9 @@ class DP800(SCPI):
         return source
 
     def trigger_delay(self, delay: Optional[int] = None) -> int:
-        """Set or query the trigger delay in s (0-3600).
+        """Set or query the trigger delay in s (0-3600, whole seconds).
+
+        Only used with `trigger_source` Bus, the same for all coupled channels.
 
         Queries the current value if `delay` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -1345,7 +1431,10 @@ class DP800(SCPI):
         return delay
 
     def trigger_in_immediate(self):
-        """Initialize the trigger system (same as `immediate`)."""
+        """Initialize the trigger system (same as `immediate`).
+
+        Only channels whose output is on take their triggered values.
+        """
         self._info("trigger in immediate")
         self._write(b":TRIG:IN:IMME")
 
@@ -1354,9 +1443,11 @@ class DP800(SCPI):
     ) -> bool:
         """Enable/disable or query the trigger input on digital line `line` (0-3).
 
+        If `line` is None the data line currently selected on the instrument (front
+        panel) is used; this applies to all trigger_in and trigger_out commands.
+
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in. If `line` is None the currently selected
-        line is used.
+        queried value or the value passed in.
         """
         if state is None:
             self._write(f":TRIG:IN?{self._line(line)}")
