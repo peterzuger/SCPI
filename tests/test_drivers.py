@@ -179,6 +179,17 @@ class SystemErrorTest(unittest.TestCase):
 
 
 class MP711100Test(unittest.TestCase):
+    @mock.patch("SCPI.mp711100.time.sleep")
+    def test_wake_up(self, sleep):
+        from SCPI.device import SerialDevice
+
+        dev = mock.MagicMock(spec=SerialDevice)
+        MP711131(dev)
+        self.assertEqual(
+            dev.method_calls, [mock.call.write(b""), mock.call.reset_input()]
+        )
+        sleep.assert_called_once_with(MP711131.WAKE_DELAY)
+
     def test_limits(self):
         for model, method, ok, bad in (
             (MP711131, "voltage_limit", 62, 62.5),

@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import time
 from typing import Optional
 
 from SCPI import SCPI
@@ -31,8 +32,17 @@ class MP711127(SCPI):
         }
     )
 
+    # s to wait for an answer to the wake-up line
+    WAKE_DELAY = 0.2
+
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
+        if isinstance(self.device, SerialDevice):
+            # after power-up the first line is answered with nothing or an empty
+            # line; an empty line is ignored otherwise, so send one and discard it
+            self.device.write(b"")
+            time.sleep(self.WAKE_DELAY)
+            self.device.reset_input()
 
     def system_error(self) -> tuple[int, str]:
         """Not supported by this instrument (SYST:ERR?)."""
