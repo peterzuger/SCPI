@@ -383,9 +383,11 @@ class Keithley2000(SCPI):
     def display_text(self, data: Optional[str] = None) -> str:
         """Set or query the custom display text message.
 
+        `data` is at most 12 ASCII characters without double quotes; enable it with
+        `text_state(True)`.
+
         Queries the current value if `data` is None, otherwise sets it. Returns the
-        queried value or the value passed in. `data` is at most 12 characters; enable it
-        with `text_state(True)`.
+        queried value or the value passed in.
         """
         if data is None:
             self.device.write(b":DISP:TEXT:DATA?")
@@ -585,7 +587,10 @@ class Keithley2000(SCPI):
             return None
 
     def hold_window(self, window: Optional[float] = None) -> float:
-        """Set or query the hold window in percent (0.01-20).
+        """Set or query the hold window in percent (0.01-20, default 1) of the seed
+        reading.
+
+        See `hold_state`.
 
         Queries the current value if `window` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -601,7 +606,10 @@ class Keithley2000(SCPI):
         return window
 
     def hold_count(self, count: Optional[int] = None) -> int:
-        """Set or query the hold count (2-100).
+        """Set or query the hold count (2-100, default 5).
+
+        The number of readings that must be within `hold_window` of the seed reading,
+        see `hold_state`.
 
         Queries the current value if `count` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -644,11 +652,18 @@ class Keithley2000(SCPI):
             )
 
     def range(self, function: Function, upper: Optional[float] = None) -> float:
-        """Set or query the measurement range (expected maximum reading) of `function`.
+        """Set or query the range of `function` by the expected maximum reading.
+
+        The meter selects the lowest range that covers `upper` and switches `autorange`
+        off; query again to see the range in use. Voltage 0.1-1000 V (the top range
+        reads 1010), VoltageAC 0.1-750 V (757.5), Current 0.01-3 A (3.1), CurrentAC 1 or
+        3 A (3.1), Resistance and FResistance 100 Ohm-100 MOhm (120e6). Larger and
+        negative values are rejected (-222). Only for these six functions; Frequency and
+        Period have `threshold`, Diode has `diode_current`.
 
         Queries the current value if `upper` is None, otherwise sets it. Returns the
-        queried value or the value passed in. Units follow the function (V, A, Ohm,
-        ...); `function` is a `Keithley2000.Function` member.
+        queried value or the value passed in. `function` is a `Keithley2000.Function`
+        member.
         """
         self._assert_function(function, self.RANGE_FUNCTIONS, "range")
         if upper is None:
@@ -661,6 +676,9 @@ class Keithley2000(SCPI):
 
     def autorange(self, function: Function, state: Optional[bool] = None) -> bool:
         """Enable/disable or query autoranging for `function`.
+
+        Only for Current, CurrentAC, Voltage, VoltageAC, Resistance and FResistance.
+        Setting a `range` switches it off.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -676,6 +694,9 @@ class Keithley2000(SCPI):
 
     def reference(self, function: Function, state: Optional[bool] = None) -> bool:
         """Enable/disable or query relative (REL) mode for `function`.
+
+        While on, `reference_value` is subtracted from each reading (also from `fetch`
+        and `data`). Not for Diode and Continuity.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -694,6 +715,12 @@ class Keithley2000(SCPI):
     ) -> float:
         """Set or query the relative (REL) reference value for `function`.
 
+        In the unit of the function, within its highest range: Voltage +/-1010,
+        VoltageAC +/-757.5, Current and CurrentAC +/-3.1, Resistance and FResistance
+        0-120e6, Frequency 0-1.5e7, Period 0-1, Temperature about -200 to 1372; other
+        values are rejected (-222). Only used while `reference` is on. Not for Diode and
+        Continuity.
+
         Queries the current value if `value` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -707,14 +734,20 @@ class Keithley2000(SCPI):
         return value
 
     def reference_acquire(self, function: Function):
-        """Use the current reading as the relative (REL) reference value for
-        `function`."""
+        """Use the current reading as the relative (REL) reference value for `function`.
+
+        `function` must be the active function, otherwise -200 Execution error. Doesn't
+        switch relative mode on, see `reference`. Not for Diode and Continuity.
+        """
         self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
         self._info("acquire reference value %s", function.name)
         self.device.write(f":{function.value}:REF:ACQ")
 
     def digits(self, function: Function, digits: Optional[int] = None) -> int:
         """Set or query the display resolution (4-7 digits) for `function`.
+
+        The count includes the leading half digit: 7 means 6.5 digits (default 7 for DC
+        and resistance, 6 for AC and Temperature). Not for Diode and Continuity.
 
         Queries the current value if `digits` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -747,9 +780,13 @@ class Keithley2000(SCPI):
         """Set or query the integration time in power line cycles (0.01-10) for
         `function`.
 
+        Only for DC/AC voltage and current, resistance, 4-wire resistance and
+        temperature. For VoltageAC and CurrentAC it can only be set while `bandwidth` is
+        300 (otherwise -221 Settings conflict); with 3 or 30 the integration time is
+        fixed and the query has no meaning. Stored with a resolution of 0.01.
+
         Queries the current value if `cycles` is None, otherwise sets it. Returns the
-        queried value or the value passed in. Only for DC/AC voltage and current,
-        resistance, 4-wire resistance and temperature.
+        queried value or the value passed in.
         """
         self._assert_sense_function(function)
         if cycles is None:
@@ -765,9 +802,11 @@ class Keithley2000(SCPI):
     def average(self, function: Function, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the averaging filter for `function`.
 
+        Only for DC/AC voltage and current, resistance, 4-wire resistance and
+        temperature. Configure it with `average_type` and `average_count`.
+
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in. Only for DC/AC voltage and current,
-        resistance, 4-wire resistance and temperature.
+        queried value or the value passed in.
         """
         self._assert_sense_function(function)
         if state is None:
@@ -785,7 +824,11 @@ class Keithley2000(SCPI):
     def average_type(
         self, function: Function, t: Optional[AverageType] = None
     ) -> AverageType:
-        """Set or query the averaging filter type (repeating or moving) for `function`.
+        """Set or query the averaging filter type for `function`.
+
+        Repeat: the filter is filled again for every reading (slower, independent
+        readings). Moving: each reading is averaged with the previous ones (sliding
+        window). Same functions as `average`.
 
         Queries the current value if `t` is None, otherwise sets it. Returns the queried
         value or the value passed in. `t` is a `Keithley2000.AverageType` member.
@@ -802,6 +845,8 @@ class Keithley2000(SCPI):
     def average_count(self, function: Function, count: Optional[int] = None) -> int:
         """Set or query the averaging filter count (1-100) for `function`.
 
+        Same functions as `average`.
+
         Queries the current value if `count` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -817,7 +862,11 @@ class Keithley2000(SCPI):
         return count
 
     def bandwidth(self, function: Function, bw: Optional[float] = None) -> float:
-        """Set or query the AC measurement bandwidth in Hz (e.g. 3, 30, 300).
+        """Set or query the AC measurement bandwidth in Hz for VoltageAC or CurrentAC.
+
+        `bw` is the lowest signal frequency (3 to 300e3); the meter uses the filter 3 (3
+        Hz-300 kHz, slow), 30 (default) or 300 (300 Hz-300 kHz, fast) at or below it,
+        query to see which. VoltageAC and CurrentAC are separate settings.
 
         Queries the current value if `bw` is None, otherwise sets it. Returns the
         queried value or the value passed in. `function` must be `Function.VoltageAC` or
@@ -834,7 +883,9 @@ class Keithley2000(SCPI):
         return bw
 
     def threshold(self, function: Function, voltage: Optional[float] = None) -> float:
-        """Set or query the input threshold voltage range in V for frequency/period.
+        """Set or query the expected signal level in V (0-1010) for frequency/period.
+
+        The meter selects the threshold range that covers it.
 
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
         queried value or the value passed in. `function` must be `Function.Frequency` or
@@ -893,9 +944,11 @@ class Keithley2000(SCPI):
     def thermocouple_simulated_reference(self, temp: Optional[float] = None) -> float:
         """Set or query the simulated reference junction temperature.
 
+        In the current temperature unit: 0-50 °C, 32-122 °F or 273-323 K (default 23
+        °C).
+
         Queries the current value if `temp` is None, otherwise sets it. Returns the
-        queried value or the value passed in. Temperature is in the current temperature
-        unit.
+        queried value or the value passed in.
         """
         if temp is None:
             self.device.write(b":TEMP:TC:RJUN:SIM?")
@@ -910,11 +963,13 @@ class Keithley2000(SCPI):
         coeff: Optional[float] = None,
         offset: Optional[float] = None,
     ) -> tuple[float, float]:
-        """Set or query the real reference junction temperature coefficient and offset
-        (V).
+        """Set or query the temperature coefficient and offset of a real reference
+        junction.
 
-        Each of `coeff`/`offset` is queried if None, otherwise set. Returns the tuple
-        (coeff, offset).
+        `coeff` in V/°C (the manual says °C/V), -0.09999 to 0.09999, default 2e-4;
+        `offset` is the voltage at 0 °C in V, -0.09999 to 0.09999, default 0.05463. Each
+        of `coeff`/`offset` is queried if None, otherwise set. Returns the tuple (coeff,
+        offset).
         """
         if coeff is None:
             self.device.write(b":TEMP:TC:RJUN:REAL:TCO?")
@@ -932,7 +987,9 @@ class Keithley2000(SCPI):
         return coeff, offset
 
     def diode_current(self, current: Optional[float] = None) -> float:
-        """Set or query the diode test current range in A (0-1e-3).
+        """Set or query the diode test current range in A: 1e-5, 1e-4 or 1e-3 (default).
+
+        Another value from 0 to 1e-3 selects the next higher range.
 
         Queries the current value if `current` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -1540,6 +1597,8 @@ class Keithley2000(SCPI):
     def dB_reference(self, t: VoltageType, reference: Optional[float] = None) -> float:
         """Set or query the dB reference voltage in V (1e-7-1000) for voltage type `t`.
 
+        Only used while `voltage_unit(t)` is dB. DC and AC are separate settings.
+
         Queries the current value if `reference` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -1554,8 +1613,11 @@ class Keithley2000(SCPI):
         return reference
 
     def dBm_impedance(self, t: VoltageType, impedance: Optional[float] = None) -> float:
-        """Set or query the dBm reference impedance in Ohm (1-9999) for voltage type
-        `t`.
+        """Set or query the dBm reference impedance in Ohm (1-9999, default 75) for
+        voltage type `t`.
+
+        Whole Ohm only, the meter rounds. Only used while `voltage_unit(t)` is dBm. DC
+        and AC are separate settings.
 
         Queries the current value if `impedance` is None, otherwise sets it. Returns the
         queried value or the value passed in.
