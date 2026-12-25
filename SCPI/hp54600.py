@@ -339,18 +339,28 @@ class HP54600(SCPI):
     )
 
     def measurement_delay_parameters(
-        self, edges: Optional[list[DelayParameter, DelayParameter]] = None
-    ):
+        self, edges: Optional[list[DelayParameter]] = None
+    ) -> list[DelayParameter]:
         """Set or query the edges used for the delay measurement.
 
-        Takes a list of two `DelayParameter` (edge number and `Slope`). Queries the
-        current value if `edges` is None, otherwise sets it. Returns the queried value
-        or the value passed in.
+        Takes a list of two `DelayParameter`, for channel 1 and channel 2: the edge
+        number (1-5) and its `Slope`. Queries the current value if `edges` is None,
+        otherwise sets it. Returns the queried value or the value passed in.
         """
         if edges is None:
             self.device.write(b":MEAS:DEF? DEL")
-            edges = list(float(i) for i in self.device.readline().split(","))
+            # signed edge numbers, negative for a falling edge
+            edges = []
+            for value in self.device.readline().split(","):
+                edge = int(float(value))
+                slope = self.Slope.Negative if edge < 0 else self.Slope.Positive
+                edges.append(self.DelayParameter(abs(edge), slope))
         else:
+            if len(edges) != 2:
+                raise ValueError(f"two edges are needed (got {len(edges)})")
+            for e in edges:
+                if not 1 <= e.edge <= 5:
+                    raise ValueError(f"1 <= edge <= 5 (got {e.edge})")
             self.device.write(f":MEAS:DEF DEL,{edges[0]},{edges[1]}")
         self._info("measurement delay parameters: %s,%s", *edges)
         return edges

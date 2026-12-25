@@ -240,6 +240,20 @@ class HP54600Test(unittest.TestCase):
             bytes(dev.raw), b":TRAC:DATA 5,#12\x00\xff\n:WAV:DATA #13\x80\x81\x82\n"
         )
 
+    def test_measurement_delay_parameters(self):
+        D, S = HP54600.DelayParameter, HP54600.Slope
+        dev = LoopbackDevice({":MEAS:DEF? DEL": "+1,-2"})
+        scope = HP54600(dev)
+        self.assertEqual(
+            scope.measurement_delay_parameters(), [D(1, S.Positive), D(2, S.Negative)]
+        )
+        scope.measurement_delay_parameters([D(3, S.Negative), D(5)])
+        self.assertEqual(dev.written[-1], ":MEAS:DEF DEL,-3,5")
+        for edges in ([D(1)], [D(0), D(1)], [D(1), D(6)]):
+            with self.subTest(edges), self.assertRaises(ValueError):
+                scope.measurement_delay_parameters(edges)
+        self.assertEqual(len(dev.written), 2)
+
     def test_measurement_set100(self):
         dev = LoopbackDevice()
         HP54600(dev).measurement_set100()
