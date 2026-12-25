@@ -18,6 +18,8 @@ class HP54600(SCPI):
     DISPLAY_SOURCES = ("PMEM1", "PMEM2")
     # full-scale time base range in s, the scope clamps other values silently
     TIMEBASE_RANGE = (20e-9, 50)
+    # only the models with TV trigger have :VAUToscale, the 54600B answers -113
+    UNSUPPORTED = frozenset({"vautoscale"})
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
@@ -207,7 +209,12 @@ class HP54600(SCPI):
         return self.device.read_bool()
 
     def vautoscale(self):
-        """Autoscale for TV (video) triggering (:VAUT)."""
+        """Autoscale for TV (video) triggering (:VAUT).
+
+        Only on the models with TV trigger (54602, 54610, 54615, 54616).
+        """
+        if "vautoscale" in self.UNSUPPORTED:
+            raise ValueError(f"TV autoscale not supported by {type(self).__name__}")
         self._info("TV trigger autoscale")
         self.device.write(b":VAUT")
 
@@ -1293,12 +1300,13 @@ class HP54601(HP54600):
 
 
 class HP54602(HP54601):
-    pass
+    UNSUPPORTED = frozenset()
 
 
 class HP54610(HP54600):
     DISPLAY_SOURCES = ("PMEM1", "PMEM2", "EXT")
     TIMEBASE_RANGE = (10e-9, 50)
+    UNSUPPORTED = frozenset()
 
     class Impedance(Enum):
         Fifty = "FIFT"
