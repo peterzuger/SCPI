@@ -58,29 +58,37 @@ class MP711127(SCPI):
         """Not supported by this instrument (*WAI); its answer would shift the next."""
         raise ValueError(f"*WAI not supported by {type(self).__name__}")
 
+    def reset(self):
+        """Reset the instrument (*RST).
+
+        Seen on the MP711131: the voltage, current and limit settings are kept and the
+        output stays off.
+        """
+        super().reset()
+
     # Measurement Commands
-    def measure_voltage(self):
+    def measure_voltage(self) -> float:
         """Measure and return the actual output voltage in V."""
         self.device.write(b"MEAS:VOLT?")
         value = self.device.read_float()
         self._info("Measure Voltage: %g", value)
         return value
 
-    def measure_current(self):
+    def measure_current(self) -> float:
         """Measure and return the actual output current in A."""
         self.device.write(b"MEAS:CURR?")
         value = self.device.read_float()
         self._info(f"Measure Current: %g", value)
         return value
 
-    def measure_power(self):
+    def measure_power(self) -> float:
         """Measure and return the actual output power in W."""
         self.device.write(b"MEAS:POW?")
         value = self.device.read_float()
         self._info(f"Measure Power: %g", value)
         return value
 
-    def measure_all(self, info: bool = False):
+    def measure_all(self, info: bool = False) -> dict:
         """Measure output voltage (V) and current (A) and return them as a dict.
 
         If `info` is True, the dict also has power (W), overvoltage/overcurrent/
@@ -106,7 +114,7 @@ class MP711127(SCPI):
             return {"voltage": float(u), "current": float(i)}
 
     # Output Commands
-    def output(self, state: Optional[bool] = None):
+    def output(self, state: Optional[bool] = None) -> bool:
         """Turn the power supply output on/off or query its state (changes the
         instrument output).
 
@@ -159,9 +167,12 @@ class MP711127(SCPI):
             )
         return float(answer)
 
-    def current(self, value: Optional[float] = None):
-        """Set or query the output current setpoint in A (0 to MAX_CURRENT); changes the
-        output.
+    def current(self, value: Optional[float] = None) -> float:
+        """Set or query the output current setpoint in A; changes the output.
+
+        0 to the model maximum (MP711131: 10 A). The unit lowers the setpoint to stay
+        within its power rating (MP711131: about 310 W, so about 5.2 A at 60 V); the
+        read back value shows it.
 
         Queries the current value if `value` is None, otherwise sets it and reads it
         back. Returns the queried or read back value; raises ValueError if the unit
@@ -176,8 +187,10 @@ class MP711127(SCPI):
         self._info("Current: %s", value)
         return value
 
-    def current_limit(self, value: Optional[float] = None):
-        """Set or query the overcurrent protection limit in A (0 to MAX_CURRENT + 0.1).
+    def current_limit(self, value: Optional[float] = None) -> float:
+        """Set or query the overcurrent protection limit in A.
+
+        0 to the model maximum + 0.1 A (MP711131: 10.2 A).
 
         Queries the current value if `value` is None, otherwise sets it and reads it
         back. Returns the queried or read back value; raises ValueError if the unit
@@ -192,9 +205,10 @@ class MP711127(SCPI):
         self._info("Current Limit: %s", value)
         return value
 
-    def voltage(self, value: Optional[float] = None):
-        """Set or query the output voltage setpoint in V (0 to MAX_VOLTAGE); changes the
-        output.
+    def voltage(self, value: Optional[float] = None) -> float:
+        """Set or query the output voltage setpoint in V; changes the output.
+
+        0 to the model maximum (MP711131: 60 V).
 
         Queries the current value if `value` is None, otherwise sets it and reads it
         back. Returns the queried or read back value; raises ValueError if the unit
@@ -209,8 +223,10 @@ class MP711127(SCPI):
         self._info("Voltage: %s", value)
         return value
 
-    def voltage_limit(self, value: Optional[float] = None):
-        """Set or query the overvoltage protection limit in V (0 to MAX_VOLTAGE + 1.0).
+    def voltage_limit(self, value: Optional[float] = None) -> float:
+        """Set or query the overvoltage protection limit in V.
+
+        0 to the model maximum + 1 V (MP711131: 62 V).
 
         Queries the current value if `value` is None, otherwise sets it and reads it
         back. Returns the queried or read back value; raises ValueError if the unit
