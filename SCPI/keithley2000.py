@@ -34,14 +34,24 @@ class Keithley2000(SCPI):
         {Function.Current, Function.CurrentAC, Function.Voltage, Function.VoltageAC,
          Function.Resistance, Function.FResistance}
     )  # fmt: skip
-    REFERENCE_FUNCTIONS = frozenset(set(Function) - {Function.Diode, Function.Continuity})
+    REFERENCE_FUNCTIONS = frozenset(
+        set(Function) - {Function.Diode, Function.Continuity}
+    )
 
     def configure(self, function: Optional[Function] = None) -> Function:
         """Set or query the configured measurement function (:CONF).
 
+        Setting puts the meter into one-shot mode: `function` is selected and all its
+        settings return to the *RST defaults (autorange, NPLC 1, default digits, filter
+        off), `continuous` is switched off, the trigger source becomes Immediate,
+        trigger and sample count 1, trigger delay 0, and math, buffer and scanning are
+        switched off. Take readings with `read` afterwards. To change the function
+        without touching its settings use `function`. Setting waits for operation
+        complete.
+
         Queries the current value if `function` is None, otherwise sets it. Returns the
         queried value or the value passed in. `function` is a `Keithley2000.Function`
-        member; setting waits for operation complete.
+        member.
         """
         if function is None:
             self.device.write(b":CONF?")
@@ -54,15 +64,18 @@ class Keithley2000(SCPI):
         return _function
 
     def fetch(self) -> float | list[float] | None:
-        """Return the latest reading (:FETC?) as a float, or None if it can't be parsed.
+        """Return the latest reading (:FETC?) as a float, a list of `sample_count`
+        readings, or None if it can't be parsed.
 
-        Does not trigger a new measurement, but waits until a reading is available
-        (slow measurement, `hold_state`, waiting for a trigger), and the meter answers
-        nothing else meanwhile. If that takes longer than the connection timeout the
-        call fails and the meter stays blocked until the reading comes; with hold on
-        and an unstable input it never comes, then only `scpi_write("\\x03")` (Ctrl-C)
-        followed by `disconnect` frees it. Raises ValueError after the timeout if
-        there is no valid reading, e.g. after changing the configuration while idle.
+        Does not trigger a new measurement, but waits until a reading is available (slow
+        measurement, `hold_state`, waiting for a trigger), and the meter answers nothing
+        else meanwhile. If that takes longer than the connection timeout the call fails
+        and the meter stays blocked until the reading comes; with hold on and an
+        unstable input it never comes, then only `scpi_write("\\x03")` (Ctrl-C) followed
+        by `disconnect` frees it. Raises ValueError after the timeout if there is no
+        valid reading, e.g. after changing the configuration, `continuous(False)` or
+        `sample_count` while idle (`data` still returns the last reading then). Returns
+        the CALC1 result while `calculate_state(1)` is on, `data` the raw reading.
         """
         self._info("fetch")
         self.device.write(b":FETC?")
@@ -81,9 +94,19 @@ class Keithley2000(SCPI):
             raise
 
     def read(self) -> float | list[float] | None:
-        """Trigger and return a new reading (:READ?) as a float.
+        """Trigger and return a new reading (:READ? = abort, initiate, fetch) as a
+        float, or a list of `sample_count` readings.
 
-        Falls back to `fetch()` if the response can't be parsed.
+        Needs `continuous(False)`: with continuous initiation on the meter reports -213
+        "Init ignored" and the call fails, use `fetch()` or `data()` there. Set
+        `trigger_count(1)` first, with an infinite count the meter keeps measuring after
+        the call. With `sample_count` above 1 the buffer must be empty (`trace_clear`),
+        otherwise the meter reports -225 "Out of memory" and doesn't answer. The whole
+        measurement must finish within the timeout, otherwise the call fails and the
+        meter answers nothing until it is done; for long measurements use `immediate`,
+        `operation_complete(timeout)` and `fetch`. Returns the CALC1 result while
+        `calculate_state(1)` is on. Falls back to `fetch()` if the response can't be
+        parsed.
         """
         self._info("read")
         self.device.write(b":READ?")
@@ -95,8 +118,11 @@ class Keithley2000(SCPI):
     def measure(self, function: Function) -> float | list[float] | None:
         """Configure `function` and return a single reading (:MEAS?) as a float.
 
-        `function` is a `Keithley2000.Function` member. Falls back to `fetch()` if the
-        response can't be parsed.
+        Configures like `configure`: all settings of `function` return to the *RST
+        defaults and `continuous` is switched off, the meter is idle afterwards. Takes
+        up to about 4 s (VoltageAC). 9.9e37 means overflow (e.g. an open input for
+        resistance), Frequency and Period return 0 without a signal. Falls back to
+        `fetch()` if the response can't be parsed.
         """
         self._info("measure %s", function.name)
         self.device.write(f":MEAS:{function.value}?")
@@ -528,6 +554,9 @@ class Keithley2000(SCPI):
     def function(self, function: Optional[Function] = None) -> Function:
         """Select or query the active measurement function (:FUNC).
 
+        Unlike `configure` all settings (range, NPLC, filter, `continuous`, trigger
+        count) are kept. Takes up to 1 s (relays).
+
         Queries the current value if `function` is None, otherwise sets it. Returns the
         queried value or the value passed in. `function` is a `Keithley2000.Function`
         member.
@@ -541,8 +570,13 @@ class Keithley2000(SCPI):
         return function
 
     def data(self) -> float | list[float] | None:
-        """Return the latest reading (:DATA?) as a float, or None if it can't be
-        parsed."""
+        """Return the last reading (:DATA?) as a float, or None if it can't be parsed.
+
+        Never waits and never fails for lack of a reading, so the value may be older
+        than the present configuration (e.g. still a voltage after switching to
+        Resistance). Returns the raw reading, before CALC1 math (unlike `fetch`). With
+        Unit in `format_elements` it returns None, with Channel [reading, channel].
+        """
         self._info("data")
         self.device.write(b":DATA?")
         try:
@@ -1307,12 +1341,25 @@ class Keithley2000(SCPI):
 
     # TRIGger subsystem
     def immediate(self):
-        """Initiate one trigger cycle, taking the instrument out of idle (:INIT)."""
+        """Initiate one trigger cycle, taking the instrument out of idle (:INIT).
+
+        Returns at once without a reading: get it with `fetch` (waits for it) or `data`.
+        Fails with -213 "Init ignored" while `continuous` is on or a measurement is
+        already armed. With trigger source Bus the meter then waits for `trigger`. For
+        measurements longer than the timeout call `operation_complete(timeout)` before
+        `fetch`.
+        """
         self._info("trigger init")
         self.device.write(b":INIT")
 
     def continuous(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query continuous initiation of the trigger model.
+
+        On (front panel and `system_preset` default): the meter measures all the time,
+        `fetch` and `data` return the latest reading, `read` and `immediate` fail with
+        -213 "Init ignored". Off: the meter is idle until `read` or `immediate`. Can
+        only be switched on while `sample_count` is 1 (otherwise -221 Settings
+        conflict).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -1326,12 +1373,18 @@ class Keithley2000(SCPI):
         return state
 
     def abort(self):
-        """Abort the current operation and reset the trigger model to idle."""
+        """Abort the current operation and reset the trigger model to idle.
+
+        With `continuous` on the meter leaves idle again at once and keeps measuring.
+        """
         self._info("trigger abort")
         self.device.write(b":ABOR")
 
     def trigger_count(self, count: Optional[int] = None) -> int:
         """Set or query the trigger count (1-9999, or 0 for infinite).
+
+        Infinite is the `system_preset` state: `read` or `immediate` then keep measuring
+        until `abort`, use 1 for single measurements.
 
         Queries the current value if `count` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -1377,6 +1430,10 @@ class Keithley2000(SCPI):
     def trigger_source(self, source: Optional[TriggerSource] = None) -> TriggerSource:
         """Set or query the trigger (control) source.
 
+        Immediate: start at once. Timer: every `trigger_timer` interval. Manual: when
+        the TRIG key is pressed. Bus: when `trigger` (*TRG) is sent. External: on a
+        trigger pulse at the trigger link input.
+
         Queries the current value if `source` is None, otherwise sets it. Returns the
         queried value or the value passed in. `source` is a `Keithley2000.TriggerSource`
         member.
@@ -1411,7 +1468,11 @@ class Keithley2000(SCPI):
         self.device.write(b":TRIG:SIGN")
 
     def sample_count(self, samples: Optional[int] = None) -> int:
-        """Set or query the number of samples per trigger (1-1024).
+        """Set or query the number of readings per trigger (1-1024, default 1).
+
+        Values above 1 need `continuous(False)`, otherwise -221 Settings conflict.
+        `read` and `fetch` then return a list, and the readings are also stored in the
+        buffer.
 
         Queries the current value if `samples` is None, otherwise sets it. Returns the
         queried value or the value passed in.
