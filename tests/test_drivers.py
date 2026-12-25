@@ -254,6 +254,16 @@ class HP54600Test(unittest.TestCase):
                 scope.measurement_delay_parameters(edges)
         self.assertEqual(len(dev.written), 2)
 
+    def test_timebase_range(self):
+        dev = LoopbackDevice()
+        for r in (1000, 10e-9, -1):
+            with self.subTest(r), self.assertRaises(ValueError):
+                HP54600(dev).timebase_range(r)
+        self.assertEqual(dev.written, [])
+        HP54600(dev).timebase_range(50)
+        HP54610(dev).timebase_range(10e-9)
+        self.assertEqual(dev.written, [":TIM:RANG 50", ":TIM:RANG 1e-08"])
+
     def test_measurement_set100(self):
         dev = LoopbackDevice()
         HP54600(dev).measurement_set100()

@@ -16,6 +16,8 @@ class HP54600(SCPI):
     CHANNELS = 2
     # display sources besides the channels
     DISPLAY_SOURCES = ("PMEM1", "PMEM2")
+    # full-scale time base range in s, the scope clamps other values silently
+    TIMEBASE_RANGE = (20e-9, 50)
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
@@ -750,15 +752,21 @@ class HP54600(SCPI):
     def timebase_range(self, r: Optional[float] = None):
         """Set or query the full-scale horizontal time range in s.
 
-        Queries the current value if `r` is None, otherwise sets it. Returns the queried
-        value or the value passed in.
+        10 times the time per division: 20e-9 to 50 (54610: from 10e-9); values outside
+        are rejected, the scope would clamp them without an error. The scope selects
+        the nearest available time base, query again to see it. Queries the current
+        value if `r` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         if r is None:
             self.device.write(b":TIM:RANG?")
             r = self.device.read_float()
         else:
+            lo, hi = self.TIMEBASE_RANGE
+            if not lo <= r <= hi:
+                raise ValueError(f"{lo} <= r <= {hi} (got {r})")
             self.device.write(f":TIM:RANG {r}")
-        self._info("timebase delay: %g", r)
+        self._info("timebase range: %g", r)
         return r
 
     class TimebaseReference(Enum):
@@ -1290,6 +1298,7 @@ class HP54602(HP54601):
 
 class HP54610(HP54600):
     DISPLAY_SOURCES = ("PMEM1", "PMEM2", "EXT")
+    TIMEBASE_RANGE = (10e-9, 50)
 
     class Impedance(Enum):
         Fifty = "FIFT"
