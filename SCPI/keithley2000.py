@@ -182,8 +182,13 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_data(self, calc: int) -> float | list[float] | None:
-        """Return the result of calculate subsystem `calc` as a float, or None if it
-        can't be parsed."""
+        """Return the result of calculate subsystem `calc` (1 or 2) as a float, or None
+        if it can't be parsed.
+
+        CALC1 is the mx+b or percent result of the last reading (the plain reading while
+        `calculate_state(1)` is off), CALC2 the statistic of the buffer after
+        `calculate_immediate(2)` (9.91e37 if none was computed).
+        """
         self._assert_calc(calc, 1, 2)
         self.device.write(f":CALC{calc}:DATA?")
         self._info("calculate %d data", calc)
@@ -202,8 +207,9 @@ class Keithley2000(SCPI):
         """Recalculate calculate subsystem `calc` (e.g. CALC2 statistics on buffer
         data).
 
-        `calc` is 2 or 3. If `read` is True (CALC2 only), also returns the result as a
-        float; otherwise returns None.
+        `calc` is 2 or 3; for 3 it does the same as `calculate_limit_immediate`. If
+        `read` is True (CALC2 only), also returns the result as a float; otherwise
+        returns None.
         """
         self._assert_calc(calc, 2, *(() if read else (3,)))
         val = None
@@ -223,9 +229,11 @@ class Keithley2000(SCPI):
         b: Optional[float] = None,
     ) -> tuple[float, float]:
         """Set or query the mx+b scale factor `m` and offset `b` of calculate subsystem
-        `calc`.
+        `calc` (must be 1).
 
-        Each of `m`/`b` is queried if None, otherwise set. Returns the tuple (m, b).
+        Both -100e6 to 100e6. Each of `m`/`b` is queried if None, otherwise set; they
+        are sent separately, so if one value is rejected the other one is still set.
+        Returns the tuple (m, b).
         """
         self._assert_calc(calc, 1)
         if m is None:
@@ -244,10 +252,11 @@ class Keithley2000(SCPI):
         return m, b
 
     def calculate_kmath_units(self, calc: int, unit: Optional[str] = None) -> str:
-        """Set or query the mx+b unit name of calculate subsystem `calc`.
+        """Set or query the mx+b unit name of calculate subsystem `calc` (must be 1).
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
-        queried value or the value passed in. `unit` must be exactly 3 characters.
+        queried value or the value passed in. `unit` must be exactly 3 letters (A-Z,
+        lower case is kept); digits, blanks and other characters are rejected (-224).
         """
         self._assert_calc(calc, 1)
         if unit is None:
@@ -263,7 +272,11 @@ class Keithley2000(SCPI):
     def calculate_kmath_percent(
         self, calc: int, target: Optional[float] = None
     ) -> float:
-        """Set or query the target value of the percent calculation of `calc`.
+        """Set or query the target value of the percent calculation of `calc` (must be
+        1).
+
+        The result is (reading - target) / target * 100 %. -100e6 to 100e6, 0 is
+        rejected (-220).
 
         Queries the current value if `target` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -290,11 +303,13 @@ class Keithley2000(SCPI):
         lower: Optional[float] = None,
         upper: Optional[float] = None,
     ) -> tuple[float, float]:
-        """Set or query the lower and upper limits of calculate subsystem `calc` (CALC3
-        on the 2000).
+        """Set or query the lower and upper limits of calculate subsystem `calc` (must
+        be 3).
 
-        Each of `lower`/`upper` is queried if None, otherwise set. Returns the tuple
-        (lower, upper).
+        In the unit of the function, -100e6 to 100e6; the meter doesn't check that lower
+        is below upper. Each of `lower`/`upper` is queried if None, otherwise set; they
+        are sent separately, so if one value is rejected the other one is still set.
+        Returns the tuple (lower, upper).
         """
         self._assert_calc(calc, 3)
         if lower is None:
@@ -360,7 +375,12 @@ class Keithley2000(SCPI):
         return state
 
     def calculate_limit_immediate(self, calc: int):
-        """Re-run the limit test of calculate subsystem `calc` on the current data."""
+        """Re-run the limit test of calculate subsystem `calc` (must be 3) on the
+        current data.
+
+        A passed re-run doesn't clear a failure that was latched before, use
+        `calculate_limit_clear`.
+        """
         self._assert_calc(calc, 3)
         self._info("calculate %s limit immediate", calc)
         self.device.write(f":CALC{calc}:IMM")
@@ -468,7 +488,12 @@ class Keithley2000(SCPI):
                 raise ValueError(f"1 <= channel <= {last} (got {channel})")
 
     def route_close(self, channel: int):
-        """Close scanner card `channel` (single channel, opening any other)."""
+        """Close scanner card `channel` and open all others.
+
+        1-10 in 2-wire functions; in FResistance 1-5, which closes the pair `channel`
+        and `channel` + 5 (6-10 give -221 Settings conflict). Not possible while a scan
+        is selected (`route_select`, -221). Query with `route_state`.
+        """
         self._assert_channels([channel], 10)
         self._info("route close %d", channel)
         self.device.write(f":ROUT:CLOS (@{channel})")
@@ -484,30 +509,50 @@ class Keithley2000(SCPI):
         return channels
 
     def route_state(self) -> list[int]:
-        """Return the currently closed scanner channel as a list (empty if none)."""
+        """Return the channel closed with `route_close` as a list (empty if none).
+
+        Shows only the first channel of a 4-wire pair, not the channels closed with
+        `route_multi_close`, and after a scan possibly a stale number;
+        `route_multi_state` lists all closed relays.
+        """
         self._info("route state?")
         self.device.write(b":ROUT:CLOS:STAT?")
         return self._parse_channels(self.device.readline())
 
     def route_open_all(self):
-        """Open all scanner card channels."""
+        """Open channels 1-10 of the scanner card and set `route_select` to NONE.
+
+        Channel 11 (the 2-pole/4-pole relay) is not changed.
+        """
         self._info("route open all")
         self.device.write(b":ROUT:OPEN:ALL")
 
     def route_multi_close(self, channels: list[int]):
-        """Close the given scanner card `channels` (multiple channel operation)."""
+        """Close `channels` (1-11) in addition to those already closed.
+
+        Several inputs can be connected at once this way. Channel 11 is the
+        2-pole/4-pole relay: closed = 2-pole (normal operation), open = 4-pole. Channels
+        closed this way are reported by `route_multi_state`, not by `route_state`.
+        """
         self._assert_channels(channels, 11)
         self._info("route multiple close %s", channels)
         self.device.write(f':ROUT:MULT:CLOS (@{",".join(str(x) for x in channels)})')
 
     def route_multi_state(self) -> list[int]:
-        """Return the closed channels (multiple channel operation)."""
+        """Return all closed channels of the scanner card.
+
+        Includes the paired channel in 4-wire mode and 11 (the 2-pole relay, closed in
+        normal operation).
+        """
         self._info("route multiple state?")
         self.device.write(b":ROUT:MULT:CLOS:STAT?")
         return self._parse_channels(self.device.readline())
 
     def route_multi_open(self, channels: list[int]):
-        """Open the given scanner card `channels` (multiple channel operation)."""
+        """Open `channels` (1-11), the others stay as they are.
+
+        Opening 11 selects the 4-pole mode.
+        """
         self._assert_channels(channels, 11)
         self._info("route multiple open %s", channels)
         self.device.write(f':ROUT:MULT:OPEN (@{",".join(str(x) for x in channels)})')
@@ -521,6 +566,10 @@ class Keithley2000(SCPI):
         self, route: Route, channels: Optional[list[int]] = None
     ) -> list[int]:
         """Set or query the scan list `channels` for the internal or external scan.
+
+        The channels must be consecutive and ascending, e.g. [2, 3, 4] (otherwise -260
+        Expression error): 1-10 for Internal, 1-800 for External. Setting the list
+        doesn't start the scan, see `route_select`.
 
         Queries the current value if `channels` is None, otherwise sets it. Returns the
         queried value or the value passed in. `route` must be
@@ -540,6 +589,12 @@ class Keithley2000(SCPI):
 
     def route_select(self, route: Optional[Route] = None) -> Route:
         """Select or query the scan operation (none, internal or external).
+
+        Internal steps through the `route_scan` list of the scanner card, one channel
+        per reading, at once if `continuous` is on; External counts the channels of an
+        external switch system. NONE stops scanning, but the last channel stays closed
+        (use `route_open_all`). While a scan is selected `route_close` fails with -221.
+        Add Channel to `format_elements` to get the channel with each reading.
 
         Queries the current value if `route` is None, otherwise sets it. Returns the
         queried value or the value passed in. `route` is a `Keithley2000.Route` member.
@@ -1096,7 +1151,10 @@ class Keithley2000(SCPI):
         return value
 
     def status_preset(self):
-        """Reset the status enable registers to their preset values."""
+        """Reset the status enable registers to their preset values.
+
+        Also restores the default error queue lists (see `status_queue_enable`).
+        """
         self._info("status preset")
         self.device.write(b":STAT:PRES")
 
@@ -1107,7 +1165,9 @@ class Keithley2000(SCPI):
         return self._parse_error(self.device.readline())
 
     def status_queue_clear(self):
-        """Clear all messages from the error/status queue."""
+        """Clear all messages from the error queue (:STAT:QUE:CLE, same as
+        `system_clear`).
+        """
         self._info("status queue clear")
         self.device.write(b":STAT:QUE:CLE")
 
@@ -1168,9 +1228,21 @@ class Keithley2000(SCPI):
         return state
 
     def system_preset(self):
-        """Return the instrument to its system preset defaults."""
+        """Return the instrument to the front panel defaults (:SYST:PRES).
+
+        The meter measures continuously (`continuous` on, trigger count infinite) with
+        the filter on (Moving, 10). `reset` gives one-shot mode instead.
+        """
         self._info("preset")
         self.device.write(":SYST:PRES")
+
+    def reset(self):
+        """Reset the instrument to the *RST defaults.
+
+        One-shot mode: `continuous` off, trigger count 1, filter off. Use
+        `system_preset` for the front panel defaults (continuous measuring).
+        """
+        super().reset()
 
     def system_keyclick(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the front panel key click.
@@ -1194,7 +1266,11 @@ class Keithley2000(SCPI):
     def system_power_on_defaults(
         self, default: Optional[PowerOnDefault] = None
     ) -> PowerOnDefault:
-        """Set or query the power-on setup (reset, presets or saved setup).
+        """Set or query the power-on setup.
+
+        Reset: the *RST defaults (see `reset`), Presets: the `system_preset` defaults,
+        Save: the setup stored with *SAV 0 (front panel SAVE, or `scpi_write("*SAV
+        0")`).
 
         Queries the current value if `default` is None, otherwise sets it. Returns the
         queried value or the value passed in. `default` is a
@@ -1237,7 +1313,9 @@ class Keithley2000(SCPI):
         return state
 
     def system_clear(self):
-        """Clear all messages from the error queue."""
+        """Clear all messages from the error queue (:SYST:CLE, same as
+        `status_queue_clear`).
+        """
         self._info("system clear")
         self.device.write(b":SYST:CLE")
 
@@ -1348,6 +1426,9 @@ class Keithley2000(SCPI):
 
     def trace_feed(self, feed: Optional[Feed] = None) -> Feed:
         """Set or query the source of readings stored in the buffer.
+
+        Sense stores the raw readings, Calculate the CALC1 (mx+b or percent) results,
+        NONE nothing.
 
         Queries the current value if `feed` is None, otherwise sets it. Returns the
         queried value or the value passed in. `feed` is a `Keithley2000.Feed` member
