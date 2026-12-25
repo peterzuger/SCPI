@@ -1225,7 +1225,8 @@ class Keithley2000(SCPI):
         """
         if feed is None:
             self.device.write(b":TRAC:FEED?")
-            feed = self.Feed(self.device.readline())
+            # the instrument answers with the numbered forms SENS1 and CALC1
+            feed = self.Feed(self.device.readline().rstrip("0123456789"))
         else:
             self.device.write(f":TRAC:FEED {feed.value}")
         self._info("trace feed %s", feed.name)

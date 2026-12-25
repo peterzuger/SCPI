@@ -299,6 +299,13 @@ class Keithley2000Test(unittest.TestCase):
         Keithley2000(dev).calculate_limit_immediate(3)
         self.assertEqual(dev.written, [":CALC3:IMM"])
 
+    def test_trace_feed_query(self):
+        F = Keithley2000.Feed
+        for response, feed in (("SENS1", F.Sense), ("CALC1", F.Calculate), ("NONE", F.NONE)):
+            with self.subTest(response):
+                dev = LoopbackDevice({":TRAC:FEED?": response})
+                self.assertEqual(Keithley2000(dev).trace_feed(), feed)
+
 
 class AFG2005Test(unittest.TestCase):
     def test_apply_query(self):
