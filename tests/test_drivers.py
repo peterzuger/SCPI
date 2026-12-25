@@ -254,6 +254,14 @@ class HP54600Test(unittest.TestCase):
                 scope.measurement_delay_parameters(edges)
         self.assertEqual(len(dev.written), 2)
 
+    def test_waveform_scaling_queries(self):
+        dev = LoopbackDevice({":WAV:XINC?": "2.0E-6", ":WAV:YREF?": "128"})
+        scope = HP54600(dev)
+        self.assertEqual(scope.waveform_xincrement(), 2e-6)
+        self.assertEqual(scope.waveform_yreference(), 128)
+        with self.assertRaises(TypeError):
+            scope.waveform_xorigin(0.5)
+
     def test_vautoscale(self):
         for cls in (HP54600, HP54601):
             dev = LoopbackDevice()

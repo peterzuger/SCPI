@@ -1136,88 +1136,63 @@ class HP54600(SCPI):
         self._info("waveform type: %s", t.name)
         return t
 
-    def waveform_xincrement(self, val: Optional[float] = None):
-        """Set or query the time between consecutive waveform samples in s.
+    def waveform_xincrement(self) -> float:
+        """Query the time between consecutive waveform samples in s.
 
-        Queries the current value if `val` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Query only, also part of `waveform_preamble`.
         """
-        if val is None:
-            self.device.write(b":WAV:XINC?")
-            val = self.device.read_float()
-        else:
-            self.device.write(f":WAV:XINC {val}")
+        self.device.write(b":WAV:XINC?")
+        val = self.device.read_float()
         self._info("waveform X increment: %g", val)
         return val
 
-    def waveform_xorigin(self, val: Optional[float] = None):
-        """Set or query the time of the first waveform sample (relative to trigger) in
-        s.
+    def waveform_xorigin(self) -> float:
+        """Query the time of the first waveform sample (relative to trigger) in s.
 
-        Queries the current value if `val` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Query only, also part of `waveform_preamble`.
         """
-        if val is None:
-            self.device.write(b":WAV:XOR?")
-            val = self.device.read_float()
-        else:
-            self.device.write(f":WAV:XOR {val}")
+        self.device.write(b":WAV:XOR?")
+        val = self.device.read_float()
         self._info("waveform X origin: %g", val)
         return val
 
-    def waveform_xreference(self, val: Optional[int] = None):
-        """Set or query the sample index the X origin refers to (normally 0).
+    def waveform_xreference(self) -> int:
+        """Query the sample index the X origin refers to (normally 0).
 
-        Queries the current value if `val` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Query only, also part of `waveform_preamble`.
         """
-        if val is None:
-            self.device.write(b":WAV:XREF?")
-            val = self.device.read_int()
-        else:
-            self.device.write(f":WAV:XREF {val}")
+        self.device.write(b":WAV:XREF?")
+        val = self.device.read_int()
         self._info("waveform X reference: %d", val)
         return val
 
-    def waveform_yincrement(self, val: Optional[float] = None):
-        """Set or query the voltage per raw waveform data unit in V.
+    def waveform_yincrement(self) -> float:
+        """Query the voltage per raw waveform data unit in V.
 
-        Queries the current value if `val` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Query only, also part of `waveform_preamble`.
         """
-        if val is None:
-            self.device.write(b":WAV:YINC?")
-            val = self.device.read_float()
-        else:
-            self.device.write(f":WAV:YINC {val}")
+        self.device.write(b":WAV:YINC?")
+        val = self.device.read_float()
         self._info("waveform Y increment: %g", val)
         return val
 
-    def waveform_yorigin(self, val: Optional[float] = None):
-        """Set or query the voltage at the Y reference raw value in V.
+    def waveform_yorigin(self) -> float:
+        """Query the voltage at the Y reference raw value in V.
 
-        Queries the current value if `val` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Query only, also part of `waveform_preamble`.
         """
-        if val is None:
-            self.device.write(b":WAV:YOR?")
-            val = self.device.read_float()
-        else:
-            self.device.write(f":WAV:YOR {val}")
+        self.device.write(b":WAV:YOR?")
+        val = self.device.read_float()
         self._info("waveform Y origin: %g", val)
         return val
 
-    def waveform_yreference(self, val: Optional[int] = None):
-        """Set or query the raw data value corresponding to the Y origin voltage.
+    def waveform_yreference(self) -> int:
+        """Query the raw data value corresponding to the Y origin voltage.
 
-        Queries the current value if `val` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Query only, also part of `waveform_preamble`.
         """
-        if val is None:
-            self.device.write(b":WAV:YREF?")
-            val = self.device.read_int()
-        else:
-            self.device.write(f":WAV:YREF {val}")
+        self.device.write(b":WAV:YREF?")
+        val = self.device.read_int()
         self._info("waveform Y reference: %d", val)
         return val
 
