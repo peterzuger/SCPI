@@ -469,9 +469,12 @@ class HP34410A(HP344xx):
     def read_memory(self, max_count: Optional[int] = None) -> list[float]:
         """Read and remove readings from reading memory, at most `max_count` (R?).
 
-        Works during a measurement and returns an empty list if no readings are
-        available.
+        Starts with the oldest reading; None reads all. Works during a measurement.
+        Always returns a list, also for one reading, and an empty list if no readings
+        are available.
         """
+        if max_count is not None and max_count < 0:
+            raise ValueError(f"max_count must not be negative (got {max_count})")
         # the meter doesn't respond if the memory is empty
         if self.data_points() == 0:
             return []

@@ -670,6 +670,12 @@ class HP34410ATest(unittest.TestCase):
         self.assertEqual(HP34410A(dev).read_memory(), [])
         self.assertEqual(dev.written, ["DATA:POIN?"])
 
+    def test_read_memory_negative(self):
+        dev = LoopbackDevice({"DATA:POIN?": "+3"})
+        with self.assertRaises(ValueError):
+            HP34410A(dev).read_memory(-1)
+        self.assertEqual(dev.written, [])
+
     def test_read_memory_ascii(self):
         dev = LoopbackDevice(
             {"DATA:POIN?": "+1", "R? 5": "#215+2.84730041E-03", "FORM?": "ASC,9"}
