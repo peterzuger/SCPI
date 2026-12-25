@@ -38,6 +38,8 @@ class BaseDevice:
 class Device(BaseDevice):
     _timeout = None
     messages = 0  # number of write() calls
+    # skip empty response lines, for instruments that send stray ones
+    skip_empty_lines = False
 
     def __init__(self, name, end):
         self.name = name
@@ -78,8 +80,14 @@ class Device(BaseDevice):
     def _info(self, msg, *args):
         self._log(logging.INFO, msg, *args)
 
-    def readline(self, decode: bool = True):
+    def _line(self):
         data = self._readline()
+        while self.skip_empty_lines and not data:
+            data = self._readline()
+        return data
+
+    def readline(self, decode: bool = True):
+        data = self._line()
         self._debug("readline: %.60s", data)
         if decode:
             return data.decode("utf-8")
@@ -102,19 +110,19 @@ class Device(BaseDevice):
             self._write(self.end if end is Missing else end)
 
     def read_int(self) -> int:
-        data = self._readline()
+        data = self._line()
         self._debug("read int: %s", data)
         return int(data)
 
     def read_float(self) -> float:
-        data = self._readline()
+        data = self._line()
         self._debug("read float: %s", data)
         if b"," in data:
             return [float(val) for val in data.split(b",")]
         return float(data)
 
     def read_bool(self) -> bool:
-        data = self._readline()
+        data = self._line()
         self._debug("read bool: %s", data)
 
         try:
@@ -123,7 +131,7 @@ class Device(BaseDevice):
             return True if data == b"ON" else False
 
     def read_string(self) -> str:
-        data = self._readline().decode("utf-8")
+        data = self._line().decode("utf-8")
         self._debug("read string: %s", data)
         if data[0] == '"':
             return data[1:-1]

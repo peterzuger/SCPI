@@ -588,6 +588,17 @@ class AFG2005Test(unittest.TestCase):
             settings, AFG2005.Settings(AFG2005.Function.Sine, 65.0, 10.0, 0.0)
         )
 
+    def test_apply_query_empty_line(self):
+        dev = LoopbackDevice(
+            {
+                "SOUR:APPL?": '"SIN +1.00000000E+03,+5.000E-02,+0.00E+00"\r\n\n',
+                "SYST:ERR?": "No Error",
+            }
+        )
+        afg = AFG2112(dev)
+        self.assertEqual(afg.apply().frequency, 1000.0)
+        self.assertEqual(afg.system_error(), (0, "No error"))
+
     def test_function_arb(self):
         dev = LoopbackDevice({"SOUR:FUNC?": "ARB"})
         self.assertEqual(AFG2005(dev).function(), AFG2005.Function.User)

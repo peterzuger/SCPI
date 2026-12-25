@@ -25,6 +25,8 @@ class AFG2005(SCPI):
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
+        # the AFG-2112 (V1.13) sends an empty line after the SOUR:APPL? answer
+        self.device.skip_empty_lines = True
 
     # The firmware does not implement the self test and the IEEE-488.2 status
     # registers, it doesn't answer the queries
