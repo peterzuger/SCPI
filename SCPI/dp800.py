@@ -127,7 +127,7 @@ class DP800(SCPI):
         return f"{prefix}D{line}{suffix}"
 
     # IEEE-488.2 common commands
-    def test(self):
+    def test(self) -> bool:
         """Run the self test (*TST?). Returns True if all boards and the fan passed."""
         self._info("self test")
         self._write(b"*TST?")
@@ -160,7 +160,7 @@ class DP800(SCPI):
         self._info("execute analysis")
         self._write(b":ANAL:ANAL")
 
-    def analyze_current_time(self, time: Optional[int] = None):
+    def analyze_current_time(self, time: Optional[int] = None) -> int:
         """Set or query the current time (record point) of the analyzer.
 
         Queries the current value if `time` is None, otherwise sets it. Returns the
@@ -174,7 +174,7 @@ class DP800(SCPI):
         self._info("analysis current time: %d", time)
         return time
 
-    def analyze_start_time(self, time: Optional[int] = None):
+    def analyze_start_time(self, time: Optional[int] = None) -> int:
         """Set or query the start time of the analysis.
 
         Queries the current value if `time` is None, otherwise sets it. Returns the
@@ -188,7 +188,7 @@ class DP800(SCPI):
         self._info("analysis start time: %d", time)
         return time
 
-    def analyze_end_time(self, time: Optional[int] = None):
+    def analyze_end_time(self, time: Optional[int] = None) -> int:
         """Set or query the end time of the analysis.
 
         Queries the current value if `time` is None, otherwise sets it. Returns the
@@ -225,7 +225,7 @@ class DP800(SCPI):
         Current = "C"
         Power = "P"
 
-    def analyze_object(self, obj: Optional[AnalyzeObject] = None):
+    def analyze_object(self, obj: Optional[AnalyzeObject] = None) -> AnalyzeObject:
         """Set or query the analysis object (voltage, current or power).
 
         Queries the current value if `obj` is None, otherwise sets it. Returns the
@@ -296,7 +296,7 @@ class DP800(SCPI):
         channel: Optional[int] = None,
         voltage: Optional[float] = None,
         current: Optional[float] = None,
-    ):
+    ) -> Channel:
         """Set or query voltage (V) and current (A) of `channel` in one command.
 
         Queries the settings if `voltage` and `current` are None, otherwise sets them;
@@ -336,7 +336,7 @@ class DP800(SCPI):
         Dial = "DIAL"
         Classic = "CLASSIC"
 
-    def display_mode(self, mode: Optional[DisplayMode] = None):
+    def display_mode(self, mode: Optional[DisplayMode] = None) -> DisplayMode:
         """Set or query the display mode.
 
         Queries the current value if `mode` is None, otherwise sets it. Returns the
@@ -350,7 +350,7 @@ class DP800(SCPI):
         self._info("display mode %s", mode.name)
         return mode
 
-    def display(self, state: Optional[bool] = None):
+    def display(self, state: Optional[bool] = None) -> bool:
         """Turn the display on/off or query its state.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -374,7 +374,7 @@ class DP800(SCPI):
         text: Optional[str] = None,
         x: Optional[int] = None,
         y: Optional[int] = None,
-    ):
+    ) -> str:
         """Show `text` on the display or query the displayed text.
 
         Queries the current value if `text` is None, otherwise sets it. Returns the
@@ -401,7 +401,7 @@ class DP800(SCPI):
         self._write(b":INIT")
 
     # :INSTrument Commands
-    def couple(self, channels: Optional[list[int]] = None):
+    def couple(self, channels: Optional[list[int]] = None) -> list[int]:
         """Set or query the channels coupled for triggering.
 
         Queries the current value if `channels` is None, otherwise sets it. Returns the
@@ -429,7 +429,7 @@ class DP800(SCPI):
         self._info("coupled channels %s", channels)
         return channels
 
-    def select(self, channel: Optional[int] = None):
+    def select(self, channel: Optional[int] = None) -> int:
         """Select or query the current channel.
 
         Queries the current value if `channel` is None, otherwise sets it. Returns the
@@ -461,21 +461,21 @@ class DP800(SCPI):
         self._info("applied license key %s", key)
 
     # :MEASure Commands
-    def measure_voltage(self, channel: Optional[int] = None):
+    def measure_voltage(self, channel: Optional[int] = None) -> float:
         """Measure the output voltage in V of `channel` (default: current channel)."""
         self._write(f":MEAS:VOLT?{self._ch(channel)}")
         value = self.device.read_float()
         self._info("measure voltage: %g", value)
         return value
 
-    def measure_current(self, channel: Optional[int] = None):
+    def measure_current(self, channel: Optional[int] = None) -> float:
         """Measure the output current in A of `channel` (default: current channel)."""
         self._write(f":MEAS:CURR?{self._ch(channel)}")
         value = self.device.read_float()
         self._info("measure current: %g", value)
         return value
 
-    def measure_power(self, channel: Optional[int] = None):
+    def measure_power(self, channel: Optional[int] = None) -> float:
         """Measure the output power in W of `channel` (default: current channel)."""
         self._write(f":MEAS:POWE?{self._ch(channel)}")
         value = self.device.read_float()
@@ -522,7 +522,9 @@ class DP800(SCPI):
     # TODO: :MONItor:VOLTage[:VALue]
 
     # :OUTPut Commands
-    def output(self, channel: Optional[int] = None, state: Optional[bool] = None):
+    def output(
+        self, channel: Optional[int] = None, state: Optional[bool] = None
+    ) -> bool:
         """Turn the output of `channel` on/off or query its state (changes the
         instrument output).
 
@@ -557,7 +559,7 @@ class DP800(SCPI):
         ConstantCurrent = "CC"
         Unregulated = "UR"
 
-    def output_mode(self, channel: Optional[int] = None):
+    def output_mode(self, channel: Optional[int] = None) -> OutputMode:
         """Return the output mode (CV, CC or unregulated) of `channel`.
 
         Returns a `DP800.OutputMode` member.
@@ -576,7 +578,7 @@ class DP800(SCPI):
         protection: Protection,
         channel: Optional[int] = None,
         state: Optional[bool] = None,
-    ):
+    ) -> bool:
         """Enable/disable or query over-voltage or over-current protection of
         `channel`.
 
@@ -600,7 +602,7 @@ class DP800(SCPI):
         protection: Protection,
         channel: Optional[int] = None,
         value: Optional[float] = None,
-    ):
+    ) -> float:
         """Set or query the over-voltage (V) or over-current (A) protection level of
         `channel`.
 
@@ -619,7 +621,9 @@ class DP800(SCPI):
         self._info("%s value channel %s: %g", protection.value, channel, value)
         return value
 
-    def protection_tripped(self, protection: Protection, channel: Optional[int] = None):
+    def protection_tripped(
+        self, protection: Protection, channel: Optional[int] = None
+    ) -> bool:
         """Return True if over-voltage or over-current protection tripped on
         `channel`."""
         self._write(f":OUTP:{protection.value}:QUES?{self._ch(channel)}")
@@ -642,7 +646,7 @@ class DP800(SCPI):
     # single channel models: Range -> Limits
     RANGES: dict["DP800.Range", "DP800.Limits"] = {}
 
-    def output_range(self, range: Optional[Range] = None):
+    def output_range(self, range: Optional[Range] = None) -> Range | str:
         """Select or query the output range of a single channel model.
 
         Queries the current value if `range` is None, otherwise sets it. Returns the
@@ -664,7 +668,9 @@ class DP800(SCPI):
         self._info("output range %s", range)
         return range
 
-    def output_sense(self, channel: Optional[int] = None, state: Optional[bool] = None):
+    def output_sense(
+        self, channel: Optional[int] = None, state: Optional[bool] = None
+    ) -> Optional[bool]:
         """Enable/disable or query remote sense of `channel`.
 
         Only CH2 of the DP821/DP822 and the DP811/DP813 have remote sense; other
@@ -684,7 +690,9 @@ class DP800(SCPI):
         self._info("output sense channel %s: %s", channel, state)
         return state
 
-    def output_track(self, channel: Optional[int] = None, state: Optional[bool] = None):
+    def output_track(
+        self, channel: Optional[int] = None, state: Optional[bool] = None
+    ) -> Optional[bool]:
         """Enable/disable or query the track function of `channel`.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -718,7 +726,7 @@ class DP800(SCPI):
         User3 = "USER3"
         User4 = "USER4"
 
-    def preset_key(self, key: Optional[PresetKey] = None):
+    def preset_key(self, key: Optional[PresetKey] = None) -> PresetKey:
         """Select or query the preset used by `preset_apply`.
 
         Queries the current value if `key` is None, otherwise sets it. Returns the
@@ -736,7 +744,7 @@ class DP800(SCPI):
         self._assert_range("user", user, 1, 4)
         return f":PRES:USER{user}:SET"
 
-    def preset_user_voltage(self, user: int, voltage: Optional[float] = None):
+    def preset_user_voltage(self, user: int, voltage: Optional[float] = None) -> float:
         """Set or query the voltage of the current channel in user preset `user`
         (1-4).
 
@@ -753,7 +761,7 @@ class DP800(SCPI):
         self._info("preset user %d voltage %g", user, voltage)
         return voltage
 
-    def preset_user_current(self, user: int, current: Optional[float] = None):
+    def preset_user_current(self, user: int, current: Optional[float] = None) -> float:
         """Set or query the current of the current channel in user preset `user`
         (1-4).
 
@@ -776,7 +784,7 @@ class DP800(SCPI):
         user: int,
         state: Optional[bool] = None,
         value: Optional[float] = None,
-    ):
+    ) -> tuple[bool, Optional[float]]:
         """Set or query OVP/OCP of the current channel in user preset `user` (1-4).
 
         Queries the current value if `state` is None, otherwise sets it (with the
@@ -797,7 +805,7 @@ class DP800(SCPI):
         self._info("preset user %d %s: %s, %s", user, protection.value, state, value)
         return state, value
 
-    def preset_user_otp(self, user: int, state: Optional[bool] = None):
+    def preset_user_otp(self, user: int, state: Optional[bool] = None) -> bool:
         """Enable/disable or query over-temperature protection in user preset `user`
         (1-4).
 
@@ -813,7 +821,9 @@ class DP800(SCPI):
         self._info("preset user %d OTP %s", user, state)
         return state
 
-    def preset_user_track(self, user: int, state: Optional[bool] = None):
+    def preset_user_track(
+        self, user: int, state: Optional[bool] = None
+    ) -> Optional[bool]:
         """Enable/disable or query track of the current channel in user preset
         `user` (1-4).
 
@@ -854,7 +864,9 @@ class DP800(SCPI):
     # TODO: :RECorder[:STATe]
 
     # :SOURce Commands
-    def voltage(self, channel: Optional[int] = None, voltage: Optional[float] = None):
+    def voltage(
+        self, channel: Optional[int] = None, voltage: Optional[float] = None
+    ) -> float:
         """Set or query the output voltage in V of `channel`.
 
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
@@ -870,7 +882,9 @@ class DP800(SCPI):
         self._info("voltage channel %s: %g", channel, voltage)
         return voltage
 
-    def current(self, channel: Optional[int] = None, current: Optional[float] = None):
+    def current(
+        self, channel: Optional[int] = None, current: Optional[float] = None
+    ) -> float:
         """Set or query the output current in A of `channel`.
 
         Queries the current value if `current` is None, otherwise sets it. Returns the
@@ -886,7 +900,9 @@ class DP800(SCPI):
         self._info("current channel %s: %g", channel, current)
         return current
 
-    def voltage_step(self, channel: Optional[int] = None, step: Optional[float] = None):
+    def voltage_step(
+        self, channel: Optional[int] = None, step: Optional[float] = None
+    ) -> float:
         """Set or query the voltage step in V of `channel` (used by UP/DOWN).
 
         Queries the current value if `step` is None, otherwise sets it. Returns the
@@ -901,7 +917,9 @@ class DP800(SCPI):
         self._info("voltage step channel %s: %g", channel, step)
         return step
 
-    def current_step(self, channel: Optional[int] = None, step: Optional[float] = None):
+    def current_step(
+        self, channel: Optional[int] = None, step: Optional[float] = None
+    ) -> float:
         """Set or query the current step in A of `channel` (used by UP/DOWN).
 
         Queries the current value if `step` is None, otherwise sets it. Returns the
@@ -918,7 +936,7 @@ class DP800(SCPI):
 
     def voltage_triggered(
         self, channel: Optional[int] = None, voltage: Optional[float] = None
-    ):
+    ) -> float:
         """Set or query the voltage in V `channel` changes to on a trigger.
 
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
@@ -935,7 +953,7 @@ class DP800(SCPI):
 
     def current_triggered(
         self, channel: Optional[int] = None, current: Optional[float] = None
-    ):
+    ) -> float:
         """Set or query the current in A `channel` changes to on a trigger.
 
         Queries the current value if `current` is None, otherwise sets it. Returns the
@@ -998,14 +1016,16 @@ class DP800(SCPI):
         self._info("questionable enable register: %s", mask)
         return mask
 
-    def status_instrument_event(self):
+    def status_instrument_event(self) -> InstrumentRegister:
         """Read (and clear) the channel questionable event register."""
         self._write(b":STAT:QUES:INST?")
         value = self.InstrumentRegister(self.device.read_int())
         self._info("instrument event register: %s", value)
         return value
 
-    def status_instrument_enable(self, mask: Optional[InstrumentRegister] = None):
+    def status_instrument_enable(
+        self, mask: Optional[InstrumentRegister] = None
+    ) -> InstrumentRegister:
         """Set or query the channel questionable enable register mask.
 
         Queries the current value if `mask` is None, otherwise sets it. Returns the
@@ -1023,14 +1043,14 @@ class DP800(SCPI):
         self._assert_channel(channel)
         return f":STAT:QUES:INST:ISUM{channel}"
 
-    def status_channel_event(self, channel: int):
+    def status_channel_event(self, channel: int) -> ChannelRegister:
         """Read (and clear) the questionable SUMMARY event register of `channel`."""
         self._write(f"{self._isum(channel)}?")
         value = self.ChannelRegister(self.device.read_int())
         self._info("channel %d event register: %s", channel, value)
         return value
 
-    def status_channel_condition(self, channel: int):
+    def status_channel_condition(self, channel: int) -> ChannelRegister:
         """Return the questionable SUMMARY condition register of `channel`.
 
         Voltage set means CC mode, Current set means CV mode, neither means the output
@@ -1043,7 +1063,7 @@ class DP800(SCPI):
 
     def status_channel_enable(
         self, channel: int, mask: Optional[ChannelRegister] = None
-    ):
+    ) -> ChannelRegister:
         """Set or query the questionable SUMMARY enable register mask of `channel`.
 
         Queries the current value if `mask` is None, otherwise sets it. Returns the
@@ -1062,7 +1082,7 @@ class DP800(SCPI):
     # TODO: :STORe:EXTErnal
 
     # :SYSTem Commands
-    def system_beep(self, state: Optional[bool] = None):
+    def system_beep(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the beeper.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1081,7 +1101,7 @@ class DP800(SCPI):
         self._info("beep")
         self._write(b":SYST:BEEP:IMM")
 
-    def system_brightness(self, brightness: Optional[int] = None):
+    def system_brightness(self, brightness: Optional[int] = None) -> int:
         """Set or query the display brightness in percent (1-100).
 
         Queries the current value if `brightness` is None, otherwise sets it. Returns
@@ -1126,7 +1146,7 @@ class DP800(SCPI):
         self._info("key lock %s: %s", key, state)
         return state
 
-    def system_key_lock_state(self, state: Optional[bool] = None):
+    def system_key_lock_state(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the locking of the keys set with
         `system_key_lock`.
 
@@ -1148,7 +1168,7 @@ class DP800(SCPI):
         self._info("system local")
         self._write(b":SYST:LOC")
 
-    def system_lock(self, state: Optional[bool] = None):
+    def system_lock(self, state: Optional[bool] = None) -> bool:
         """Lock/unlock or query the front panel keys (except the power key).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1162,7 +1182,7 @@ class DP800(SCPI):
         self._info("system lock front panel %s", state)
         return state
 
-    def system_onoff_sync(self, state: Optional[bool] = None):
+    def system_onoff_sync(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query on/off sync with an attached instrument.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1176,7 +1196,7 @@ class DP800(SCPI):
         self._info("on/off sync %s", state)
         return state
 
-    def system_otp(self, state: Optional[bool] = None):
+    def system_otp(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query over-temperature protection.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1194,7 +1214,7 @@ class DP800(SCPI):
         Default = "DEFAULT"
         Last = "LAST"
 
-    def system_power_on(self, power_on: Optional[PowerOn] = None):
+    def system_power_on(self, power_on: Optional[PowerOn] = None) -> PowerOn:
         """Set or query the settings used at power on (default or last).
 
         Queries the current value if `power_on` is None, otherwise sets it. Returns the
@@ -1221,7 +1241,7 @@ class DP800(SCPI):
         self._info("system remote lock %s", state)
         self._write(f":SYST:RWL {self._bool_state(state)}")
 
-    def system_screen_saver(self, state: Optional[bool] = None):
+    def system_screen_saver(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the screen saver.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1260,7 +1280,7 @@ class DP800(SCPI):
         Synchronous = "SYNC"
         Independent = "INDE"
 
-    def system_track_mode(self, mode: Optional[TrackMode] = None):
+    def system_track_mode(self, mode: Optional[TrackMode] = None) -> TrackMode:
         """Set or query the track mode (synchronous or independent).
 
         Queries the current value if `mode` is None, otherwise sets it. Returns the
@@ -1274,7 +1294,7 @@ class DP800(SCPI):
         self._info("track mode %s", mode.name)
         return mode
 
-    def system_version(self):
+    def system_version(self) -> str:
         """Return the SCPI version string of the instrument."""
         self._write(b":SYST:VERS?")
         ver = self.device.readline()
@@ -1294,7 +1314,7 @@ class DP800(SCPI):
         Bus = "BUS"
         Immediate = "IMM"
 
-    def trigger_source(self, source: Optional[TriggerSource] = None):
+    def trigger_source(self, source: Optional[TriggerSource] = None) -> TriggerSource:
         """Set or query the trigger source (bus/software or immediate).
 
         Queries the current value if `source` is None, otherwise sets it. Returns the
@@ -1309,7 +1329,7 @@ class DP800(SCPI):
         self._info("trigger source %s", source.name)
         return source
 
-    def trigger_delay(self, delay: Optional[int] = None):
+    def trigger_delay(self, delay: Optional[int] = None) -> int:
         """Set or query the trigger delay in s (0-3600).
 
         Queries the current value if `delay` is None, otherwise sets it. Returns the
@@ -1331,7 +1351,7 @@ class DP800(SCPI):
 
     def trigger_in_enable(
         self, line: Optional[int] = None, state: Optional[bool] = None
-    ):
+    ) -> bool:
         """Enable/disable or query the trigger input on digital line `line` (0-3).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1356,7 +1376,7 @@ class DP800(SCPI):
 
     def trigger_in_type(
         self, line: Optional[int] = None, t: Optional[TriggerInType] = None
-    ):
+    ) -> TriggerInType:
         """Set or query the trigger input type (edge or level) of line `line` (0-3).
 
         Queries the current value if `t` is None, otherwise sets it. Returns the queried
@@ -1377,7 +1397,7 @@ class DP800(SCPI):
 
     def trigger_in_sensitivity(
         self, line: Optional[int] = None, sensitivity: Optional[Sensitivity] = None
-    ):
+    ) -> Sensitivity:
         """Set or query the trigger input sensitivity of line `line` (0-3).
 
         Queries the current value if `sensitivity` is None, otherwise sets it. Returns
@@ -1399,7 +1419,7 @@ class DP800(SCPI):
 
     def trigger_in_response(
         self, line: Optional[int] = None, response: Optional[TriggerResponse] = None
-    ):
+    ) -> TriggerResponse:
         """Set or query how the outputs respond to a trigger input on line `line`.
 
         Queries the current value if `response` is None, otherwise sets it. Returns the
@@ -1416,7 +1436,7 @@ class DP800(SCPI):
 
     def trigger_in_source(
         self, line: Optional[int] = None, channels: Optional[list[int]] = None
-    ):
+    ) -> list[int]:
         """Set or query the channels controlled by the trigger input on line `line`.
 
         Queries the current value if `channels` is None, otherwise sets it. Returns the
@@ -1437,7 +1457,7 @@ class DP800(SCPI):
 
     def trigger_out_enable(
         self, line: Optional[int] = None, state: Optional[bool] = None
-    ):
+    ) -> bool:
         """Enable/disable or query the trigger output on digital line `line` (0-3).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -1472,7 +1492,7 @@ class DP800(SCPI):
         line: Optional[int] = None,
         condition: Optional[TriggerOutCondition] = None,
         value: Optional[float] = None,
-    ):
+    ) -> tuple[TriggerOutCondition, Optional[float]]:
         """Set or query the condition that fires the trigger output on line `line`.
 
         Queries the current value if `condition` is None, otherwise sets it. Returns
@@ -1499,7 +1519,7 @@ class DP800(SCPI):
 
     def trigger_out_source(
         self, line: Optional[int] = None, channel: Optional[int] = None
-    ):
+    ) -> int:
         """Set or query the channel monitored by the trigger output on line `line`.
 
         Queries the current value if `channel` is None, otherwise sets it. Returns the
@@ -1521,7 +1541,7 @@ class DP800(SCPI):
 
     def trigger_out_polarity(
         self, line: Optional[int] = None, polarity: Optional[Polarity] = None
-    ):
+    ) -> Polarity:
         """Set or query the trigger output polarity of line `line` (0-3).
 
         Queries the current value if `polarity` is None, otherwise sets it. Returns the
@@ -1543,7 +1563,7 @@ class DP800(SCPI):
 
     def trigger_out_signal(
         self, line: Optional[int] = None, signal: Optional[Signal] = None
-    ):
+    ) -> Signal:
         """Set or query the trigger output signal (level or square) of line `line`.
 
         Queries the current value if `signal` is None, otherwise sets it. Returns the
@@ -1559,7 +1579,7 @@ class DP800(SCPI):
 
     def trigger_out_period(
         self, line: Optional[int] = None, period: Optional[float] = None
-    ):
+    ) -> float:
         """Set or query the square wave period in s (0.0001-2.5) of line `line`.
 
         Queries the current value if `period` is None, otherwise sets it. Returns the
@@ -1574,7 +1594,9 @@ class DP800(SCPI):
         self._info("trigger out D%s period: %g", line, period)
         return period
 
-    def trigger_out_duty(self, line: Optional[int] = None, duty: Optional[int] = None):
+    def trigger_out_duty(
+        self, line: Optional[int] = None, duty: Optional[int] = None
+    ) -> int:
         """Set or query the square wave duty cycle in percent (10-90) of line `line`.
 
         Queries the current value if `duty` is None, otherwise sets it. Returns the
