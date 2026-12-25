@@ -215,7 +215,7 @@ class SCPI:
 
     class EventStatusRegister(IntFlag):
         OperationComplete = 1
-        TriggerQuery = 2
+        RequestControl = 2
         QueryError = 4
         DeviceDependentError = 8
         ExecutionError = 16
@@ -228,8 +228,8 @@ class SCPI:
     ) -> EventStatusRegister:
         """Set or query the Event Status Enable register mask (*ESE).
 
-        Enabled events set EventSummaryBit in the status byte. TriggerQuery is bit 1
-        (Request Control in IEEE 488.2), which most instruments don't use. Queries the
+        Enabled events set EventSummaryBit in the status byte. RequestControl (bit 1)
+        is only used by bus controllers, most instruments never set it. Queries the
         current mask if `mask` is None, otherwise sets it. Returns the queried value
         or the value passed in.
         """
