@@ -130,7 +130,7 @@ class AFG2005(SCPI):
                 float(offset),
             )
 
-    def apply(self, function: Optional[Settings] = None):
+    def apply(self, function: Optional[Settings] = None) -> Settings:
         """Set or query function, frequency, amplitude and offset in one APPLy command.
 
         Queries the current Settings if `function` is None, otherwise applies the given
@@ -146,7 +146,7 @@ class AFG2005(SCPI):
         self._info("configured as %s", function)
         return function
 
-    def function(self, function: Optional[Function] = None):
+    def function(self, function: Optional[Function] = None) -> Function:
         """Set or query the output waveform function (AFG2005.Function).
 
         Queries the current value if `function` is None, otherwise sets it. Returns the
@@ -160,7 +160,7 @@ class AFG2005(SCPI):
         self._info("configured as %s", function.name)
         return function
 
-    def frequency(self, frequency: Optional[float] = None):
+    def frequency(self, frequency: Optional[float] = None) -> float:
         """Set or query the output frequency in Hz (0.1 to MAX_FREQUENCY).
 
         Queries the current value if `frequency` is None, otherwise sets it. Returns the
@@ -175,7 +175,7 @@ class AFG2005(SCPI):
         self._info("frequency %g", frequency)
         return frequency
 
-    def amplitude(self, amplitude: Optional[float] = None):
+    def amplitude(self, amplitude: Optional[float] = None) -> float:
         """Set or query the output amplitude (0.001 to 20.0, in the unit selected by
         `unit`).
 
@@ -193,7 +193,7 @@ class AFG2005(SCPI):
         self._info("amplitude %g", amplitude)
         return amplitude
 
-    def offset(self, offset: Optional[float] = None):
+    def offset(self, offset: Optional[float] = None) -> float:
         """Set or query the DC offset in V (-10 to 10).
 
         Queries the current value if `offset` is None, otherwise sets it. Returns the
@@ -208,7 +208,7 @@ class AFG2005(SCPI):
         self._info("offset %g", offset)
         return offset
 
-    def duty(self, duty: Optional[float] = None):
+    def duty(self, duty: Optional[float] = None) -> float:
         """Set or query the square wave duty cycle in % (1.0 to 99.0).
 
         Queries the current value if `duty` is None, otherwise sets it. Returns the
@@ -224,7 +224,7 @@ class AFG2005(SCPI):
         self._info("duty cycle %g", duty)
         return duty
 
-    def symmetry(self, symmetry: Optional[float] = None):
+    def symmetry(self, symmetry: Optional[float] = None) -> float:
         """Set or query the ramp wave symmetry in % (0.0 to 100.0).
 
         Queries the current value if `symmetry` is None, otherwise sets it. Returns the
@@ -240,7 +240,7 @@ class AFG2005(SCPI):
         self._info("symmetry cycle %g", symmetry)
         return symmetry
 
-    def output(self, state: Optional[bool] = None):
+    def output(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the signal output (turns the instrument output
         on/off).
 
@@ -255,7 +255,7 @@ class AFG2005(SCPI):
         self._info("output %s", state)
         return state
 
-    def load(self, state: Optional[bool] = None):
+    def load(self, state: Optional[bool] = None) -> bool:
         """Set or query the output load: True = 50 Ohm (DEF), False = high impedance
         (INF).
 
@@ -275,7 +275,7 @@ class AFG2005(SCPI):
         Vrms = "VRMS"
         dBm = "DBM"
 
-    def unit(self, unit: Optional[Unit] = None):
+    def unit(self, unit: Optional[Unit] = None) -> Unit:
         """Set or query the amplitude unit (AFG2005.Unit: Vpp, Vrms, dBm).
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
@@ -295,7 +295,7 @@ class AFG2005(SCPI):
             raise ValueError("Data values out of range")
 
     @classmethod
-    def list_to_bytes(cls, data: list[int]):
+    def list_to_bytes(cls, data: list[int]) -> bytes:
         """Convert a list of ints (-511 to 511) to big-endian signed 16-bit bytes for
         `data`."""
         cls._assert_list_values(data)
@@ -356,7 +356,7 @@ class AFG2105(AFG2005):
         FSK = "FSK"
         Sweep = "SWE"
 
-    def modulation_state(self, mod: Modulation, state: Optional[bool] = None):
+    def modulation_state(self, mod: Modulation, state: Optional[bool] = None) -> bool:
         """Enable/disable or query modulation `mod` (AFG2105.Modulation); changes the
         output signal.
 
@@ -377,7 +377,7 @@ class AFG2105(AFG2005):
 
     def modulation_source(
         self, mod: Modulation, source: Optional[ModulationSource] = None
-    ):
+    ) -> ModulationSource:
         """Set or query the source (AFG2105.ModulationSource) for modulation `mod`.
 
         Queries the current value if `source` is None, otherwise sets it. Returns the
@@ -397,7 +397,7 @@ class AFG2105(AFG2005):
 
     def modulation_function(
         self, mod: Modulation, fun: Optional[AFG2005.Function] = None
-    ):
+    ) -> AFG2005.Function:
         """Set or query the internal modulating waveform for AM/FM (Sine, Square or
         Ramp).
 
@@ -417,7 +417,9 @@ class AFG2105(AFG2005):
         self._info("%s modulation function: %s", mod.name, fun.name)
         return fun
 
-    def modulation_frequency(self, mod: Modulation, freq: Optional[float] = None):
+    def modulation_frequency(
+        self, mod: Modulation, freq: Optional[float] = None
+    ) -> float:
         """Set or query the internal modulating frequency in Hz for AM/FM.
 
         Queries the current value if `freq` is None, otherwise sets it. Returns the
@@ -435,7 +437,7 @@ class AFG2105(AFG2005):
         self._info("%s modulation frequency: %g", mod.name, freq)
         return freq
 
-    def modulation_depth(self, mod: Modulation, depth: Optional[float] = None):
+    def modulation_depth(self, mod: Modulation, depth: Optional[float] = None) -> float:
         """Set or query the AM modulation depth in % (0 to 120); `mod` must be AM.
 
         Queries the current value if `depth` is None, otherwise sets it. Returns the
@@ -454,7 +456,9 @@ class AFG2105(AFG2005):
         self._info("AM modulation depth: %g", depth)
         return depth
 
-    def modulation_deviation(self, mod: Modulation, dev: Optional[float] = None):
+    def modulation_deviation(
+        self, mod: Modulation, dev: Optional[float] = None
+    ) -> float:
         """Set or query the FM frequency deviation in Hz; `mod` must be FM.
 
         Queries the current value if `dev` is None, otherwise sets it. Returns the
@@ -471,7 +475,9 @@ class AFG2105(AFG2005):
         self._info("FM modulation deviation: %g", dev)
         return dev
 
-    def modulation_hop_frequency(self, mod: Modulation, freq: Optional[float] = None):
+    def modulation_hop_frequency(
+        self, mod: Modulation, freq: Optional[float] = None
+    ) -> float:
         """Set or query the FSK hop frequency in Hz; `mod` must be FSK.
 
         Queries the current value if `freq` is None, otherwise sets it. Returns the
@@ -488,7 +494,7 @@ class AFG2105(AFG2005):
         self._info("FSK modulation hop frequency: %g", freq)
         return freq
 
-    def modulation_rate(self, mod: Modulation, rate: Optional[float] = None):
+    def modulation_rate(self, mod: Modulation, rate: Optional[float] = None) -> float:
         """Set or query the FSK (internal) rate or sweep rate in Hz; `mod` must be FSK
         or Sweep.
 
@@ -511,7 +517,7 @@ class AFG2105(AFG2005):
 
     def modulation_startstop_frequency(
         self, mod: Modulation, freq: Optional[tuple[float, float]] = None
-    ):
+    ) -> tuple[float, float]:
         """Set or query the sweep start/stop frequencies in Hz as a (start, stop) tuple;
         `mod` must be Sweep.
 
@@ -541,7 +547,7 @@ class AFG2105(AFG2005):
 
     def modulation_spacing(
         self, mod: Modulation, spac: Optional[ModulationSpacing] = None
-    ):
+    ) -> ModulationSpacing:
         """Set or query the sweep spacing (AFG2105.ModulationSpacing); `mod` must be
         Sweep.
 
@@ -559,7 +565,7 @@ class AFG2105(AFG2005):
         self._info("Sweep modulation spacing: %s", spac.name)
         return spac
 
-    def counter(self, state: Optional[bool] = None):
+    def counter(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the frequency counter mode.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
@@ -573,7 +579,7 @@ class AFG2105(AFG2005):
         self._info("counter mode %s", state)
         return state
 
-    def gate(self, t: Optional[float] = None):
+    def gate(self, t: Optional[float] = None) -> float:
         """Set or query the frequency counter gate time in s.
 
         Queries the current value if `t` is None, otherwise sets it. Returns the queried
@@ -589,7 +595,7 @@ class AFG2105(AFG2005):
         self._info("gate time %ss", t)
         return t
 
-    def counter_value(self):
+    def counter_value(self) -> float:
         """Query and return the frequency counter reading in Hz."""
         self.device.write(b"COUN:VAL?")
         val = self.device.read_float()
