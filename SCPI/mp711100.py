@@ -72,7 +72,7 @@ class MP711127(SCPI):
         instrument output).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b"OUTP?")
@@ -111,7 +111,7 @@ class MP711127(SCPI):
         output.
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if value is None:
             self.device.write(b"CURR?")
@@ -126,7 +126,7 @@ class MP711127(SCPI):
         """Set or query the overcurrent protection limit in A (0 to MAX_CURRENT + 0.1).
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if value is None:
             self.device.write(b"CURR:LIM?")
@@ -142,7 +142,7 @@ class MP711127(SCPI):
         output.
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if value is None:
             self.device.write(b"VOLT?")
@@ -157,7 +157,7 @@ class MP711127(SCPI):
         """Set or query the overvoltage protection limit in V (0 to MAX_VOLTAGE + 1.0).
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if value is None:
             self.device.write(b"VOLT:LIM?")

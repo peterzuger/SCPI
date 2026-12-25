@@ -62,9 +62,10 @@ class HP34401A(HP344xx):
         """Set or query whether `initiate()` stores readings in reading memory
         (DATA:FEED).
 
-        Without storage the readings can't be fetched, which is useful to only
-        collect `statistics()`. CONFigure and MEASure? enable it. Queries the current
-        value if `state` is None, otherwise sets it. Returns the value.
+        Without storage the readings can't be fetched, which is useful to only collect
+        `statistics()`. CONFigure and MEASure? enable it. Queries the current value if
+        `state` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         if state is None:
             state = self._query_string("DATA:FEED?") != ""

@@ -33,9 +33,8 @@ class Keithley2000(SCPI):
         """Set or query the configured measurement function (:CONF).
 
         Queries the current value if `function` is None, otherwise sets it. Returns the
-        value.
-        `function` is a `Keithley2000.Function` member; setting waits for operation
-        complete.
+        queried value or the value passed in. `function` is a `Keithley2000.Function`
+        member; setting waits for operation complete.
         """
         if function is None:
             self.device.write(b":CONF?")
@@ -120,9 +119,9 @@ class Keithley2000(SCPI):
         """Set or query the math format of calculate subsystem `calc` (1 or 2).
 
         Queries the current value if `form` is None, otherwise sets it. Returns the
-        value.
-        Use a `CALC1Format` member (NONE, MXB, Percent) for calc 1, a `CALC2Format`
-        member (NONE, Mean, StandardDeviation, Max, Min) for calc 2.
+        queried value or the value passed in. Use a `CALC1Format` member (NONE, MXB,
+        Percent) for calc 1, a `CALC2Format` member (NONE, Mean, StandardDeviation, Max,
+        Min) for calc 2.
         """
         self._assert_calc(calc, 1, 2)
         if form is None:
@@ -138,7 +137,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query calculate subsystem `calc` (1 or 2).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_calc(calc, 1, 2)
         if state is None:
@@ -215,8 +214,7 @@ class Keithley2000(SCPI):
         """Set or query the mx+b unit name of calculate subsystem `calc`.
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
-        value.
-        `unit` must be exactly 3 characters.
+        queried value or the value passed in. `unit` must be exactly 3 characters.
         """
         self._assert_calc(calc, 1)
         if unit is None:
@@ -235,7 +233,7 @@ class Keithley2000(SCPI):
         """Set or query the target value of the percent calculation of `calc`.
 
         Queries the current value if `target` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_calc(calc, 1)
         if target is None:
@@ -285,7 +283,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query the limit test of calculate subsystem `calc`.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_calc(calc, 3)
         if state is None:
@@ -317,7 +315,7 @@ class Keithley2000(SCPI):
         `calc`.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_calc(calc, 3)
         if state is None:
@@ -339,7 +337,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query the front panel display.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":DISP:ENAB?")
@@ -353,8 +351,8 @@ class Keithley2000(SCPI):
         """Set or query the custom display text message.
 
         Queries the current value if `data` is None, otherwise sets it. Returns the
-        value.
-        `data` is at most 12 characters; enable it with `text_state(True)`.
+        queried value or the value passed in. `data` is at most 12 characters; enable it
+        with `text_state(True)`.
         """
         if data is None:
             self.device.write(b":DISP:TEXT:DATA?")
@@ -370,7 +368,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query display of the custom text message.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":DISP:TEXT:STAT?")
@@ -410,10 +408,10 @@ class Keithley2000(SCPI):
         readings.
 
         Queries the current value if `elements` is None, otherwise sets it. Returns the
-        value.
-        `elements` is a `Keithley2000.FormatElements` flag combination. With Unit
-        `read`, `fetch` and `data` can't parse the reading and return None, with Channel
-        they also return the channel number.
+        queried value or the value passed in. `elements` is a
+        `Keithley2000.FormatElements` flag combination. With Unit `read`, `fetch` and
+        `data` can't parse the reading and return None, with Channel they also return
+        the channel number.
         """
         if elements is None:
             self.device.write(b":FORM:ELEM?")
@@ -479,8 +477,8 @@ class Keithley2000(SCPI):
         """Set or query the scan list `channels` for the internal or external scan.
 
         Queries the current value if `channels` is None, otherwise sets it. Returns the
-        value.
-        `route` must be `Keithley2000.Route.Internal` or `Route.External`.
+        queried value or the value passed in. `route` must be
+        `Keithley2000.Route.Internal` or `Route.External`.
         """
         if route is self.Route.NONE:
             raise ValueError("scan route must be Internal or External")
@@ -498,8 +496,7 @@ class Keithley2000(SCPI):
         """Select or query the scan operation (none, internal or external).
 
         Queries the current value if `route` is None, otherwise sets it. Returns the
-        value.
-        `route` is a `Keithley2000.Route` member.
+        queried value or the value passed in. `route` is a `Keithley2000.Route` member.
         """
         if route is None:
             self.device.write(b":ROUT:SCAN:LSEL?")
@@ -514,8 +511,8 @@ class Keithley2000(SCPI):
         """Select or query the active measurement function (:FUNC).
 
         Queries the current value if `function` is None, otherwise sets it. Returns the
-        value.
-        `function` is a `Keithley2000.Function` member.
+        queried value or the value passed in. `function` is a `Keithley2000.Function`
+        member.
         """
         if function is None:
             self.device.write(b":FUNC?")
@@ -539,7 +536,7 @@ class Keithley2000(SCPI):
         """Set or query the hold window in percent (0.01-20).
 
         Queries the current value if `window` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if window is None:
             self.device.write(b":HOLD:WIND?")
@@ -555,7 +552,7 @@ class Keithley2000(SCPI):
         """Set or query the hold count (2-100).
 
         Queries the current value if `count` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if count is None:
             self.device.write(b":HOLD:COUN?")
@@ -577,7 +574,7 @@ class Keithley2000(SCPI):
         `data` returns the last released reading without waiting.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":HOLD:STAT?")
@@ -591,9 +588,8 @@ class Keithley2000(SCPI):
         """Set or query the measurement range (expected maximum reading) of `function`.
 
         Queries the current value if `upper` is None, otherwise sets it. Returns the
-        value.
-        Units follow the function (V, A, Ohm, ...); `function` is a
-        `Keithley2000.Function` member.
+        queried value or the value passed in. Units follow the function (V, A, Ohm,
+        ...); `function` is a `Keithley2000.Function` member.
         """
         if upper is None:
             self.device.write(f":{function.value}:RANG?")
@@ -607,7 +603,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query autoranging for `function`.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(f":{function.value}:RANG:AUTO?")
@@ -621,7 +617,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query relative (REL) mode for `function`.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(f":{function.value}:REF:STAT?")
@@ -637,7 +633,7 @@ class Keithley2000(SCPI):
         """Set or query the relative (REL) reference value for `function`.
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if value is None:
             self.device.write(f":{function.value}:REF?")
@@ -657,7 +653,7 @@ class Keithley2000(SCPI):
         """Set or query the display resolution (4-7 digits) for `function`.
 
         Queries the current value if `digits` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if digits is None:
             self.device.write(f":{function.value}:DIG?")
@@ -687,9 +683,8 @@ class Keithley2000(SCPI):
         `function`.
 
         Queries the current value if `cycles` is None, otherwise sets it. Returns the
-        value.
-        Only for DC/AC voltage and current, resistance, 4-wire resistance and
-        temperature.
+        queried value or the value passed in. Only for DC/AC voltage and current,
+        resistance, 4-wire resistance and temperature.
         """
         self._assert_sense_function(function)
         if cycles is None:
@@ -706,9 +701,8 @@ class Keithley2000(SCPI):
         """Enable/disable or query the averaging filter for `function`.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
-        Only for DC/AC voltage and current, resistance, 4-wire resistance and
-        temperature.
+        queried value or the value passed in. Only for DC/AC voltage and current,
+        resistance, 4-wire resistance and temperature.
         """
         self._assert_sense_function(function)
         if state is None:
@@ -728,8 +722,8 @@ class Keithley2000(SCPI):
     ) -> AverageType:
         """Set or query the averaging filter type (repeating or moving) for `function`.
 
-        Queries the current value if `t` is None, otherwise sets it. Returns the value.
-        `t` is a `Keithley2000.AverageType` member.
+        Queries the current value if `t` is None, otherwise sets it. Returns the queried
+        value or the value passed in. `t` is a `Keithley2000.AverageType` member.
         """
         self._assert_sense_function(function)
         if t is None:
@@ -744,7 +738,7 @@ class Keithley2000(SCPI):
         """Set or query the averaging filter count (1-100) for `function`.
 
         Queries the current value if `count` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_sense_function(function)
         if count is None:
@@ -760,8 +754,9 @@ class Keithley2000(SCPI):
     def bandwidth(self, function: Function, bw: Optional[float] = None) -> float:
         """Set or query the AC measurement bandwidth in Hz (e.g. 3, 30, 300).
 
-        Queries the current value if `bw` is None, otherwise sets it. Returns the value.
-        `function` must be `Function.VoltageAC` or `Function.CurrentAC`.
+        Queries the current value if `bw` is None, otherwise sets it. Returns the
+        queried value or the value passed in. `function` must be `Function.VoltageAC` or
+        `Function.CurrentAC`.
         """
         if function not in (self.Function.CurrentAC, self.Function.VoltageAC):
             raise ValueError(f"Bandwidth is not applicable to {function.name}")
@@ -777,8 +772,8 @@ class Keithley2000(SCPI):
         """Set or query the input threshold voltage range in V for frequency/period.
 
         Queries the current value if `voltage` is None, otherwise sets it. Returns the
-        value.
-        `function` must be `Function.Frequency` or `Function.Period`.
+        queried value or the value passed in. `function` must be `Function.Frequency` or
+        `Function.Period`.
         """
         if function not in (self.Function.Period, self.Function.Frequency):
             raise ValueError(f"Threshold is not applicable to {function.name}")
@@ -798,8 +793,8 @@ class Keithley2000(SCPI):
     def thermocouple(self, t: Optional[Thermocouple] = None) -> Thermocouple:
         """Set or query the thermocouple type (J, K or T).
 
-        Queries the current value if `t` is None, otherwise sets it. Returns the value.
-        `t` is a `Keithley2000.Thermocouple` member.
+        Queries the current value if `t` is None, otherwise sets it. Returns the queried
+        value or the value passed in. `t` is a `Keithley2000.Thermocouple` member.
         """
         if t is None:
             self.device.write(b":TEMP:TC:TYPE?")
@@ -819,8 +814,8 @@ class Keithley2000(SCPI):
         """Set or query the thermocouple reference junction type (simulated or real).
 
         Queries the current value if `ref` is None, otherwise sets it. Returns the
-        value.
-        `ref` is a `Keithley2000.ThermocoupleReference` member.
+        queried value or the value passed in. `ref` is a
+        `Keithley2000.ThermocoupleReference` member.
         """
         if ref is None:
             self.device.write(b":TEMP:TC:RJUN:RSEL?")
@@ -834,8 +829,8 @@ class Keithley2000(SCPI):
         """Set or query the simulated reference junction temperature.
 
         Queries the current value if `temp` is None, otherwise sets it. Returns the
-        value.
-        Temperature is in the current temperature unit.
+        queried value or the value passed in. Temperature is in the current temperature
+        unit.
         """
         if temp is None:
             self.device.write(b":TEMP:TC:RJUN:SIM?")
@@ -875,7 +870,7 @@ class Keithley2000(SCPI):
         """Set or query the diode test current range in A (0-1e-3).
 
         Queries the current value if `current` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if current is None:
             self.device.write(b":DIOD:CURR:RANG?")
@@ -891,7 +886,7 @@ class Keithley2000(SCPI):
         """Set or query the continuity threshold resistance in Ohm (1-1000).
 
         Queries the current value if `threshold` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if threshold is None:
             self.device.write(b":CONT:THR?")
@@ -951,9 +946,8 @@ class Keithley2000(SCPI):
         """Set or query the enable mask of status `register`.
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
-        value.
-        `register` is a `Keithley2000.Register` member; query returns the matching
-        IntFlag value.
+        queried value or the value passed in. `register` is a `Keithley2000.Register`
+        member; query returns the matching IntFlag value.
         """
         if value is None:
             self.device.write(f":STAT:{register.value[0]}:ENAB?")
@@ -998,10 +992,10 @@ class Keithley2000(SCPI):
     ) -> list[int | str]:
         """Set or query the list of message codes enabled for the error queue.
 
-        Ranges of codes are strings like "-440:-222".
-        Setting replaces the whole list, codes that aren't in it are no longer reported.
-        Queries the current value if `errors` is None, otherwise sets it. Returns the
-        value.
+        Ranges of codes are strings like "-440:-222". Setting replaces the whole list,
+        codes that aren't in it are no longer reported. Queries the current value if
+        `errors` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         if errors is None:
             self.device.write(b":STAT:QUE:ENAB?")
@@ -1016,9 +1010,9 @@ class Keithley2000(SCPI):
     ) -> list[int | str]:
         """Set or query the list of message codes disabled for the error queue.
 
-        Ranges of codes are strings like "-440:-222".
-        Queries the current value if `errors` is None, otherwise sets it. Returns the
-        value.
+        Ranges of codes are strings like "-440:-222". Queries the current value if
+        `errors` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         if errors is None:
             self.device.write(b":STAT:QUE:DIS?")
@@ -1033,7 +1027,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query the beeper.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":SYST:BEEP:STAT?")
@@ -1052,7 +1046,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query the front panel key click.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":SYST:KCL?")
@@ -1073,8 +1067,8 @@ class Keithley2000(SCPI):
         """Set or query the power-on setup (reset, presets or saved setup).
 
         Queries the current value if `default` is None, otherwise sets it. Returns the
-        value.
-        `default` is a `Keithley2000.PowerOnDefault` member.
+        queried value or the value passed in. `default` is a
+        `Keithley2000.PowerOnDefault` member.
         """
         if default is None:
             self.device.write(b":SYST:POS?")
@@ -1102,7 +1096,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query autozero.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":SYST:AZER:STAT?")
@@ -1205,7 +1199,7 @@ class Keithley2000(SCPI):
         """Set or query the reading buffer size (2-1024 readings).
 
         Queries the current value if `points` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if points is None:
             self.device.write(b":TRAC:POIN?")
@@ -1226,8 +1220,8 @@ class Keithley2000(SCPI):
         """Set or query the source of readings stored in the buffer.
 
         Queries the current value if `feed` is None, otherwise sets it. Returns the
-        value.
-        `feed` is a `Keithley2000.Feed` member (Sense, Calculate, NONE).
+        queried value or the value passed in. `feed` is a `Keithley2000.Feed` member
+        (Sense, Calculate, NONE).
         """
         if feed is None:
             self.device.write(b":TRAC:FEED?")
@@ -1245,8 +1239,8 @@ class Keithley2000(SCPI):
         """Set or query buffer storage control (never or next).
 
         Queries the current value if `ctrl` is None, otherwise sets it. Returns the
-        value.
-        `ctrl` is a `Keithley2000.FeedControl` member; Next fills the buffer once.
+        queried value or the value passed in. `ctrl` is a `Keithley2000.FeedControl`
+        member; Next fills the buffer once.
         """
         if ctrl is None:
             self.device.write(b":TRAC:FEED:CONT?")
@@ -1281,7 +1275,7 @@ class Keithley2000(SCPI):
         """Enable/disable or query continuous initiation of the trigger model.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b":INIT:CONT?")
@@ -1300,7 +1294,7 @@ class Keithley2000(SCPI):
         """Set or query the trigger count (1-9999, or 0 for infinite).
 
         Queries the current value if `count` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if count is None:
             self.device.write(b":TRIG:COUN?")
@@ -1319,7 +1313,7 @@ class Keithley2000(SCPI):
         """Set or query the trigger delay in s (0-999999.999).
 
         Queries the current value if `delay` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if delay is None:
             self.device.write(b":TRIG:DEL?")
@@ -1342,8 +1336,8 @@ class Keithley2000(SCPI):
         """Set or query the trigger (control) source.
 
         Queries the current value if `source` is None, otherwise sets it. Returns the
-        value.
-        `source` is a `Keithley2000.TriggerSource` member.
+        queried value or the value passed in. `source` is a `Keithley2000.TriggerSource`
+        member.
         """
         if source is None:
             self.device.write(b":TRIG:SOUR?")
@@ -1357,7 +1351,7 @@ class Keithley2000(SCPI):
         """Set or query the timer trigger interval in s (0.001-999999.999).
 
         Queries the current value if `interval` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if interval is None:
             self.device.write(b":TRIG:TIM?")
@@ -1378,7 +1372,7 @@ class Keithley2000(SCPI):
         """Set or query the number of samples per trigger (1-1024).
 
         Queries the current value if `samples` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if samples is None:
             self.device.write(b":SAMP:COUN?")
@@ -1402,9 +1396,9 @@ class Keithley2000(SCPI):
         """Set or query the temperature unit (°C, °F or K).
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
-        value.
-        `unit` is a `Keithley2000.TemperatureUnit` member. It can't be changed while the
-        buffer is storing readings (settings conflict), see `trace_feed_control`.
+        queried value or the value passed in. `unit` is a `Keithley2000.TemperatureUnit`
+        member. It can't be changed while the buffer is storing readings (settings
+        conflict), see `trace_feed_control`.
         """
         if unit is None:
             self.device.write(b":UNIT:TEMP?")
@@ -1429,8 +1423,8 @@ class Keithley2000(SCPI):
         """Set or query the reading unit (V, dB or dBm) for AC or DC voltage `t`.
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
-        value.
-        `t` is a `Keithley2000.VoltageType`, `unit` a `Keithley2000.VoltageUnit` member.
+        queried value or the value passed in. `t` is a `Keithley2000.VoltageType`,
+        `unit` a `Keithley2000.VoltageUnit` member.
         """
         if unit is None:
             self.device.write(f":UNIT:VOLT:{t.value}?")
@@ -1444,7 +1438,7 @@ class Keithley2000(SCPI):
         """Set or query the dB reference voltage in V (1e-7-1000) for voltage type `t`.
 
         Queries the current value if `reference` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if reference is None:
             self.device.write(f":UNIT:VOLT:{t.value}:DB:REF?")
@@ -1461,7 +1455,7 @@ class Keithley2000(SCPI):
         `t`.
 
         Queries the current value if `impedance` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if impedance is None:
             self.device.write(f":UNIT:VOLT:{t.value}:DBM:IMP?")

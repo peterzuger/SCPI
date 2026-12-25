@@ -271,9 +271,9 @@ class HP344xx(SCPI):
     def range(self, function: Function, upper: Optional[float] = None) -> float:
         """Set or query the measurement range of `function` (RANGe).
 
-        Queries the current value if `upper` is None, otherwise selects the range
-        for `upper` and turns autorange off. For frequency and period this is the
-        range of the signal voltage. Returns the value.
+        Queries the current value if `upper` is None, otherwise selects the range for
+        `upper` and turns autorange off. For frequency and period this is the range of
+        the signal voltage. Returns the queried value or the value passed in.
         """
         command = self._range_command(function)
         if upper is None:
@@ -287,7 +287,7 @@ class HP344xx(SCPI):
         """Set or query autoranging of `function` (RANGe:AUTO).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         command = self._range_command(function)
         if state is None:
@@ -303,8 +303,9 @@ class HP344xx(SCPI):
         """Set or query the resolution of `function` (RESolution).
 
         The resolution is in the function's unit, not in digits. Setting it with
-        autorange on is a settings conflict, select a `range` first. Queries the
-        current value if `resolution` is None, otherwise sets it. Returns the value.
+        autorange on is a settings conflict, select a `range` first. Queries the current
+        value if `resolution` is None, otherwise sets it. Returns the queried value or
+        the value passed in.
         """
         self._assert_function(function, self.RESOLUTION_FUNCTIONS)
         if resolution is None:
@@ -318,7 +319,7 @@ class HP344xx(SCPI):
         """Set or query the integration time of `function` in power line cycles (NPLC).
 
         Queries the current value if `cycles` is None, otherwise sets it to one of
-        `NPLC_VALUES`. Returns the value.
+        `NPLC_VALUES`. Returns the queried value or the value passed in.
         """
         self._assert_function(function, self.NPLC_FUNCTIONS)
         if cycles is None:
@@ -352,8 +353,9 @@ class HP344xx(SCPI):
         """Set or query the ac filter by the lowest expected frequency in Hz
         (DETector:BANDwidth).
 
-        `bandwidth` is 3 (slow), 20 (medium) or 200 (fast). Queries the current
-        value if `bandwidth` is None, otherwise sets it. Returns the value.
+        `bandwidth` is 3 (slow), 20 (medium) or 200 (fast). Queries the current value if
+        `bandwidth` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         if bandwidth is None:
             bandwidth = self._query_float("DET:BAND?")
@@ -367,7 +369,7 @@ class HP344xx(SCPI):
         """Set or query autozero (ZERO:AUTO).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("ZERO:AUTO?")
@@ -386,7 +388,7 @@ class HP344xx(SCPI):
 
         False: 10 MOhm on all ranges. True: >10 GOhm on the 100 mV to 10 V ranges.
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("INP:IMP:AUTO?")
@@ -431,7 +433,7 @@ class HP344xx(SCPI):
 
         Enabling clears the math registers (statistics, limits, null value and dB
         reference). Queries the current value if `state` is None, otherwise sets it.
-        Returns the value.
+        Returns the queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("CALC:STAT?")
@@ -456,9 +458,9 @@ class HP344xx(SCPI):
     def null_offset(self, value: Optional[float] = None) -> float:
         """Set or query the value of the `Math.Null` function (CALCulate:NULL:OFFSet).
 
-        The null function must be selected and enabled before setting a value;
-        without a value the first reading is used. Queries the current value if
-        `value` is None, otherwise sets it. Returns the value.
+        The null function must be selected and enabled before setting a value; without a
+        value the first reading is used. Queries the current value if `value` is None,
+        otherwise sets it. Returns the queried value or the value passed in.
         """
         if value is None:
             value = self._query_float("CALC:NULL:OFFS?")
@@ -488,7 +490,8 @@ class HP344xx(SCPI):
         (CALCulate:DBM:REFerence).
 
         Queries the current value if `ohms` is None, otherwise sets it to one of
-        `DBM_REFERENCES`. Stored in non-volatile memory. Returns the value.
+        `DBM_REFERENCES`. Stored in non-volatile memory. Returns the queried value or
+        the value passed in.
         """
         if ohms is None:
             ohms = self._query_float("CALC:DBM:REF?")
@@ -502,8 +505,9 @@ class HP344xx(SCPI):
         """Set or query the lower limit of the `Math.Limit` function
         (CALCulate:LIMit:LOWer).
 
-        A reading below the limit sets `QuestionableRegister.LimitFailLow`. Queries
-        the current value if `value` is None, otherwise sets it. Returns the value.
+        A reading below the limit sets `QuestionableRegister.LimitFailLow`. Queries the
+        current value if `value` is None, otherwise sets it. Returns the queried value
+        or the value passed in.
         """
         if value is None:
             value = self._query_float("CALC:LIM:LOW?")
@@ -516,8 +520,9 @@ class HP344xx(SCPI):
         """Set or query the upper limit of the `Math.Limit` function
         (CALCulate:LIMit:UPPer).
 
-        A reading above the limit sets `QuestionableRegister.LimitFailHigh`. Queries
-        the current value if `value` is None, otherwise sets it. Returns the value.
+        A reading above the limit sets `QuestionableRegister.LimitFailHigh`. Queries the
+        current value if `value` is None, otherwise sets it. Returns the queried value
+        or the value passed in.
         """
         if value is None:
             value = self._query_float("CALC:LIM:UPP?")
@@ -536,7 +541,8 @@ class HP344xx(SCPI):
         """Set or query the trigger source (TRIGger:SOURce).
 
         `Bus` triggers come from `trigger()` (*TRG). Queries the current value if
-        `source` is None, otherwise sets it. Returns the value.
+        `source` is None, otherwise sets it. Returns the queried value or the value
+        passed in.
         """
         if source is None:
             source = self.TriggerSource(self._query("TRIG:SOUR?"))
@@ -550,7 +556,8 @@ class HP344xx(SCPI):
         (TRIGger:DELay).
 
         Setting a delay turns the automatic delay off. Queries the current value if
-        `seconds` is None, otherwise sets it (0 to 3600). Returns the value.
+        `seconds` is None, otherwise sets it (0 to 3600). Returns the queried value or
+        the value passed in.
         """
         if seconds is None:
             seconds = self._query_float("TRIG:DEL?")
@@ -564,7 +571,7 @@ class HP344xx(SCPI):
         """Set or query the automatic trigger delay (TRIGger:DELay:AUTO).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("TRIG:DEL:AUTO?")
@@ -579,7 +586,7 @@ class HP344xx(SCPI):
 
         Queries the current value if `count` is None, otherwise sets it (1 to
         `MAX_TRIGGER_COUNT`, or math.inf to trigger until `abort()`). Returns the
-        value, math.inf for infinite.
+        queried value or the value passed in, math.inf for infinite.
         """
         if count is None:
             count = self._query_float("TRIG:COUN?")
@@ -597,7 +604,7 @@ class HP344xx(SCPI):
         """Set or query the number of readings per trigger (SAMPle:COUNt).
 
         Queries the current value if `count` is None, otherwise sets it (1 to
-        `MAX_SAMPLE_COUNT`). Returns the value.
+        `MAX_SAMPLE_COUNT`). Returns the queried value or the value passed in.
         """
         if count is None:
             count = self._query_int("SAMP:COUN?")
@@ -618,7 +625,7 @@ class HP344xx(SCPI):
         """Turn the front panel display on/off or query it (DISPlay).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("DISP?")
@@ -630,9 +637,9 @@ class HP344xx(SCPI):
     def display_text(self, text: Optional[str] = None) -> str:
         """Show a message on the front panel or query it (DISPlay:TEXT).
 
-        The display shows up to 12 characters. Queries the current value if `text`
-        is None, otherwise sets it. Returns the value. Clear it with
-        `display_text_clear()`.
+        The display shows up to 12 characters. Queries the current value if `text` is
+        None, otherwise sets it. Returns the queried value or the value passed in. Clear
+        it with `display_text_clear()`.
         """
         if text is None:
             text = self._query_string("DISP:TEXT?")
@@ -664,7 +671,7 @@ class HP344xx(SCPI):
         """Enable, disable or query the beeper (SYSTem:BEEPer:STATe).
 
         Queries the current value if `state` is None, otherwise sets it. Stored in
-        non-volatile memory. Returns the value.
+        non-volatile memory. Returns the queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("SYST:BEEP:STAT?")
@@ -684,7 +691,7 @@ class HP344xx(SCPI):
         (*PSC).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("*PSC?")
@@ -713,7 +720,7 @@ class HP344xx(SCPI):
         """Set or query the Questionable Data enable mask (STATus:QUEStionable:ENABle).
 
         Queries the current value if `mask` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mask is None:
             mask = self.QuestionableRegister(self._query_int("STAT:QUES:ENAB?"))

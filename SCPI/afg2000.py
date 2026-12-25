@@ -134,7 +134,7 @@ class AFG2005(SCPI):
         """Set or query the output waveform function (AFG2005.Function).
 
         Queries the current value if `function` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if function is None:
             self.device.write(b"SOUR:FUNC?")
@@ -148,7 +148,7 @@ class AFG2005(SCPI):
         """Set or query the output frequency in Hz (0.1 to MAX_FREQUENCY).
 
         Queries the current value if `frequency` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if frequency is None:
             self.device.write(b"SOUR:FREQ?")
@@ -163,10 +163,10 @@ class AFG2005(SCPI):
         """Set or query the output amplitude (0.001 to 20.0, in the unit selected by
         `unit`).
 
-        With a high impedance `load` the amplitude is set as open circuit value, but
-        the instrument answers the query with the value into 50 Ohm (half).
-        Queries the current value if `amplitude` is None, otherwise sets it. Returns the
-        value.
+        With a high impedance `load` the amplitude is set as open circuit value, but the
+        instrument answers the query with the value into 50 Ohm (half). Queries the
+        current value if `amplitude` is None, otherwise sets it. Returns the queried
+        value or the value passed in.
         """
         if amplitude is None:
             self.device.write(b"SOUR:AMPL?")
@@ -181,7 +181,7 @@ class AFG2005(SCPI):
         """Set or query the DC offset in V (-10 to 10).
 
         Queries the current value if `offset` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if offset is None:
             self.device.write(b"SOUR:DCO?")
@@ -196,7 +196,7 @@ class AFG2005(SCPI):
         """Set or query the square wave duty cycle in % (1.0 to 99.0).
 
         Queries the current value if `duty` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if duty is None:
             self.device.write(b"SOUR:SQU:DCYC?")
@@ -212,7 +212,7 @@ class AFG2005(SCPI):
         """Set or query the ramp wave symmetry in % (0.0 to 100.0).
 
         Queries the current value if `symmetry` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if symmetry is None:
             self.device.write(b"SOUR:RAMP:SYMM?")
@@ -229,7 +229,7 @@ class AFG2005(SCPI):
         on/off).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b"OUTP?")
@@ -244,7 +244,7 @@ class AFG2005(SCPI):
         (INF).
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b"OUTP:LOAD?")
@@ -263,7 +263,7 @@ class AFG2005(SCPI):
         """Set or query the amplitude unit (AFG2005.Unit: Vpp, Vrms, dBm).
 
         Queries the current value if `unit` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if unit is None:
             self.device.write(b"SOUR:VOLT:UNIT?")
@@ -345,7 +345,7 @@ class AFG2105(AFG2005):
         output signal.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(f"SOUR:{mod.value}:STAT?")
@@ -365,7 +365,7 @@ class AFG2105(AFG2005):
         """Set or query the source (AFG2105.ModulationSource) for modulation `mod`.
 
         Queries the current value if `source` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if source is None:
             self.device.write(f"SOUR:{mod.value}:SOUR?")
@@ -386,7 +386,7 @@ class AFG2105(AFG2005):
         Ramp).
 
         Queries the current value if `fun` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_mod_function(mod)
 
@@ -405,7 +405,7 @@ class AFG2105(AFG2005):
         """Set or query the internal modulating frequency in Hz for AM/FM.
 
         Queries the current value if `freq` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         self._assert_mod_function(mod)
 
@@ -421,7 +421,7 @@ class AFG2105(AFG2005):
         """Set or query the AM modulation depth in % (0 to 120); `mod` must be AM.
 
         Queries the current value if `depth` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mod is not self.Modulation.AM:
             raise ValueError("Modulation depth only applicable to AM")
@@ -440,7 +440,7 @@ class AFG2105(AFG2005):
         """Set or query the FM frequency deviation in Hz; `mod` must be FM.
 
         Queries the current value if `dev` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mod is not self.Modulation.FM:
             raise ValueError("Modulation deviation only applicable to FM")
@@ -457,7 +457,7 @@ class AFG2105(AFG2005):
         """Set or query the FSK hop frequency in Hz; `mod` must be FSK.
 
         Queries the current value if `freq` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mod is not self.Modulation.FSK:
             raise ValueError("Modulation hop frequency only applicable to FSK")
@@ -475,7 +475,7 @@ class AFG2105(AFG2005):
         or Sweep.
 
         Queries the current value if `rate` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mod not in (self.Modulation.FSK, self.Modulation.Sweep):
             raise ValueError(f"Modulation rate not applicable to {mod.name}")
@@ -498,7 +498,7 @@ class AFG2105(AFG2005):
         `mod` must be Sweep.
 
         Queries the current value if `freq` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mod is not self.Modulation.Sweep:
             raise ValueError("Modulation start/stop frequency only applicable to Sweep")
@@ -526,7 +526,7 @@ class AFG2105(AFG2005):
         Sweep.
 
         Queries the current value if `spac` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if mod is not self.Modulation.Sweep:
             raise ValueError("Modulation spacing only applicable to Sweep")
@@ -543,7 +543,7 @@ class AFG2105(AFG2005):
         """Enable/disable or query the frequency counter mode.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
-        value.
+        queried value or the value passed in.
         """
         if state is None:
             self.device.write(b"COUN:STAT?")
@@ -556,7 +556,8 @@ class AFG2105(AFG2005):
     def gate(self, t: Optional[float] = None):
         """Set or query the frequency counter gate time in s.
 
-        Queries the current value if `t` is None, otherwise sets it. Returns the value.
+        Queries the current value if `t` is None, otherwise sets it. Returns the queried
+        value or the value passed in.
         """
         if t is None:
             self.device.write(b"COUN:GAT?")
