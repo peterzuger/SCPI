@@ -1079,7 +1079,7 @@ class DP800(SCPI):
         """Set or query the display brightness in percent (1-100).
 
         Queries the current value if `brightness` is None, otherwise sets it. Returns
-        the value.
+        the queried value or the value passed in.
         """
         if brightness is None:
             self._write(b":SYST:BRIG?")
@@ -1375,8 +1375,8 @@ class DP800(SCPI):
         """Set or query the trigger input sensitivity of line `line` (0-3).
 
         Queries the current value if `sensitivity` is None, otherwise sets it. Returns
-        the value.
-        `sensitivity` is a `DP800.Sensitivity` member.
+        the queried value or the value passed in. `sensitivity` is a `DP800.Sensitivity`
+        member.
         """
         if sensitivity is None:
             self._write(f":TRIG:IN:SENS?{self._line(line)}")

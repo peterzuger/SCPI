@@ -400,8 +400,8 @@ class HP34410A(HP344xx):
     def sample_source(self, source: Optional[SampleSource] = None) -> SampleSource:
         """Set or query the timing of the samples after a trigger (SAMPle:SOURce).
 
-        Queries the current value if `source` is None, otherwise sets it. Returns
-        the value.
+        Queries the current value if `source` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         if source is None:
             source = self.SampleSource(self._query("SAMP:SOUR?"))

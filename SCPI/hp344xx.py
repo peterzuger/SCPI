@@ -250,8 +250,8 @@ class HP344xx(SCPI):
         """Set or query the measurement function (FUNCtion) without changing other
         settings.
 
-        Queries the current value if `function` is None, otherwise sets it. Returns
-        the value.
+        Queries the current value if `function` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         if function is None:
             function = self.Function(self._query_string("FUNC?"))
@@ -337,8 +337,8 @@ class HP344xx(SCPI):
     def aperture(self, function: Function, seconds: Optional[float] = None) -> float:
         """Set or query the aperture (gate time) of `function` in s (APERture).
 
-        Queries the current value if `seconds` is None, otherwise sets it. Returns
-        the value.
+        Queries the current value if `seconds` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         if seconds is None:
             self._assert_function(function)
@@ -418,8 +418,8 @@ class HP344xx(SCPI):
     def math_function(self, function: Optional[Math] = None) -> Math:
         """Set or query the math function (CALCulate:FUNCtion).
 
-        Queries the current value if `function` is None, otherwise sets it. Returns
-        the value. Enable it with `math_state(True)`.
+        Queries the current value if `function` is None, otherwise sets it. Returns the
+        queried value or the value passed in. Enable it with `math_state(True)`.
         """
         if function is None:
             function = self.Math(self._query("CALC:FUNC?"))
@@ -473,9 +473,9 @@ class HP344xx(SCPI):
         """Set or query the relative value of the `Math.dB` function in dBm
         (CALCulate:DB:REFerence).
 
-        The dB function must be selected and enabled before setting a value. Queries
-        the current value if `dbm` is None, otherwise sets it (-200 to 200). Returns
-        the value.
+        The dB function must be selected and enabled before setting a value. Queries the
+        current value if `dbm` is None, otherwise sets it (-200 to 200). Returns the
+        queried value or the value passed in.
         """
         if dbm is None:
             dbm = self._query_float("CALC:DB:REF?")

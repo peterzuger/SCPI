@@ -365,7 +365,7 @@ class HP54600(SCPI):
         Voltage).
 
         Queries the current value if `thresholds` is None, otherwise sets it. Returns
-        the value.
+        the queried value or the value passed in.
         """
         if thresholds is None:
             self.device.write(b":MEAS:THR?")
@@ -648,7 +648,7 @@ class HP54600(SCPI):
         """Set or query the probe attenuation of a channel (`ProbeAttenuation`).
 
         Queries the current value if `attenuation` is None, otherwise sets it. Returns
-        the value.
+        the queried value or the value passed in.
         """
         self._assert_channel(channel)
 
