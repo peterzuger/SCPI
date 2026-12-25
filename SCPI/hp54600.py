@@ -996,6 +996,8 @@ class HP54600(SCPI):
         Encoding follows `waveform_format`; scale with `waveform_preamble`:
         voltage = (raw - yreference) * yincrement + yorigin,
         time = (index - xreference) * xincrement + xorigin.
+        Some firmware (e.g. 54600B A.01.33) only answers the query and rejects writing
+        with "Undefined header"; `trace_data` can store a waveform there.
         """
         if data is None:
             self.device.write(b":WAV:DATA?")
