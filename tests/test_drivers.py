@@ -419,6 +419,18 @@ class DP800Test(unittest.TestCase):
         psu.SETTLE = 0
         return dev, psu
 
+    def test_questionable_flags(self):
+        for model, names in (
+            (DP832, {"Temperature", "Fan", "Instrument"}),
+            (DP811, {"Voltage", "Current", "Temperature", "OVP", "OCP", "Fan",
+                     "Instrument"}),
+        ):  # fmt: skip
+            flags = typing.get_type_hints(model.status_questionable_enable)["return"]
+            self.assertEqual({f.name for f in flags}, names, model)
+        dev, psu = self.psu({":STAT:QUES:ENAB?": "8208"})
+        Q = DP832.QuestionableRegister
+        self.assertEqual(psu.status_questionable_enable(), Q.Instrument | Q.Temperature)
+
     def test_settle(self):
         dev, psu = self.psu({"*IDN?": "RIGOL"})
         psu.SETTLE = 10

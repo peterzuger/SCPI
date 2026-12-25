@@ -968,7 +968,7 @@ class DP800(SCPI):
         OVP = 4
         OCP = 8
 
-    def status_questionable_event(self):
+    def status_questionable_event(self) -> QuestionableRegister:
         """Read (and clear) the questionable event register."""
         self._write(b":STAT:QUES?")
         value = self.QuestionableRegister(self.device.read_int())
@@ -978,10 +978,13 @@ class DP800(SCPI):
     # :STATus:QUEStionable:CONDition? is documented but not answered by the
     # DP832A firmware 00.01.19 (error -113)
 
-    def status_questionable_enable(self, mask: Optional[QuestionableRegister] = None):
+    def status_questionable_enable(
+        self, mask: Optional[QuestionableRegister] = None
+    ) -> QuestionableRegister:
         """Set or query the questionable enable register mask.
 
-        Queries the current value if `mask` is None, otherwise sets it. Returns the
+        Voltage, Current, OVP and OCP only exist on the single channel models,
+        Instrument only on the multi-channel models. Queries the current value if `mask` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
         if mask is None:
@@ -1594,6 +1597,30 @@ class _MultiChannel(DP800):
     UNSUPPORTED = frozenset({"output_range"})
     # the range keys only exist on the single channel models
     KEYS = [key for key in DP800.KEYS if key not in ("RANGE1", "RANGE2")]
+
+    class QuestionableRegister(IntFlag):
+        Temperature = 16
+        Fan = 2048
+        Instrument = 8192
+
+    def status_questionable_event(self) -> QuestionableRegister:
+        """Read (and clear) the questionable event register.
+
+        Temperature, Fan, or Instrument (a channel event, see
+        `status_instrument_event`).
+        """
+        return super().status_questionable_event()
+
+    def status_questionable_enable(
+        self, mask: Optional[QuestionableRegister] = None
+    ) -> QuestionableRegister:
+        """Set or query the questionable enable register mask.
+
+        Temperature, Fan and Instrument (any channel event enabled with
+        `status_instrument_enable`). Queries the current value if `mask` is None,
+        otherwise sets it. Returns the queried value or the value passed in.
+        """
+        return super().status_questionable_enable(mask)
 
 
 class DP832(_MultiChannel):
