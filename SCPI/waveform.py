@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,8 @@ class Waveform:
     values: list[float]
     x_unit: str = "s"
     y_unit: str = "V"
+    # step between two adjacent raw values (resolution) if known
+    y_increment: Optional[float] = None
 
     def times(self) -> list[float]:
         """Return the time (x value) of every sample."""

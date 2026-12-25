@@ -229,6 +229,7 @@ class HP54600Test(unittest.TestCase):
         self.assertEqual(wf.values, [0.0, 1.0, -1.0, 0.0])
         self.assertAlmostEqual(wf.x_origin, -2.0e-6)
         self.assertAlmostEqual(wf.times()[3], 1.0e-6)
+        self.assertEqual(wf.y_increment, 0.5)
         self.assertEqual(
             dev.written,
             [

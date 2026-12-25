@@ -1230,7 +1230,9 @@ class HP54600(SCPI):
         values = [(b - pre.yreference) * pre.yincrement + pre.yorigin for b in raw]
         x_origin = pre.xorigin - pre.xreference * pre.xincrement
         self._info("read waveform channel %d: %d points", channel, len(values))
-        return Waveform(f"CHAN{channel}", pre.xincrement, x_origin, values)
+        return Waveform(
+            f"CHAN{channel}", pre.xincrement, x_origin, values, y_increment=pre.yincrement
+        )
 
 
 class HP54601(HP54600):
