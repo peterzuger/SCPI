@@ -320,6 +320,17 @@ class HP54600Test(unittest.TestCase):
         with self.assertRaises(ValueError):
             HP54601(dev).trigger_source("EXT")
 
+    def test_display_data_hidden(self):
+        for cls in (HP54600, HP54601, HP54602):
+            dev = LoopbackDevice()
+            with self.subTest(cls), self.assertRaises(ValueError):
+                cls(dev).display_data()
+            self.assertEqual(dev.written, [])
+        dev = LoopbackDevice()
+        dev.queue(b"#10\n")
+        HP54610(dev).display_data()
+        self.assertEqual(dev.written, [":DISP:DATA?"])
+
     def test_vautoscale(self):
         for cls in (HP54600, HP54601):
             dev = LoopbackDevice()

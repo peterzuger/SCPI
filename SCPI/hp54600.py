@@ -19,8 +19,9 @@ class HP54600(SCPI):
     # full-scale time base range in s, the scope clamps other values silently
     TIMEBASE_RANGE = (20e-9, 50)
     TRIGGER_SOURCES = ("CHAN1", "CHAN2", "EXT", "LINE")
-    # only the models with TV trigger have :VAUToscale, the 54600B answers -113
-    UNSUPPORTED = frozenset({"vautoscale"})
+    # only the models with TV trigger have :VAUToscale, the 54600B answers -113;
+    # :DISPlay:DATA? of the 54600B returns an empty block, :DISPlay:SOURce is a stub
+    UNSUPPORTED = frozenset({"vautoscale", "display_data"})
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
@@ -1033,10 +1034,12 @@ class HP54600(SCPI):
     def display_data(self, data: Optional[bytes] = None):
         """Read or write the display bitmap (16256 bytes).
 
-        The 54600B (firmware A.01.33) returns an empty block without an error, also with
-        a filled pixel memory. Queries if `data` is None, otherwise writes it. Returns
-        the data bytes.
+        Not on the 54600/01/02: the 54600B (firmware A.01.33) returns an empty block,
+        running or stopped, also with a filled and shown pixel memory. Queries if `data`
+        is None, otherwise writes it. Returns the data bytes.
         """
+        if "display_data" in self.UNSUPPORTED:
+            raise ValueError(f"display data not supported by {type(self).__name__}")
         if data is None:
             self.device.write(b":DISP:DATA?")
             data = self.device.read_binary_block()
@@ -1424,7 +1427,7 @@ class HP54601(HP54600):
 
 
 class HP54602(HP54601):
-    UNSUPPORTED = frozenset()
+    UNSUPPORTED = frozenset({"display_data"})
 
 
 class HP54610(HP54600):
