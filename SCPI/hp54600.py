@@ -34,7 +34,12 @@ class HP54600(SCPI):
         return self.device.read_binary_block()
 
     def options(self):
-        """Query the installed options (*OPT?) and return the response string."""
+        """Query the installed interface module (*OPT?) and return the response string.
+
+        "<n>,<revision>": n is 0 for the Basic Interface, 1 for the Test Automation and
+        2 for the Measurement/Storage module, plus 50 with option 005; the revision is
+        the software revision of the module, e.g. "2,A.01.33".
+        """
         self._info("options")
         self.device.write(b"*OPT?")
         return self.device.readline()
@@ -54,6 +59,26 @@ class HP54600(SCPI):
 
         self._info("save to register %s", reg)
         self.device.write(f"*SAV {reg}")
+
+    def service_request_enable(
+        self, mask: Optional[SCPI.ServiceRequestRegister] = None
+    ) -> SCPI.ServiceRequestRegister:
+        """Set or query the Service Request Enable register mask (*SRE).
+
+        Only MessageAvailable and EventSummaryBit can be enabled, the other bits are
+        not used by these scopes and are ignored (read back to check). Queries the
+        current mask if `mask` is None, otherwise sets it. Returns the queried value or
+        the value passed in.
+        """
+        return super().service_request_enable(mask)
+
+    def service_request_register(self) -> SCPI.ServiceRequestRegister:
+        """Query the Status Byte register (*STB?) as flags, without clearing it.
+
+        Only MessageAvailable, EventSummaryBit and RequestService are used by these
+        scopes; errors don't set ErrorAvailable.
+        """
+        return super().service_request_register()
 
     # Root commands
     def astore(self):
@@ -93,6 +118,9 @@ class HP54600(SCPI):
 
     def dither(self, state: Optional[bool] = None):
         """Set or query the dither state (bool).
+
+        The 54600B (firmware A.01.33) accepts OFF without an error but keeps reporting
+        ON.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -136,8 +164,10 @@ class HP54600(SCPI):
         return menu
 
     def merge(self, val: int):
-        """Store (merge) the current display contents into pixel memory `val` (1 or
-        2)."""
+        """Store (merge) the current display contents into pixel memory `val` (1 or 2).
+
+        Takes about 7 s.
+        """
         if not 1 <= val <= 2:
             raise ValueError(f"pixel memory does not exist: {val}")
         self.device.write(f":MERG PMEM{val}")
@@ -430,8 +460,10 @@ class HP54600(SCPI):
     def measurement_marker(self, marker: Marker, position: Optional[float] = None):
         """Set or query the position of a measurement marker (`Marker` enum).
 
-        Time markers in s, voltage markers in V. Queries the current value if `position`
-        is None, otherwise sets it. Returns the queried value or the value passed in.
+        Time markers in s, voltage markers in V. Values out of range are clamped by the
+        scope without an error, query again to see the value in use. Queries the current
+        value if `position` is None, otherwise sets it. Returns the queried value or the
+        value passed in.
         """
         if position is None:
             self.device.write(f":MEAS:{marker.value}?")
@@ -643,6 +675,9 @@ class HP54600(SCPI):
     def channel_offset(self, channel: int, offset: Optional[float] = None):
         """Set or query the vertical offset of a channel in V.
 
+        Values out of range are clamped by the scope without an error, query again to
+        see the value in use.
+
         Queries the current value if `offset` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -680,7 +715,11 @@ class HP54600(SCPI):
         return attenuation
 
     def channel_range(self, channel: int, r: Optional[float] = None):
-        """Set or query the full-scale vertical range of a channel in V.
+        """Set or query the full-scale vertical range of a channel in V (8 times the
+        V/div).
+
+        Values out of range are clamped by the scope without an error, query again to
+        see the value in use.
 
         Queries the current value if `r` is None, otherwise sets it. Returns the queried
         value or the value passed in.
@@ -723,6 +762,9 @@ class HP54600(SCPI):
     # TIMebase commands
     def timebase_delay(self, delay: Optional[float] = None):
         """Set or query the timebase delay (trigger to reference point) in s.
+
+        Values out of range are clamped by the scope without an error, query again to
+        see the value in use.
 
         Queries the current value if `delay` is None, otherwise sets it. Returns the
         queried value or the value passed in.
@@ -833,7 +875,9 @@ class HP54600(SCPI):
     def trace_data(self, trace: int, data: Optional[bytes] = None):
         """Read or write the binary data of trace memory `trace` (1-100).
 
-        Queries if `data` is None, otherwise writes it. Returns the data bytes.
+        The data are in the instrument's own format (e.g. 592 bytes, ending with a 16
+        character label); write back only data read before. Queries if `data` is None,
+        otherwise writes it. Returns the data bytes.
         """
         self._assert_trace(trace)
 
@@ -864,7 +908,10 @@ class HP54600(SCPI):
         return state
 
     def trace_save(self, trace: int):
-        """Save the current waveform to trace memory `trace` (1-100)."""
+        """Save the current waveform to trace memory `trace` (1-100), non-volatile.
+
+        Takes about 7 s.
+        """
         self._assert_trace(trace)
 
         self._info("trace save %s", trace)
@@ -888,7 +935,9 @@ class HP54600(SCPI):
     def display_data(self, data: Optional[bytes] = None):
         """Read or write the display bitmap (16256 bytes).
 
-        Queries if `data` is None, otherwise writes it. Returns the data bytes.
+        The 54600B (firmware A.01.33) returns an empty block without an error, also with
+        a filled pixel memory. Queries if `data` is None, otherwise writes it. Returns
+        the data bytes.
         """
         if data is None:
             self.device.write(b":DISP:DATA?")
