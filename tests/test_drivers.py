@@ -7,7 +7,7 @@ from unittest import mock
 
 from SCPI.afg2000 import AFG2005
 from SCPI.device import LoopbackDevice
-from SCPI.dp800 import DP800, DP811, DP831, DP832
+from SCPI.dp800 import DP800, DP811, DP822, DP831, DP832
 from SCPI.hp34401 import HP34401A
 from SCPI.hp34410 import HP34410A
 from SCPI.hp54600 import HP54600, HP54601, HP54610
@@ -51,6 +51,13 @@ class UnansweredQueriesTest(unittest.TestCase):
 
     def test_output_range(self):
         self.assertRejected(DP832(LoopbackDevice()), "output_range")
+
+    def test_output_sense(self):
+        for cls in (DP832, DP831):
+            self.assertRejected(cls(LoopbackDevice()), "output_sense", 1)
+            self.assertIn("output_range", cls.UNSUPPORTED)
+        dev = LoopbackDevice({":OUTP:SENS?": "OFF"})
+        self.assertFalse(DP811(dev).output_sense())
 
     def test_unsupported_names(self):
         for cls in (AFG2005, DP832):
@@ -494,7 +501,7 @@ class DP800Test(unittest.TestCase):
         self.assertEqual(psu.voltage_step(1), 0.1)
 
     def test_sense_not_supported(self):
-        dev, psu = self.psu({":OUTP:SENS? CH1": "NONE"})
+        dev, psu = self.psu({":OUTP:SENS? CH1": "NONE"}, DP822)
         self.assertIsNone(psu.output_sense(1))
 
     def test_channel_info(self):

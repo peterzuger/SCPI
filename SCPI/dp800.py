@@ -667,10 +667,13 @@ class DP800(SCPI):
     def output_sense(self, channel: Optional[int] = None, state: Optional[bool] = None):
         """Enable/disable or query remote sense of `channel`.
 
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in; a query returns None if the channel has no
-        sense function.
+        Only CH2 of the DP821/DP822 and the DP811/DP813 have remote sense; other
+        channels answer the query with None and reject setting it (-220). Queries the
+        current value if `state` is None, otherwise sets it. Returns the queried value
+        or the value passed in.
         """
+        if "output_sense" in self.UNSUPPORTED:
+            raise ValueError(f"remote sense not supported by {type(self).__name__}")
         if state is None:
             self._write(f":OUTP:SENS?{self._ch(channel)}")
             state = self._read_on_off_none()
@@ -1624,6 +1627,7 @@ class _MultiChannel(DP800):
 
 
 class DP832(_MultiChannel):
+    UNSUPPORTED = _MultiChannel.UNSUPPORTED | {"output_sense"}
     CHANNELS = {
         1: L("30V/3A", 32, 3.2, 33, 3.3),
         2: L("30V/3A", 32, 3.2, 33, 3.3),
@@ -1636,6 +1640,7 @@ class DP832A(DP832):
 
 
 class DP831(_MultiChannel):
+    UNSUPPORTED = _MultiChannel.UNSUPPORTED | {"output_sense"}
     CHANNELS = {
         1: L("8V/5A", 8.4, 5.3, 8.8, 5.5),
         2: L("30V/2A", 32, 2.1, 33, 2.2),
