@@ -141,8 +141,8 @@ class HP54600(SCPI):
     def dither(self, state: Optional[bool] = None):
         """Set or query the dither state (bool).
 
-        The 54600B (firmware A.01.33) accepts OFF without an error but keeps reporting
-        ON.
+        The 54600B (firmware A.01.33) switches dither on again while it acquires: OFF
+        only holds while the scope is stopped (`stop`), the next `run` turns it on.
 
         Queries the current value if `state` is None, otherwise sets it. Returns the
         queried value or the value passed in.
