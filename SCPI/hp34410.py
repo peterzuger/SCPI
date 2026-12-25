@@ -76,10 +76,13 @@ class HP34410A(HP344xx):
     def null(self, function: HP344xx.Function, state: Optional[bool] = None) -> bool:
         """Enable, disable or query the null of `function` (NULL:STATe).
 
-        Enabling without a `null_value` uses the next reading as null value. This
-        per-function null is recommended over `Math.Null`; both add up. Queries the
-        current value if `state` is None, otherwise sets it. Returns the queried value
-        or the value passed in.
+        The value subtracted from each reading is set with `null_value()` (0 after a
+        reset), it is not measured automatically. `configure()` and `measure()` switch
+        the null off. This per-function null is recommended over `Math.Null`; both add
+        up. Not for VoltageRatio, Continuity and Diode.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_function(function, self.NULL_FUNCTIONS)
         if state is None:
@@ -94,8 +97,12 @@ class HP34410A(HP344xx):
     ) -> float:
         """Set or query the null value of `function` (NULL:VALue).
 
-        Setting a value enables the null. Queries the current value if `value` is None,
-        otherwise sets it. Returns the queried value or the value passed in.
+        In the unit of the function, up to +/-120 % of the highest range (+/-1200 V).
+        The value is only used while `null(function, True)` is on; setting it doesn't
+        switch the null on.
+
+        Queries the current value if `value` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_function(function, self.NULL_FUNCTIONS)
         if value is None:
@@ -111,9 +118,11 @@ class HP34410A(HP344xx):
         """Enable, disable or query offset compensation of a resistance function
         (OCOMpensated).
 
-        Removes thermal EMFs from the 100 Ohm to 100 kOhm ranges. Queries the current
-        value if `state` is None, otherwise sets it. Returns the queried value or the
-        value passed in.
+        Removes thermal EMFs from the 100 Ohm to 100 kOhm ranges. Resistance and
+        FResistance share one setting.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_function(function, (_F.Resistance, _F.FResistance))
         if state is None:
@@ -126,12 +135,14 @@ class HP34410A(HP344xx):
     def ac_bandwidth(
         self, function: HP344xx.Function, bandwidth: Optional[float] = None
     ) -> float:
-        """Set or query the ac filter of `function` by the lowest expected frequency
-        in Hz (BANDwidth).
+        """Set or query the ac filter of `function` by the lowest expected frequency in
+        Hz (BANDwidth).
 
-        `bandwidth` is 3 (slow), 20 (medium) or 200 (fast). Queries the current value if
-        `bandwidth` is None, otherwise sets it. Returns the queried value or the value
-        passed in.
+        `bandwidth` is 3 (slow), 20 (medium) or 200 (fast). `function` is VoltageAC or
+        CurrentAC, each has its own setting (`detector_bandwidth` sets both).
+
+        Queries the current value if `bandwidth` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_function(function, (_F.VoltageAC, _F.CurrentAC))
         if bandwidth is None:
@@ -148,9 +159,11 @@ class HP34410A(HP344xx):
         """Set or query the lowest expected frequency of a frequency or period
         measurement in Hz (RANGe:LOWer).
 
-        `hertz` is 3, 20 or 200; it sets the measurement timeout. Queries the current
-        value if `hertz` is None, otherwise sets it. Returns the queried value or the
-        value passed in.
+        `hertz` is 3, 20 or 200; it sets the measurement timeout. Frequency and Period
+        share one setting.
+
+        Queries the current value if `hertz` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_function(function, (_F.Frequency, _F.Period))
         if hertz is None:
@@ -167,9 +180,12 @@ class HP34410A(HP344xx):
         """Enable, disable or query peak detection of a voltage or current function
         (PEAK:STATe).
 
-        Setting it requires `function` to be the active function. Read the peaks with
-        `fetch_peak()`. Queries the current value if `state` is None, otherwise sets it.
-        Returns the queried value or the value passed in.
+        Setting it requires `function` to be the active function. Switched off by a
+        function change, `configure()` and `reset()`. Read the peaks with `fetch_peak()`
+        after a measurement.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_function(function, self.PEAK_FUNCTIONS)
         if state is None:
@@ -251,9 +267,11 @@ class HP34410A(HP344xx):
     ) -> HP344xx.Configuration:
         """Configure a temperature measurement (CONFigure:TEMPerature).
 
-        `transducer` is `Transducer.FRTD`, `RTD` or `Thermistor`; `type` is 85 for
-        RTDs (alpha 0.00385) or 2252, 5000 or 10000 (Ohm at 25 °C) for thermistors
-        (None selects the default). Returns the resulting configuration.
+        `transducer` is `Transducer.FRTD`, `RTD` or `Thermistor`; FThermistor is not
+        accepted here, configure Thermistor and select FThermistor with
+        `temperature_transducer()`. `type` is 85 for RTDs (alpha 0.00385) or 2252, 5000
+        or 10000 (Ohm at 25 °C) for thermistors (None selects the default). Returns the
+        resulting configuration.
         """
         args = self._transducer_args(transducer, type)
         self._info("configure temperature%s", args)
@@ -267,7 +285,8 @@ class HP34410A(HP344xx):
         (MEASure:TEMPerature?).
 
         Arguments as for `configure_temperature`. Returns the temperature in the
-        `temperature_unit`.
+        `temperature_unit`; an open sensor returns +9.9e37 (RTD) or -9.9e37
+        (thermistor).
         """
         args = self._transducer_args(transducer, type)
         self._info("measure temperature%s", args)
@@ -295,9 +314,9 @@ class HP34410A(HP344xx):
         """Set or query the nominal resistance R0 of an RTD in Ohm
         (TEMPerature:TRANsducer:RTD:RESistance).
 
-        `transducer` is `Transducer.RTD` or `FRTD`. Queries the current value if `ohms`
-        is None, otherwise sets it (49 to 2100). Returns the queried value or the value
-        passed in.
+        `transducer` is `Transducer.RTD` or `FRTD`, both share one setting. Queries the
+        current value if `ohms` is None, otherwise sets it (49 to 2100). Returns the
+        queried value or the value passed in.
         """
         self._assert_choice(
             "transducer", transducer, (self.Transducer.RTD, self.Transducer.FRTD)
@@ -314,9 +333,12 @@ class HP34410A(HP344xx):
     def transducer_type(
         self, transducer: Transducer, type: Optional[int] = None
     ) -> int:
-        """Set or query the type of an RTD or thermistor (TEMPerature:TRANsducer:...:TYPE).
+        """Set or query the type of an RTD or thermistor
+        (TEMPerature:TRANsducer:...:TYPE).
 
         RTDs: 85 (alpha 0.00385). Thermistors: 2252, 5000 or 10000 (Ohm at 25 °C).
+        Thermistor and FThermistor share one setting.
+
         Queries the current value if `type` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -335,9 +357,10 @@ class HP34410A(HP344xx):
         """Enable, disable or query offset compensation of an RTD measurement
         (TEMPerature:TRANsducer:RTD:OCOMpensated).
 
-        `transducer` is `Transducer.RTD` or `FRTD`. Queries the current value if
-        `state` is None, otherwise sets it. Returns the queried value or the value
-        passed in.
+        `transducer` is `Transducer.RTD` or `FRTD`, both share one setting.
+
+        Queries the current value if `state` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_choice(
             "transducer", transducer, (self.Transducer.RTD, self.Transducer.FRTD)
@@ -409,6 +432,9 @@ class HP34410A(HP344xx):
     def sample_source(self, source: Optional[SampleSource] = None) -> SampleSource:
         """Set or query the timing of the samples after a trigger (SAMPle:SOURce).
 
+        Immediate: each sample follows after the trigger delay. Timer: the samples
+        follow at intervals of `sample_timer()`.
+
         Queries the current value if `source` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -439,8 +465,8 @@ class HP34410A(HP344xx):
         """Return the statistics of the readings taken since the `Math.Statistics`
         function was enabled or cleared (CALCulate:AVERage).
 
-        Returns minimum, maximum, average, peak_to_peak, standard_deviation and
-        count.
+        Returns minimum, maximum, average, peak_to_peak, standard_deviation and count.
+        Every `initiate()` or `read()` starts them again, unlike on the 34401A.
         """
         stats = super().statistics()
         stats["peak_to_peak"] = self._query_float("CALC:AVER:PTP?")
@@ -455,7 +481,11 @@ class HP34410A(HP344xx):
 
     # Reading memory
     def data_last(self) -> float:
-        """Return the most recent reading, also during a measurement (DATA:LAST?)."""
+        """Return the most recent reading, also during a measurement (DATA:LAST?).
+
+        Returns 9.91e37 if no reading is available (after `configure()`, during the
+        first reading).
+        """
         value = self._query_float("DATA:LAST?")
         self._info("last reading: %g", value)
         return value
@@ -520,6 +550,9 @@ class HP34410A(HP344xx):
     def byte_order(self, order: Optional[ByteOrder] = None) -> ByteOrder:
         """Set or query the byte order of binary readings (FORMat:BORDer).
 
+        Normal: most significant byte first, Swapped: least significant byte first. The
+        driver decodes both, so this has no effect on the returned values.
+
         Queries the current value if `order` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -546,6 +579,9 @@ class HP34410A(HP344xx):
         """Show a message on the second (lower) display line or query it
         (DISPlay:WINDow2:TEXT).
 
+        The display shows up to 18 characters, longer texts are stored and returned in
+        full but cut off on the display. Clear it with `display_text2_clear()`.
+
         Queries the current value if `text` is None, otherwise sets it. Returns the
         queried value or the value passed in.
         """
@@ -571,8 +607,10 @@ class HP34410A(HP344xx):
         """Set or query the command language (SYSTem:LANGuage).
 
         `Language.HP34401A` selects the 34401A compatibility mode, use the `HP34401A`
-        driver then. Queries the current value if `language` is None, otherwise sets it.
-        Returns the queried value or the value passed in.
+        driver then. Stored in non-volatile memory.
+
+        Queries the current value if `language` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         if language is None:
             language = self.Language(self._query_string("SYST:LANG?"))
@@ -642,9 +680,12 @@ class HP34410A(HP344xx):
     def state_name(self, location: int, name: Optional[str] = None) -> str:
         """Set or query the name of state `location` 0-4 (MEMory:STATe:NAME).
 
-        Names start with a letter and have up to 12 letters, digits and _; an empty name
-        restores the default name. Queries the current value if `name` is None,
-        otherwise sets it. Returns the queried value or the value passed in.
+        Names start with a letter and have up to 12 letters, digits and _, the meter
+        stores them in upper case; an empty name restores the default name (e.g.
+        STATE_2). Stored in non-volatile memory.
+
+        Queries the current value if `name` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
         """
         self._assert_state(location)
         if name is None:
@@ -667,7 +708,10 @@ class HP34410A(HP344xx):
         return valid
 
     def state_delete(self, location: int):
-        """Delete the state stored in `location` 0-4 (MEMory:STATe:DELete)."""
+        """Delete the state stored in `location` 0-4 (MEMory:STATe:DELete).
+
+        Also restores the default name of the location (e.g. STATE_2).
+        """
         self._assert_state(location)
         self._info("delete state %d", location)
         self.device.write(f"MEM:STAT:DEL {location}")
@@ -675,10 +719,13 @@ class HP34410A(HP344xx):
     def power_on_state(self, location: Optional[int] = None) -> Optional[int]:
         """Set or query the state recalled at power on (MEMory:STATe:RECall).
 
-        None means factory reset at power on. Queries the current value if `location` is
-        None, otherwise recalls `location` 0-4 at power on (0 is the power-down state).
-        Use `power_on_reset()` to return to the factory reset. Returns the queried value
-        or the value passed in.
+        None means factory reset at power on. The location must hold a saved state
+        (`state_valid()`), an empty one is rejected with -224. 0 is the power-down
+        state. Use `power_on_reset()` to return to the factory reset. Stored in
+        non-volatile memory.
+
+        Queries the current value if `location` is None, otherwise recalls `location`
+        0-4 at power on. Returns the queried value or the value passed in.
         """
         if location is None:
             if self._query_bool("MEM:STAT:REC:AUTO?"):
@@ -692,7 +739,10 @@ class HP34410A(HP344xx):
 
     def power_on_reset(self):
         """Use a factory reset instead of a stored state at power on
-        (MEMory:STATe:RECall:AUTO OFF)."""
+        (MEMory:STATe:RECall:AUTO OFF).
+
+        Stored in non-volatile memory.
+        """
         self._info("power-on state: reset")
         self.device.write("MEM:STAT:REC:AUTO OFF")
 

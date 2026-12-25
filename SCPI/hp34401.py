@@ -76,7 +76,12 @@ class HP34401A(HP344xx):
 
     # RS-232 interface
     def system_local(self):
-        """Return to local mode, all front panel keys work again (SYSTem:LOCal)."""
+        """Return to local mode, all front panel keys work again (SYSTem:LOCal).
+
+        Over RS-232 the meter then rejects `read()` and `measure()` with 550 "Command
+        not allowed in local" (the call times out) until `system_remote()` is called;
+        other commands and settings still work.
+        """
         self._info("system local")
         self.device.write("SYST:LOC")
 
