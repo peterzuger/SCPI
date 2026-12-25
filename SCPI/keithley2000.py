@@ -162,6 +162,15 @@ class Keithley2000(SCPI):
             _format = self.CALC1Format if calc == 1 else self.CALC2Format
             form = _format(self.device.readline())
         else:
+            valid = self.CALC1Format if calc == 1 else self.CALC2Format
+            try:
+                # NONE of the other enum is accepted as well
+                form = valid(form.value)
+            except ValueError:
+                raise ValueError(
+                    f"{form.name} is not a format of CALC{calc}, valid: "
+                    f"{[f.name for f in valid]}"
+                ) from None
             self.device.write(f":CALC{calc}:FORM {form.value}")
         self._info("calculate %d format %s", calc, form.name)
         return form

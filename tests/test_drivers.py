@@ -350,6 +350,19 @@ class Keithley2000Test(unittest.TestCase):
             dmm.status_register_enable(K.Register.Operation, flags)
         self.assertEqual(dev.written, [":STAT:MEAS:ENAB 544", ":STAT:MEAS:ENAB 32"])
 
+    def test_calculate_format_subsystem(self):
+        K = Keithley2000
+        for calc, form in ((1, K.CALC2Format.Mean), (2, K.CALC1Format.MXB)):
+            dev = LoopbackDevice()
+            with self.subTest(calc), self.assertRaisesRegex(ValueError, "valid"):
+                K(dev).calculate_format(calc, form)
+            self.assertEqual(dev.written, [])
+        dev = LoopbackDevice()
+        self.assertEqual(
+            K(dev).calculate_format(2, K.CALC1Format.NONE), K.CALC2Format.NONE
+        )
+        self.assertEqual(dev.written, [":CALC2:FORM NONE"])
+
     def test_display_text(self):
         for text in ("1234567890123", 'say "hi"', "Ä°Ω"):
             dev = LoopbackDevice()
