@@ -266,6 +266,34 @@ class HP54600Test(unittest.TestCase):
         with self.assertRaises(TypeError):
             scope.waveform_xorigin(0.5)
 
+    def test_trigger(self):
+        dev = LoopbackDevice(
+            {
+                ":TRIG:MODE?": "AUTL",
+                ":TRIG:SOUR?": "CHAN1",
+                ":TRIG:LEV?": "+3.12500000E-003",
+                ":TRIG:SLOP?": "NEG",
+            }
+        )
+        scope = HP54600(dev)
+        self.assertEqual(scope.trigger_mode(), HP54600.TriggerMode.AutoLevel)
+        self.assertEqual(scope.trigger_source(), "CHAN1")
+        self.assertEqual(scope.trigger_level(), 3.125e-3)
+        self.assertEqual(scope.trigger_slope(), HP54600.Slope.Negative)
+        scope.trigger_mode(HP54600.TriggerMode.Normal)
+        scope.trigger_source("ext")
+        scope.trigger_level(-0.4)
+        scope.trigger_slope(HP54600.Slope.Positive)
+        self.assertEqual(
+            dev.written[-4:],
+            [":TRIG:MODE NORM", ":TRIG:SOUR EXT", ":TRIG:LEV -0.4", ":TRIG:SLOP POS"],
+        )
+        with self.assertRaises(ValueError):
+            scope.trigger_source("CHAN3")
+        HP54601(dev).trigger_source("CHAN4")
+        with self.assertRaises(ValueError):
+            HP54601(dev).trigger_source("EXT")
+
     def test_vautoscale(self):
         for cls in (HP54600, HP54601):
             dev = LoopbackDevice()

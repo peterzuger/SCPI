@@ -18,6 +18,7 @@ class HP54600(SCPI):
     DISPLAY_SOURCES = ("PMEM1", "PMEM2")
     # full-scale time base range in s, the scope clamps other values silently
     TIMEBASE_RANGE = (20e-9, 50)
+    TRIGGER_SOURCES = ("CHAN1", "CHAN2", "EXT", "LINE")
     # only the models with TV trigger have :VAUToscale, the 54600B answers -113
     UNSUPPORTED = frozenset({"vautoscale"})
 
@@ -859,6 +860,82 @@ class HP54600(SCPI):
         self._info("timebase vernier: %s", state)
         return state
 
+    # TRIGger commands
+    class TriggerMode(Enum):
+        AutoLevel = "AUTL"
+        Auto = "AUTO"
+        Normal = "NORM"
+        Single = "SING"
+        TV = "TV"
+
+    def trigger_mode(self, mode: Optional[TriggerMode] = None) -> TriggerMode:
+        """Set or query the trigger mode (`TriggerMode`).
+
+        AutoLevel and Auto trigger by themselves when no trigger event comes. Normal,
+        Single and TV wait for a trigger event.
+
+        Queries the current value if `mode` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
+        """
+        if mode is None:
+            self.device.write(b":TRIG:MODE?")
+            mode = self.TriggerMode(self.device.readline())
+        else:
+            self.device.write(f":TRIG:MODE {mode.value}")
+        self._info("trigger mode: %s", mode.name)
+        return mode
+
+    def trigger_source(self, source: Optional[str] = None) -> str:
+        """Set or query the trigger source.
+
+        "CHAN1", "CHAN2", "EXT" or "LINE"; on the 54601/02 "CHAN1" to "CHAN4" or
+        "LINE". Queries the current value if `source` is None, otherwise sets it.
+        Returns the queried value or the value passed in.
+        """
+        if source is None:
+            self.device.write(b":TRIG:SOUR?")
+            source = self.device.readline()
+        else:
+            source = source.upper()
+            if source not in self.TRIGGER_SOURCES:
+                raise ValueError(
+                    f"invalid trigger source {source!r}, valid: {self.TRIGGER_SOURCES}"
+                )
+            self.device.write(f":TRIG:SOUR {source}")
+        self._info("trigger source: %s", source)
+        return source
+
+    def trigger_level(self, level: Optional[float] = None) -> float:
+        """Set or query the trigger level in V.
+
+        Values out of range are clamped by the scope without an error, query again to
+        see the value in use. Queries the current value if `level` is None, otherwise
+        sets it. Returns the queried value or the value passed in.
+        """
+        if level is None:
+            self.device.write(b":TRIG:LEV?")
+            level = self.device.read_float()
+        else:
+            self.device.write(f":TRIG:LEV {level}")
+        self._info("trigger level: %g", level)
+        return level
+
+    def trigger_slope(self, slope: Optional[Slope] = None) -> Slope:
+        """Set or query the trigger slope (`Slope`: Positive or Negative edge).
+
+        Queries the current value if `slope` is None, otherwise sets it. Returns the
+        queried value or the value passed in.
+        """
+        if slope is None:
+            self.device.write(b":TRIG:SLOP?")
+            slope = {"POS": self.Slope.Positive, "NEG": self.Slope.Negative}[
+                self.device.readline()
+            ]
+        else:
+            self.device.write(f":TRIG:SLOP {slope.name[:3].upper()}")
+        self._info("trigger slope: %s", slope.name)
+        return slope
+
     # TRACe commands
     @classmethod
     def _assert_trace(cls, trace: int):
@@ -1292,6 +1369,7 @@ class HP54600(SCPI):
 
 class HP54601(HP54600):
     CHANNELS = 4
+    TRIGGER_SOURCES = ("CHAN1", "CHAN2", "CHAN3", "CHAN4", "LINE")
 
     class ChannelRange(Enum):
         Low = "LOW"
