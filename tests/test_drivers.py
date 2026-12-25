@@ -487,6 +487,21 @@ class AFG2112Test(unittest.TestCase):
         self.assertEqual(len(dev.written), 4)
 
 
+    def test_gate_and_modulation_frequency(self):
+        dev = LoopbackDevice()
+        awg = AFG2112(dev)
+        for t in (0, 0.5, 100):
+            with self.subTest(t), self.assertRaises(ValueError):
+                awg.gate(t)
+        for freq in (0.001, 20001):
+            with self.subTest(freq), self.assertRaises(ValueError):
+                awg.modulation_frequency(AFG2112.Modulation.AM, freq)
+        self.assertEqual(dev.written, [])
+        awg.gate(10)
+        awg.modulation_frequency(AFG2112.Modulation.FM, 0.002)
+        self.assertEqual(dev.written, ["COUN:GAT 10", "SOUR:FM:INT:FREQ 0.002"])
+
+
 class DP800Test(unittest.TestCase):
     @staticmethod
     def psu(responses=None, model=DP832):

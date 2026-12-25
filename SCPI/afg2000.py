@@ -429,6 +429,8 @@ class AFG2105(AFG2005):
             self.device.write(f"SOUR:{mod.value}:INT:FREQ?")
             freq = self.device.read_float()
         else:
+            if not 0.002 <= freq <= 20e3:
+                raise ValueError(f"0.002 <= freq <= 20000 (got {freq})")
             self.device.write(f"SOUR:{mod.value}:INT:FREQ {freq}")
         self._info("%s modulation frequency: %g", mod.name, freq)
         return freq
@@ -581,6 +583,8 @@ class AFG2105(AFG2005):
             self.device.write(b"COUN:GAT?")
             t = float(self.device.readline())
         else:
+            if t not in (0.01, 0.1, 1, 10):
+                raise ValueError(f"t must be one of [0.01, 0.1, 1, 10] (got {t})")
             self.device.write(f"COUN:GAT {t}")
         self._info("gate time %ss", t)
         return t
