@@ -972,18 +972,26 @@ class Keithley2000(SCPI):
         return value
 
     def status_register_enable(
-        self, register: Register, value: Optional[int] = None
+        self, register: Register, value: Optional[int | StatusValue] = None
     ) -> StatusValue:
         """Set or query the enable mask of status `register`.
 
         Queries the current value if `value` is None, otherwise sets it. Returns the
         queried value or the value passed in. `register` is a `Keithley2000.Register`
-        member; query returns the matching IntFlag value.
+        member; `value` is an int or flags of the matching register
+        (`MeasurementRegister`, `QuestionableRegister` or `OperationRegister`), the
+        result is always the flags.
         """
+        flags = register.get_type(self)
         if value is None:
             self.device.write(f":STAT:{register.value[0]}:ENAB?")
-            value = register.get_type(self)(self.device.read_int())
+            value = flags(self.device.read_int())
         else:
+            if isinstance(value, IntFlag) and not isinstance(value, flags):
+                raise ValueError(
+                    f"{register.name} needs {flags.__name__} flags, "
+                    f"valid: {[f.name for f in flags]}"
+                )
             self.device.write(f":STAT:{register.value[0]}:ENAB {int(value)}")
             value = register.get_type(self)(value)
         self._info("enable register %s value: %s", register.name, value)

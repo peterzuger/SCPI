@@ -339,6 +339,17 @@ class Keithley2000Test(unittest.TestCase):
         self.assertEqual(Keithley2000(dev).digits(F.Frequency), 5)
         self.assertEqual(Keithley2000(dev).range(F.VoltageAC), 10)
 
+    def test_status_register_enable(self):
+        K = Keithley2000
+        dev = LoopbackDevice()
+        dmm = K(dev)
+        flags = K.MeasurementRegister.ReadingAvailable | K.MeasurementRegister.BufferFull
+        self.assertEqual(dmm.status_register_enable(K.Register.Measurement, flags), flags)
+        self.assertEqual(dmm.status_register_enable(K.Register.Measurement, 32), 32)
+        with self.assertRaises(ValueError):
+            dmm.status_register_enable(K.Register.Operation, flags)
+        self.assertEqual(dev.written, [":STAT:MEAS:ENAB 544", ":STAT:MEAS:ENAB 32"])
+
     def test_trigger_count_query(self):
         for response, count in (("+9.9e37", 0), ("+1", 1), ("9999", 9999)):
             with self.subTest(response):
