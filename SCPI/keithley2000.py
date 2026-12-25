@@ -414,7 +414,9 @@ class Keithley2000(SCPI):
             data = self.device.read_string()
         else:
             if len(data) > 12:
-                raise ValueError(f"Text too long (max 12 characters)(got {len(data)})")
+                raise ValueError(f"text too long (max 12 characters, got {len(data)})")
+            if not data.isascii() or '"' in data:
+                raise ValueError(f"only ASCII characters without '\"' (got {data!r})")
             self.device.write(f':DISP:TEXT:DATA "{data}"')
         self._info("text: %s", data)
         return data
@@ -655,7 +657,7 @@ class Keithley2000(SCPI):
             window = self.device.read_float()
         else:
             if not 0.01 <= window <= 20:
-                raise ValueError(f"0.01 <= window <=  20 (got {window})")
+                raise ValueError(f"0.01 <= window <= 20 (got {window})")
             self.device.write(f":HOLD:WIND {window}")
         self._info("hold window: %g", window)
         return window
@@ -674,7 +676,7 @@ class Keithley2000(SCPI):
             count = self.device.read_int()
         else:
             if not 2 <= count <= 100:
-                raise ValueError(f"2 <= count <=  100 (got {count})")
+                raise ValueError(f"2 <= count <= 100 (got {count})")
             self.device.write(f":HOLD:COUN {count}")
         self._info("hold count: %d", count)
         return count
@@ -813,7 +815,7 @@ class Keithley2000(SCPI):
             digits = self.device.read_int()
         else:
             if not 4 <= digits <= 7:
-                raise ValueError(f"4 <= digits <=  7 (got {digits})")
+                raise ValueError(f"4 <= digits <= 7 (got {digits})")
             self.device.write(f":{function.value}:DIG {digits}")
         self._info("digits %s: %s", function.name, digits)
         return digits
@@ -911,7 +913,7 @@ class Keithley2000(SCPI):
             count = self.device.read_int()
         else:
             if not 1 <= count <= 100:
-                raise ValueError(f"1 <= count <=  100 (got {count})")
+                raise ValueError(f"1 <= count <= 100 (got {count})")
             self.device.write(f":{function.value}:AVER:COUN {count}")
         self._info("sense average count %s: %d", function.name, count)
         return count
@@ -1054,7 +1056,7 @@ class Keithley2000(SCPI):
             current = self.device.read_float()
         else:
             if not 0 <= current <= 1e-3:
-                raise ValueError(f"0 <= current <=  1e-3 (got {current})")
+                raise ValueError(f"0 <= current <= 1e-3 (got {current})")
             self.device.write(f":DIOD:CURR:RANG {current}")
         self._info("sense diode current: %g", current)
         return current
@@ -1553,7 +1555,7 @@ class Keithley2000(SCPI):
             delay = self.device.read_float()
         else:
             if not 0 <= delay <= 999999.999:
-                raise ValueError(f"0 <= delay <=  999999.999 (got {delay})")
+                raise ValueError(f"0 <= delay <= 999999.999 (got {delay})")
             self.device.write(f":TRIG:DEL {delay}")
         self._info("trigger delay %g", delay)
         return delay
@@ -1595,7 +1597,7 @@ class Keithley2000(SCPI):
             interval = self.device.read_float()
         else:
             if not 0.001 <= interval <= 999999.999:
-                raise ValueError(f"0.001 <= interval <=  999999.999 (got {interval})")
+                raise ValueError(f"0.001 <= interval <= 999999.999 (got {interval})")
             self.device.write(f":TRIG:TIM {interval:.3f}")
         self._info("trigger timer: %g", interval)
         return interval

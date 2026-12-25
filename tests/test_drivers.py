@@ -350,6 +350,16 @@ class Keithley2000Test(unittest.TestCase):
             dmm.status_register_enable(K.Register.Operation, flags)
         self.assertEqual(dev.written, [":STAT:MEAS:ENAB 544", ":STAT:MEAS:ENAB 32"])
 
+    def test_display_text(self):
+        for text in ("1234567890123", 'say "hi"', "Ä°Ω"):
+            dev = LoopbackDevice()
+            with self.subTest(text), self.assertRaises(ValueError):
+                Keithley2000(dev).display_text(text)
+            self.assertEqual(dev.written, [])
+        dev = LoopbackDevice()
+        Keithley2000(dev).display_text("HELLO")
+        self.assertEqual(dev.written, [':DISP:TEXT:DATA "HELLO"'])
+
     def test_trigger_count_query(self):
         for response, count in (("+9.9e37", 0), ("+1", 1), ("9999", 9999)):
             with self.subTest(response):
