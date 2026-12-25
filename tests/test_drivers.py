@@ -594,8 +594,22 @@ class AFG2005Test(unittest.TestCase):
 
     def test_apply_keeps_zero_offset(self):
         dev = LoopbackDevice()
-        AFG2005(dev).apply(AFG2005.Settings(AFG2005.Function.Square, 1e3, 2.0, 0.0))
+        AFG2005(dev).apply(AFG2005.Function.Square, 1e3, 2.0, 0.0)
         self.assertEqual(dev.written, ["SOUR:APPL:SQU 1000.0,2.0,0.0"])
+
+    def test_apply_arguments(self):
+        dev = LoopbackDevice()
+        afg = AFG2005(dev)
+        self.assertEqual(
+            afg.apply(AFG2005.Function.Ramp, amplitude=0.5),
+            AFG2005.Settings(AFG2005.Function.Ramp, None, 0.5, None),
+        )
+        self.assertEqual(dev.written, ["SOUR:APPL:RAMP ,0.5,"])
+        sine = AFG2005.Function.Sine
+        for kwargs in ({"frequency": 1e3}, {"function": sine, "amplitude": 30}):
+            with self.subTest(kwargs), self.assertRaises(ValueError):
+                afg.apply(**kwargs)
+        self.assertEqual(len(dev.written), 1)
 
 
 class AFG2112Test(unittest.TestCase):

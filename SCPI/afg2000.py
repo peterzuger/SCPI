@@ -130,23 +130,40 @@ class AFG2005(SCPI):
                 float(offset),
             )
 
-    def apply(self, function: Optional[Settings] = None) -> Settings:
+    def apply(
+        self,
+        function: Optional[Function] = None,
+        frequency: Optional[float] = None,
+        amplitude: Optional[float] = None,
+        offset: Optional[float] = None,
+    ) -> Settings:
         """Set or query function, frequency, amplitude and offset in one APPLy command.
 
-        Queries the current Settings if `function` is None, otherwise applies the given
-        Settings (changes the output signal). Returns the Settings (function, frequency,
-        amplitude, offset). With a high impedance `load` the query returns amplitude and
-        offset as values into 50 Ohm (half of what was set), see `amplitude`. Applying
-        settings also switches the output ON; use `function`, `frequency`, `amplitude`
-        and `offset` to change settings without enabling the output.
+        Queries the current settings if all arguments are None. Otherwise `function` is
+        needed; frequency (Hz), amplitude (Vpp) and offset (V) left None keep their
+        current value. Returns the Settings (function, frequency, amplitude, offset):
+        the queried ones, or the arguments passed in. With a high impedance `load` the
+        query returns amplitude and offset as values into 50 Ohm (half of what was
+        set), see `amplitude`. Applying settings also switches the output ON; use
+        `function`, `frequency`, `amplitude` and `offset` to change settings without
+        enabling the output.
         """
         if function is None:
+            if (frequency, amplitude, offset) != (None, None, None):
+                raise ValueError("function is needed to apply settings")
             self.device.write(b"SOUR:APPL?")
-            function = self.Settings.from_APPL(self.device.read_string())
+            settings = self.Settings.from_APPL(self.device.read_string())
         else:
-            self.device.write(f"SOUR:APPL:{function.apply()}")
-        self._info("configured as %s", function)
-        return function
+            if frequency is not None:
+                self._assert_frequency(frequency)
+            if amplitude is not None:
+                self._assert_amplitude(amplitude)
+            if offset is not None:
+                self._assert_offset(offset)
+            settings = self.Settings(function, frequency, amplitude, offset)
+            self.device.write(f"SOUR:APPL:{settings.apply()}")
+        self._info("configured as %s", settings)
+        return settings
 
     def function(self, function: Optional[Function] = None) -> Function:
         """Set or query the output waveform function.
