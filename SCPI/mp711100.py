@@ -7,6 +7,14 @@ from SCPI.device import SerialDevice
 
 
 class MP711127(SCPI):
+    """Multicomp Pro MP7111xx programmable DC power supply.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value.
+    Setters of `voltage`, `current` and the limits read the value back and return
+    that; they raise ValueError if the unit rejects the value.
+    """
+
     BAUDRATE = 115200  # only baudrate that seems to work (not documented)
     MAX_VOLTAGE = 30.0
     MAX_CURRENT = 5.0

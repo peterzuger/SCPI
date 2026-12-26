@@ -14,6 +14,9 @@ class SCPI:
 
     Implements the IEEE-488.2 common commands that almost all devices support,
     plus raw command access for anything not covered by a driver method.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value. Type hints give the expected types.
     """
 
     # names of methods the instrument model does not support

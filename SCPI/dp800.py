@@ -22,6 +22,11 @@ class DP800(SCPI):
 
     Generic driver: channels 1-3 are accepted and values are not range checked.
     Use a model subclass (e.g. `DP832`) to get channel and limit validation.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value.
+    `channel=None` uses the currently selected channel; passing a channel also
+    selects it on the instrument (see `select`).
     """
 
     BAUDRATE = 9600  # default baudrate

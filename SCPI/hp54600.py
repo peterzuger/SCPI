@@ -12,6 +12,14 @@ INF = float("9.9E+37")
 
 
 class HP54600(SCPI):
+    """HP/Agilent 54600 series oscilloscope.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value.
+    Methods noted as clamping accept out-of-range values: the scope clamps them
+    without an error, query again to see the value in use.
+    """
+
     BAUDRATE = 9600  # default baudrate
     CHANNELS = 2
     # display sources besides the channels

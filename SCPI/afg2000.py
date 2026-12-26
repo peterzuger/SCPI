@@ -9,6 +9,12 @@ from SCPI.device import SerialDevice
 
 
 class AFG2005(SCPI):
+    """GW Instek AFG-2000 series function generator.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value.
+    """
+
     BAUDRATE = 4_000_000  # USB device use max speed
     MAX_FREQUENCY = 5 * 10e5
     UNSUPPORTED = frozenset(

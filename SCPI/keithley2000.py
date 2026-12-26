@@ -10,6 +10,12 @@ INF = float("9.9E+37")
 
 
 class Keithley2000(SCPI):
+    """Keithley 2000 6½ digit multimeter.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value.
+    """
+
     BAUDRATE = 4800  # factory baudrate
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):

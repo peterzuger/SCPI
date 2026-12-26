@@ -24,6 +24,9 @@ class HP344xx(SCPI):
 
     Use the model classes `HP34401A` and `HP34410A`; they restrict the functions
     and values to what the model supports.
+
+    Set/query methods query the setting if its value argument is None, otherwise
+    set it, and return the queried or passed value.
     """
 
     class Function(Enum):
