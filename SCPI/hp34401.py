@@ -63,9 +63,7 @@ class HP34401A(HP344xx):
         (DATA:FEED).
 
         Without storage the readings can't be fetched, which is useful to only collect
-        `statistics()`. CONFigure and MEASure? enable it. Queries the current value if
-        `state` is None, otherwise sets it. Returns the queried value or the value
-        passed in.
+        `statistics()`. CONFigure and MEASure? enable it.
         """
         if state is None:
             state = self._query_string("DATA:FEED?") != ""

@@ -155,11 +155,7 @@ class MP711127(SCPI):
     # Output Commands
     def output(self, state: Optional[bool] = None) -> bool:
         """Turn the power supply output on/off or query its state (changes the
-        instrument output).
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        instrument output)."""
         if state is None:
             self.device.write(b"OUTP?")
             state = self.device.read_bool()
@@ -212,10 +208,6 @@ class MP711127(SCPI):
         0 to the model maximum (MP711131: 10 A). The unit lowers the setpoint to stay
         within its power rating (MP711131: about 310 W, so about 5.2 A at 60 V); the
         read back value shows it.
-
-        Queries the current value if `value` is None, otherwise sets it and reads it
-        back. Returns the queried or read back value; raises ValueError if the unit
-        rejects the value.
         """
         if value is None:
             self.device.write(b"CURR?")
@@ -230,10 +222,6 @@ class MP711127(SCPI):
         """Set or query the overcurrent protection limit in A.
 
         0 to the model maximum + 0.1 A (MP711131: 10.2 A).
-
-        Queries the current value if `value` is None, otherwise sets it and reads it
-        back. Returns the queried or read back value; raises ValueError if the unit
-        rejects the value.
         """
         if value is None:
             self.device.write(b"CURR:LIM?")
@@ -248,10 +236,6 @@ class MP711127(SCPI):
         """Set or query the output voltage setpoint in V; changes the output.
 
         0 to the model maximum (MP711131: 60 V).
-
-        Queries the current value if `value` is None, otherwise sets it and reads it
-        back. Returns the queried or read back value; raises ValueError if the unit
-        rejects the value.
         """
         if value is None:
             self.device.write(b"VOLT?")
@@ -266,10 +250,6 @@ class MP711127(SCPI):
         """Set or query the overvoltage protection limit in V.
 
         0 to the model maximum + 1 V (MP711131: 62 V).
-
-        Queries the current value if `value` is None, otherwise sets it and reads it
-        back. Returns the queried or read back value; raises ValueError if the unit
-        rejects the value.
         """
         if value is None:
             self.device.write(b"VOLT:LIM?")

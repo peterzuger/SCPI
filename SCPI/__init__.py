@@ -231,10 +231,8 @@ class SCPI:
     ) -> EventStatusRegister:
         """Set or query the Event Status Enable register mask (*ESE).
 
-        Enabled events set EventSummaryBit in the status byte. RequestControl (bit 1)
-        is only used by bus controllers, most instruments never set it. Queries the
-        current mask if `mask` is None, otherwise sets it. Returns the queried value
-        or the value passed in.
+        Enabled events set EventSummaryBit in the status byte. RequestControl (bit 1) is
+        only used by bus controllers, most instruments never set it.
         """
         if mask is None:
             self._write(b"*ESE?")
@@ -269,9 +267,7 @@ class SCPI:
     ) -> ServiceRequestRegister:
         """Set or query the Service Request Enable register mask (*SRE).
 
-        RequestService (bit 6) can't be enabled, the instrument ignores it. Queries the
-        current mask if `mask` is None, otherwise sets it. Returns the queried value or
-        the value passed in.
+        RequestService (bit 6) can't be enabled, the instrument ignores it.
         """
         if mask is None:
             self._write(b"*SRE?")

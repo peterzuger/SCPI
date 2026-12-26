@@ -288,9 +288,6 @@ class HP344xx(SCPI):
         The 34401A has no Capacitance and Temperature, the 34410A no VoltageRatio. A
         function change resets the math limits to 0 and on the 34410A switches peak
         detection off.
-
-        Queries the current value if `function` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if function is None:
             function = self.Function(self._query_string("FUNC?"))
@@ -317,9 +314,6 @@ class HP344xx(SCPI):
         VoltageAC, Current, CurrentAC, Resistance, FResistance, Frequency, Period and on
         the 34410A Capacitance; there Resistance and FResistance, and Frequency and
         Period, share one setting.
-
-        Queries the current value if `upper` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         command = self._range_command(function)
         if upper is None:
@@ -333,9 +327,6 @@ class HP344xx(SCPI):
         """Set or query autoranging of `function` (RANGe:AUTO).
 
         Same functions as `range`; setting a range turns it off.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         command = self._range_command(function)
         if state is None:
@@ -358,9 +349,6 @@ class HP344xx(SCPI):
         a settings conflict, select a `range` first. 34401A: Voltage, VoltageAC,
         Current, CurrentAC, Resistance, FResistance; 34410A: Voltage, Current,
         Resistance, FResistance. For Frequency and Period use `aperture`.
-
-        Queries the current value if `resolution` is None, otherwise sets it. Returns
-        the queried value or the value passed in.
         """
         self._assert_function(function, self.RESOLUTION_FUNCTIONS)
         if resolution is None:
@@ -377,9 +365,6 @@ class HP344xx(SCPI):
         100. Only for Voltage, Current, Resistance, FResistance and on the 34410A
         Temperature; the two resistance functions share one setting. On the 34410A
         setting it switches the function from aperture back to NPLC mode.
-
-        Queries the current value if `cycles` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         self._assert_function(function, self.NPLC_FUNCTIONS)
         if cycles is None:
@@ -404,9 +389,6 @@ class HP344xx(SCPI):
         (the meter rounds); setting it switches the function from NPLC to aperture mode
         (see `aperture_enabled`, `nplc` then still returns the old value). Other
         functions have no aperture.
-
-        Queries the current value if `seconds` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if seconds is None:
             F = self.Function
@@ -427,9 +409,6 @@ class HP344xx(SCPI):
         `bandwidth` is 3 (slow), 20 (medium) or 200 (fast). On the 34410A this sets the
         filter of VoltageAC and CurrentAC together and returns the VoltageAC value; use
         `ac_bandwidth()` for one function.
-
-        Queries the current value if `bandwidth` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if bandwidth is None:
             bandwidth = self._query_float("DET:BAND?")
@@ -444,9 +423,6 @@ class HP344xx(SCPI):
 
         On the 34410A this applies to all dc functions at once (dc voltage, dc current,
         resistance and temperature).
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("ZERO:AUTO?")
@@ -467,8 +443,6 @@ class HP344xx(SCPI):
         """Set or query the automatic dc voltage input impedance (INPut:IMPedance:AUTO).
 
         False: 10 MOhm on all ranges. True: >10 GOhm on the 100 mV to 10 V ranges.
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("INP:IMP:AUTO?")
@@ -498,8 +472,7 @@ class HP344xx(SCPI):
     def math_function(self, function: Optional[Math] = None) -> Math:
         """Set or query the math function (CALCulate:FUNCtion).
 
-        Queries the current value if `function` is None, otherwise sets it. Returns the
-        queried value or the value passed in. Enable it with `math_state(True)`.
+        Enable it with `math_state(True)`.
         """
         if function is None:
             function = self.Math(self._query("CALC:FUNC?"))
@@ -515,9 +488,6 @@ class HP344xx(SCPI):
         reference, the 34410A keeps them. The limits are kept on both. Not available for
         Continuity and Diode (-221 Settings conflict), dB and dBm only for voltage
         functions.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("CALC:STAT?")
@@ -548,9 +518,6 @@ class HP344xx(SCPI):
         the manual the first reading is used if no value is set. On the 34410A it can be
         set at any time and is not measured automatically (0 after a reset); prefer
         `null()` and `null_value()` there.
-
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if value is None:
             value = self._query_float("CALC:NULL:OFFS?")
@@ -565,9 +532,6 @@ class HP344xx(SCPI):
 
         -200 to 200. On the 34401A enabling `math_state` clears it to 0, so select and
         enable the dB function first; the 34410A accepts it at any time and keeps it.
-
-        Queries the current value if `dbm` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if dbm is None:
             dbm = self._query_float("CALC:DB:REF?")
@@ -583,9 +547,6 @@ class HP344xx(SCPI):
 
         50, 75, 93, 110, 124, 125, 135, 150, 250, 300, 500, 600 (default), 800, 900,
         1000, 1200 or 8000. Stored in non-volatile memory.
-
-        Queries the current value if `ohms` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if ohms is None:
             ohms = self._query_float("CALC:DBM:REF?")
@@ -604,9 +565,6 @@ class HP344xx(SCPI):
         limits are reset to 0 by a function change, `reset()` and power on; the meter
         doesn't check that the lower limit is below the upper one. Can be set while math
         is off.
-
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if value is None:
             value = self._query_float("CALC:LIM:LOW?")
@@ -619,14 +577,8 @@ class HP344xx(SCPI):
         """Set or query the upper limit of the `Math.Limit` function
         (CALCulate:LIMit:UPPer).
 
-        A reading above the limit sets `QuestionableRegister.LimitFailHigh`. In the unit
-        of the function, 0 to +/-120 % of its highest range (e.g. +/-1200 V). Both
-        limits are reset to 0 by a function change, `reset()` and power on; the meter
-        doesn't check that the lower limit is below the upper one. Can be set while math
-        is off.
-
-        Queries the current value if `value` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        A reading above the limit sets `QuestionableRegister.LimitFailHigh`. Range and
+        behavior as for `limit_lower`.
         """
         if value is None:
             value = self._query_float("CALC:LIM:UPP?")
@@ -647,9 +599,6 @@ class HP344xx(SCPI):
         Immediate: measure at once. Bus: wait for `trigger()` (*TRG) after `initiate()`;
         `read()` doesn't work with Bus. External: wait for a pulse at the external
         trigger input.
-
-        Queries the current value if `source` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if source is None:
             source = self.TriggerSource(self._query("TRIG:SOUR?"))
@@ -662,9 +611,7 @@ class HP344xx(SCPI):
         """Set or query the delay between the trigger and each sample in s
         (TRIGger:DELay).
 
-        Setting a delay turns the automatic delay off. Queries the current value if
-        `seconds` is None, otherwise sets it (0 to 3600). Returns the queried value or
-        the value passed in.
+        0 to 3600. Setting a delay turns the automatic delay off.
         """
         if seconds is None:
             seconds = self._query_float("TRIG:DEL?")
@@ -675,11 +622,7 @@ class HP344xx(SCPI):
         return seconds
 
     def trigger_delay_auto(self, state: Optional[bool] = None) -> bool:
-        """Set or query the automatic trigger delay (TRIGger:DELay:AUTO).
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the automatic trigger delay (TRIGger:DELay:AUTO)."""
         if state is None:
             state = self._query_bool("TRIG:DEL:AUTO?")
         else:
@@ -691,9 +634,8 @@ class HP344xx(SCPI):
         """Set or query the number of triggers before the meter returns to idle
         (TRIGger:COUNt).
 
-        Queries the current value if `count` is None, otherwise sets it: 1 to 50000,
-        or 0 (math.inf works as well) to trigger until `abort()`. Returns the queried
-        value or the value passed in, 0 for infinite.
+        1 to 50000, or 0 (math.inf works as well) to trigger until `abort()`. Returns 0
+        for infinite.
         """
         if count is None:
             value = self._query_float("TRIG:COUN?")
@@ -716,9 +658,6 @@ class HP344xx(SCPI):
 
         1 to 50000; for `initiate()` the 34401A stores at most 512 readings (sample
         count times trigger count).
-
-        Queries the current value if `count` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if count is None:
             count = self._query_int("SAMP:COUN?")
@@ -736,11 +675,7 @@ class HP344xx(SCPI):
 
     # Display
     def display(self, state: Optional[bool] = None) -> bool:
-        """Turn the front panel display on/off or query it (DISPlay).
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Turn the front panel display on/off or query it (DISPlay)."""
         if state is None:
             state = self._query_bool("DISP?")
         else:
@@ -751,9 +686,7 @@ class HP344xx(SCPI):
     def display_text(self, text: Optional[str] = None) -> str:
         """Show a message on the front panel or query it (DISPlay:TEXT).
 
-        The display shows up to 12 characters. Queries the current value if `text` is
-        None, otherwise sets it. Returns the queried value or the value passed in. Clear
-        it with `display_text_clear()`.
+        The display shows up to 12 characters. Clear it with `display_text_clear()`.
         """
         if text is None:
             text = self._query_string("DISP:TEXT?")
@@ -799,8 +732,7 @@ class HP344xx(SCPI):
     def beeper(self, state: Optional[bool] = None) -> bool:
         """Enable, disable or query the beeper (SYSTem:BEEPer:STATe).
 
-        Queries the current value if `state` is None, otherwise sets it. Stored in
-        non-volatile memory. Returns the queried value or the value passed in.
+        Stored in non-volatile memory.
         """
         if state is None:
             state = self._query_bool("SYST:BEEP:STAT?")
@@ -820,9 +752,6 @@ class HP344xx(SCPI):
         (*PSC).
 
         Stored in non-volatile memory.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if state is None:
             state = self._query_bool("*PSC?")
@@ -853,9 +782,6 @@ class HP344xx(SCPI):
         The 34401A only uses VoltageOverload (also for frequency, period, diode and
         ratio), CurrentOverload, ResistanceOverload, LimitFailLow and LimitFailHigh, the
         other flags belong to the 34410A.
-
-        Queries the current value if `mask` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if mask is None:
             mask = self.QuestionableRegister(self._query_int("STAT:QUES:ENAB?"))
@@ -881,8 +807,7 @@ class HP344xx(SCPI):
 
         The 34401A only sets QuestionableSummaryBit, MessageAvailable, EventSummaryBit
         and RequestService, the 34410A also ErrorAvailable and OperationSummaryBit.
-        RequestService can't be enabled. Queries the current mask if `mask` is None,
-        otherwise sets it. Returns the queried value or the value passed in.
+        RequestService can't be enabled.
         """
         return super().service_request_enable(mask)
 

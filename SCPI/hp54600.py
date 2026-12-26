@@ -75,10 +75,8 @@ class HP54600(SCPI):
     ) -> SCPI.ServiceRequestRegister:
         """Set or query the Service Request Enable register mask (*SRE).
 
-        Only MessageAvailable and EventSummaryBit can be enabled, the other bits are
-        not used by these scopes and are ignored (read back to check). Queries the
-        current mask if `mask` is None, otherwise sets it. Returns the queried value or
-        the value passed in.
+        Only MessageAvailable and EventSummaryBit can be enabled, the other bits are not
+        used by these scopes and are ignored (read back to check).
         """
         return super().service_request_enable(mask)
 
@@ -152,9 +150,6 @@ class HP54600(SCPI):
 
         The 54600B (firmware A.01.33) switches dither on again while it acquires: OFF
         only holds while the scope is stopped (`stop`), the next `run` turns it on.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if state is None:
             self.device.write(":DITH?")
@@ -179,11 +174,7 @@ class HP54600(SCPI):
         return pmem
 
     def menu(self, menu: Optional[int] = None):
-        """Set or query the displayed front-panel menu page (0-16).
-
-        Queries the current value if `menu` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the displayed front-panel menu page (0-16)."""
         if menu is None:
             self.device.write(b":MENU?")
             menu = self.device.read_int()
@@ -298,11 +289,7 @@ class HP54600(SCPI):
 
     # ACQuire commands
     def acquire_complete(self, crit: Optional[int] = None):
-        """Set or query the acquisition completion criterion in percent (0-100).
-
-        Queries the current value if `crit` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the acquisition completion criterion in percent (0-100)."""
         if crit is None:
             self.device.write(b":ACQ:COMP?")
             crit = self.device.read_int()
@@ -315,9 +302,6 @@ class HP54600(SCPI):
 
     def acquire_count(self, count: Optional[int] = None):
         """Set or query the number of averages in Average acquire mode (8, 64 or 256).
-
-        Queries the current value if `count` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if count is None:
             self.device.write(b":ACQ:COUN?")
@@ -349,11 +333,7 @@ class HP54600(SCPI):
         Average = "AVER"
 
     def acquire_type(self, t: Optional[AcquireType] = None):
-        """Set or query the acquisition mode (`AcquireType`: Normal, Peak, Average).
-
-        Queries the current value if `t` is None, otherwise sets it. Returns the queried
-        value or the value passed in.
-        """
+        """Set or query the acquisition mode (`AcquireType`: Normal, Peak, Average)."""
         if t is None:
             self.device.write(b":ACQ:TYPE?")
             t = self.AcquireType(self.device.readline())
@@ -414,8 +394,7 @@ class HP54600(SCPI):
         """Set or query the edges used for the delay measurement.
 
         Takes a list of two `DelayParameter`, for channel 1 and channel 2: the edge
-        number (1-5) and its `Slope`. Queries the current value if `edges` is None,
-        otherwise sets it. Returns the queried value or the value passed in.
+        number (1-5) and its `Slope`.
         """
         if edges is None:
             self.device.write(b":MEAS:DEF? DEL")
@@ -442,11 +421,7 @@ class HP54600(SCPI):
 
     def measurement_thresholds(self, thresholds: Optional[Thresholds] = None):
         """Set or query the measurement threshold mode (`Thresholds`: T1090, T2080,
-        Voltage).
-
-        Queries the current value if `thresholds` is None, otherwise sets it. Returns
-        the queried value or the value passed in.
-        """
+        Voltage)."""
         if thresholds is None:
             self.device.write(b":MEAS:THR?")
             thresholds = self.Thresholds(self.device.readline())
@@ -491,10 +466,7 @@ class HP54600(SCPI):
     def measurement_marker(self, marker: Marker, position: Optional[float] = None):
         """Set or query the position of a measurement marker (`Marker` enum).
 
-        Time markers in s, voltage markers in V. Values out of range are clamped by the
-        scope without an error, query again to see the value in use. Queries the current
-        value if `position` is None, otherwise sets it. Returns the queried value or the
-        value passed in.
+        Time markers in s, voltage markers in V. Clamps out-of-range values.
         """
         if position is None:
             self.device.write(f":MEAS:{marker.value}?")
@@ -545,11 +517,7 @@ class HP54600(SCPI):
         self.device.write(b":MEAS:SET360")
 
     def measurement_show(self, state: Optional[bool] = None):
-        """Set or query whether measurement markers are shown on the display.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query whether measurement markers are shown on the display."""
         if state is None:
             self.device.write(b":MEAS:SHOW?")
             state = self.device.read_bool()
@@ -559,11 +527,7 @@ class HP54600(SCPI):
         return state
 
     def measurement_source(self, channel: Optional[int] = None):
-        """Set or query the channel used as the measurement source.
-
-        Queries the current value if `channel` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the channel used as the measurement source."""
         if channel is None:
             self.device.write(b":MEAS:SOUR?")
             channel = int(self.device.readline().strip()[4:])
@@ -625,11 +589,7 @@ class HP54600(SCPI):
             raise ValueError(f"channel {channel} invalid for selected function")
 
     def channel_BWlimit(self, channel: int, state: Optional[bool] = None):
-        """Set or query the bandwidth limit filter of channel 1 or 2.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the bandwidth limit filter of channel 1 or 2."""
         # The bandwidth limit filter can be used on channels 1 and 2.
         self._assert_channel(channel, 2)
 
@@ -650,11 +610,7 @@ class HP54600(SCPI):
         self, channel: int, coupling: Optional[ChannelCoupling] = None
     ):
         """Set or query the input coupling of a channel (`ChannelCoupling`: AC, DC,
-        GND).
-
-        Queries the current value if `coupling` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        GND)."""
         self._assert_channel(channel)
 
         if coupling is None:
@@ -666,11 +622,7 @@ class HP54600(SCPI):
         return coupling
 
     def channel_invert(self, channel: int, state: Optional[bool] = None):
-        """Set or query signal inversion of channel 1 or 2.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query signal inversion of channel 1 or 2."""
         # You can set the inversion for channels 1 and 2.
         self._assert_channel(channel, 2)
 
@@ -690,10 +642,8 @@ class HP54600(SCPI):
     def channel_math(self, math: Optional[MathMode] = None):
         """Set or query the channel math function (`MathMode`: Off, Plus, Subtract).
 
-        Queries the current value if `math` is None, otherwise sets it. Returns the
-        queried value or the value passed in. Some firmware (e.g. 54600B A.01.33) only
-        answers the query and rejects setting it with "Undefined header"; use the front
-        panel there.
+        Some firmware (e.g. 54600B A.01.33) only answers the query and rejects setting
+        it with "Undefined header"; use the front panel there.
         """
         if math is None:
             self.device.write(b":CHAN:MATH?")
@@ -706,11 +656,7 @@ class HP54600(SCPI):
     def channel_offset(self, channel: int, offset: Optional[float] = None):
         """Set or query the vertical offset of a channel in V.
 
-        Values out of range are clamped by the scope without an error, query again to
-        see the value in use.
-
-        Queries the current value if `offset` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Clamps out-of-range values.
         """
         self._assert_channel(channel)
 
@@ -730,11 +676,7 @@ class HP54600(SCPI):
     def channel_probe(
         self, channel: int, attenuation: Optional[ProbeAttenuation] = None
     ):
-        """Set or query the probe attenuation of a channel (`ProbeAttenuation`).
-
-        Queries the current value if `attenuation` is None, otherwise sets it. Returns
-        the queried value or the value passed in.
-        """
+        """Set or query the probe attenuation of a channel (`ProbeAttenuation`)."""
         self._assert_channel(channel)
 
         if attenuation is None:
@@ -749,11 +691,7 @@ class HP54600(SCPI):
         """Set or query the full-scale vertical range of a channel in V (8 times the
         V/div).
 
-        Values out of range are clamped by the scope without an error, query again to
-        see the value in use.
-
-        Queries the current value if `r` is None, otherwise sets it. Returns the queried
-        value or the value passed in.
+        Clamps out-of-range values.
         """
         self._assert_channel(channel)
 
@@ -774,11 +712,7 @@ class HP54600(SCPI):
         return self.device.readline()
 
     def channel_vernier(self, channel: int, state: Optional[bool] = None):
-        """Set or query the vernier (fine vertical adjustment) of channel 1 or 2.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the vernier (fine vertical adjustment) of channel 1 or 2."""
         # You may select VERNier for channels 1 and 2.
         self._assert_channel(channel, 2)
 
@@ -794,11 +728,7 @@ class HP54600(SCPI):
     def timebase_delay(self, delay: Optional[float] = None):
         """Set or query the timebase delay (trigger to reference point) in s.
 
-        Values out of range are clamped by the scope without an error, query again to
-        see the value in use.
-
-        Queries the current value if `delay` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
+        Clamps out-of-range values.
         """
         if delay is None:
             self.device.write(b":TIM:DEL?")
@@ -816,11 +746,7 @@ class HP54600(SCPI):
 
     def timebase_mode(self, mode: Optional[TimebaseMode] = None):
         """Set or query the timebase mode (`TimebaseMode`: Normal, Delayed, XY,
-        Rolling).
-
-        Queries the current value if `mode` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        Rolling)."""
         if mode is None:
             self.device.write(b":TIM:MODE?")
             mode = self.TimebaseMode(self.device.readline())
@@ -833,10 +759,8 @@ class HP54600(SCPI):
         """Set or query the full-scale horizontal time range in s.
 
         10 times the time per division: 20e-9 to 50 (54610: from 10e-9); values outside
-        are rejected, the scope would clamp them without an error. The scope selects
-        the nearest available time base, query again to see it. Queries the current
-        value if `r` is None, otherwise sets it. Returns the queried value or the value
-        passed in.
+        are rejected, the scope would clamp them without an error. The scope selects the
+        nearest available time base, query again to see it.
         """
         if r is None:
             self.device.write(b":TIM:RANG?")
@@ -856,11 +780,7 @@ class HP54600(SCPI):
 
     def timebase_reference(self, ref: Optional[TimebaseReference] = None):
         """Set or query the timebase reference position (`TimebaseReference`: Left,
-        Center, Right).
-
-        Queries the current value if `ref` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        Center, Right)."""
         if ref is None:
             self.device.write(b":TIM:REF?")
             ref = self.TimebaseReference(self.device.readline())
@@ -877,11 +797,7 @@ class HP54600(SCPI):
         return self.device.readline()
 
     def timebase_vernier(self, state: Optional[bool] = None):
-        """Set or query the timebase vernier (fine horizontal adjustment).
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the timebase vernier (fine horizontal adjustment)."""
         if state is None:
             self.device.write(b":TIM:VERN?")
             state = self.device.read_bool()
@@ -903,9 +819,6 @@ class HP54600(SCPI):
 
         AutoLevel and Auto trigger by themselves when no trigger event comes. Normal,
         Single and TV wait for a trigger event.
-
-        Queries the current value if `mode` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if mode is None:
             self.device.write(b":TRIG:MODE?")
@@ -918,9 +831,7 @@ class HP54600(SCPI):
     def trigger_source(self, source: Optional[str] = None) -> str:
         """Set or query the trigger source.
 
-        "CHAN1", "CHAN2", "EXT" or "LINE"; on the 54601/02 "CHAN1" to "CHAN4" or
-        "LINE". Queries the current value if `source` is None, otherwise sets it.
-        Returns the queried value or the value passed in.
+        "CHAN1", "CHAN2", "EXT" or "LINE"; on the 54601/02 "CHAN1" to "CHAN4" or "LINE".
         """
         if source is None:
             self.device.write(b":TRIG:SOUR?")
@@ -938,9 +849,7 @@ class HP54600(SCPI):
     def trigger_level(self, level: Optional[float] = None) -> float:
         """Set or query the trigger level in V.
 
-        Values out of range are clamped by the scope without an error, query again to
-        see the value in use. Queries the current value if `level` is None, otherwise
-        sets it. Returns the queried value or the value passed in.
+        Clamps out-of-range values.
         """
         if level is None:
             self.device.write(b":TRIG:LEV?")
@@ -951,11 +860,7 @@ class HP54600(SCPI):
         return level
 
     def trigger_slope(self, slope: Optional[Slope] = None) -> Slope:
-        """Set or query the trigger slope (`Slope`: Positive or Negative edge).
-
-        Queries the current value if `slope` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the trigger slope (`Slope`: Positive or Negative edge)."""
         if slope is None:
             self.device.write(b":TRIG:SLOP?")
             slope = {"POS": self.Slope.Positive, "NEG": self.Slope.Negative}[
@@ -999,11 +904,7 @@ class HP54600(SCPI):
         return data
 
     def trace_mode(self, trace: int, state: Optional[bool] = None):
-        """Set or query whether trace memory `trace` (1-100) is displayed.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query whether trace memory `trace` (1-100) is displayed."""
         self._assert_trace(trace)
 
         if state is None:
@@ -1026,11 +927,7 @@ class HP54600(SCPI):
 
     # DISPlay commands
     def display_connect(self, state: Optional[bool] = None):
-        """Set or query whether displayed sample points are connected with lines.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query whether displayed sample points are connected with lines."""
         if state is None:
             self.device.write(b":DISP:CONN?")
             state = self.device.read_bool()
@@ -1062,11 +959,7 @@ class HP54600(SCPI):
         return data
 
     def display_row(self, row: Optional[int] = None):
-        """Set or query the text row (1-20) used for subsequent `display_line` calls.
-
-        Queries the current value if `row` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the text row (1-20) used for subsequent `display_line` calls."""
         if row is None:
             self.device.write(b":DISP:ROW?")
             row = self.device.read_int()
@@ -1079,9 +972,6 @@ class HP54600(SCPI):
 
     def display_column(self, col: Optional[int] = None):
         """Set or query the text column (0-63) used for subsequent `display_line` calls.
-
-        Queries the current value if `col` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if col is None:
             self.device.write(b":DISP:COL?")
@@ -1115,11 +1005,7 @@ class HP54600(SCPI):
         TV = "TV"
 
     def display_grid(self, grid: Optional[GridType] = None):
-        """Set or query the display graticule (`GridType`: On, Off, Simple, TV).
-
-        Queries the current value if `grid` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the display graticule (`GridType`: On, Off, Simple, TV)."""
         if grid is None:
             self.device.write(b":DISP:GRID?")
             grid = self.GridType(self.device.readline())
@@ -1129,11 +1015,7 @@ class HP54600(SCPI):
         return grid
 
     def display_inverse(self, inverse: Optional[bool] = None):
-        """Set or query whether subsequently written display text is shown inverse.
-
-        Queries the current value if `inverse` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query whether subsequently written display text is shown inverse."""
         if inverse is None:
             self.device.write(b":DISP:INV?")
             inverse = self.device.read_bool()
@@ -1143,11 +1025,7 @@ class HP54600(SCPI):
         return inverse
 
     def display_pixel(self, xy: tuple[int, int], intensity: Optional[int] = None):
-        """Set or query the intensity of the display pixel at `xy` (x, y).
-
-        Queries the current value if `intensity` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the intensity of the display pixel at `xy` (x, y)."""
         if intensity is None:
             self.device.write(f":DISP:PIX? {xy[0]},{xy[1]}")
             intensity = self.device.read_int()
@@ -1163,11 +1041,7 @@ class HP54600(SCPI):
 
     def waveform_byteorder(self, order: Optional[ByteOrder] = None):
         """Set or query the byte order of WORD waveform data (`ByteOrder`: LSBfirst,
-        MSBfirst).
-
-        Queries the current value if `order` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        MSBfirst)."""
         if order is None:
             self.device.write(b":WAV:BYT?")
             order = self.ByteOrder(self.device.readline())
@@ -1202,9 +1076,6 @@ class HP54600(SCPI):
 
     def waveform_format(self, form: Optional[WaveformFormat] = None):
         """Set or query the waveform data format (`WaveformFormat`: Ascii, Word, Byte).
-
-        Queries the current value if `form` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         if form is None:
             self.device.write(b":WAV:FORM?")
@@ -1217,10 +1088,8 @@ class HP54600(SCPI):
     def waveform_points(self, points: Optional[int] = None):
         """Set or query the number of points returned by `waveform_data`.
 
-        Queries the current value if `points` is None, otherwise sets it. Returns the
-        queried value or the value passed in. The channel selected with
-        `waveform_source` must be turned on, the instrument doesn't answer the query
-        otherwise.
+        The channel selected with `waveform_source` must be turned on, the instrument
+        doesn't answer the query otherwise.
         """
         if points is None:
             self.device.write(b":WAV:POIN?")
@@ -1274,11 +1143,7 @@ class HP54600(SCPI):
 
     def waveform_source(self, source: Optional[int] = None, function: bool = False):
         """Set or query the channel (or function if `function=True`) used as waveform
-        source.
-
-        Queries the current value if `source` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        source."""
         if source is None:
             self.device.write(f':WAV:SOUR{":FUNC" if function else ""}?')
             source = int(self.device.readline().strip()[4:])
@@ -1412,8 +1277,6 @@ class HP54601(HP54600):
         """Set or query the vertical range of a channel (1-4).
 
         Channels 1-2: full-scale range in V. Channels 3-4: `ChannelRange` (Low, High).
-        Queries the current value if `r` is None, otherwise sets it. Returns the queried
-        value or the value passed in.
         """
         self._assert_channel(channel)
 
@@ -1449,11 +1312,7 @@ class HP54610(HP54600):
 
     def channel_input(self, channel: int, impedance: Optional[Impedance] = None):
         """Set or query the input impedance of a channel (`Impedance`: Fifty = 50 Ohm,
-        High = 1 MOhm).
-
-        Queries the current value if `impedance` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        High = 1 MOhm)."""
         self._assert_channel(channel)
 
         if impedance is None:
@@ -1471,9 +1330,6 @@ class HP54610(HP54600):
     # For the 54610, 54615 and 54616 oscilloscopes
     def probe_mode(self, channel: int, mode: Optional[PMode] = None):
         """Set or query the probe attenuation mode of a channel (`PMode`: Manual, Auto).
-
-        Queries the current value if `mode` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
         """
         self._assert_channel(channel)
 
@@ -1494,11 +1350,7 @@ class HP54610(HP54600):
 
     # For the 54610, 54615 and 54616 oscilloscopes
     def channel_protect(self, channel: int, state: Optional[bool] = None):
-        """Set or query the 50 Ohm input overload protection of a channel.
-
-        Queries the current value if `state` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the 50 Ohm input overload protection of a channel."""
         self._assert_channel(channel)
 
         if state is None:
@@ -1513,8 +1365,7 @@ class HP54610(HP54600):
     def channel_skew(self, channel: int, skew: Optional[float] = None):
         """Set or query the channel 2 skew (delay relative to channel 1) in s.
 
-        Only channel 2 is allowed. Queries the current value if `skew` is None,
-        otherwise sets it. Returns the queried value or the value passed in.
+        Only channel 2 is allowed.
         """
         if channel != 2:
             raise ValueError("channel skew only applicable to channel 2")
@@ -1542,11 +1393,7 @@ class HP54616C(HP54610):
 
     # This command is only valid for 54616C
     def display_palette(self, palette: Optional[Palette] = None):
-        """Set or query the color palette of the display (`Palette` enum).
-
-        Queries the current value if `palette` is None, otherwise sets it. Returns the
-        queried value or the value passed in.
-        """
+        """Set or query the color palette of the display (`Palette` enum)."""
         if palette is None:
             self.device.write(b":DISP:PAL?")
             palette = self.Palette(self.device.readline())
