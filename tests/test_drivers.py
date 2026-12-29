@@ -606,6 +606,27 @@ class Keithley2000Test(unittest.TestCase):
         Keithley2000(dev).synchronize()
         self.assertEqual(dev.written, [])
 
+    @mock.patch("SCPI.keithley2000.time.sleep")
+    @mock.patch("SCPI.keithley2000.time.monotonic")
+    def test_command_interval(self, monotonic, sleep):
+        with mock.patch("serial.Serial"):
+            dmm = Keithley2000(SerialDevice("/dev/null", 19200))
+        # time before and after each write
+        monotonic.side_effect = [100.0, 100.0, 100.01, 100.06, 100.2, 100.2]
+        dmm.abort()  # long after the start, no wait
+        dmm.abort()  # 10 ms after the previous one, waits the rest
+        dmm.abort()  # long enough after the previous one
+        sleep.assert_called_once()
+        self.assertAlmostEqual(sleep.call_args.args[0], 0.04)
+
+    @mock.patch("SCPI.keithley2000.time.sleep")
+    def test_command_interval_not_serial(self, sleep):
+        dmm = Keithley2000(LoopbackDevice())
+        dmm.abort()
+        dmm.abort()
+        sleep.assert_not_called()
+        self.assertEqual(dmm.device.written, [":ABOR", ":ABOR"])
+
     def test_nplc(self):
         F = Keithley2000.Function
         dev = LoopbackDevice({":VOLT:DC:NPLC?": "+1.000000E+01"})

@@ -6,6 +6,7 @@ from typing import Optional
 
 from SCPI import SCPI
 from SCPI.device import SerialDevice
+from SCPI.device.util import Missing
 
 INF = float("9.9E+37")
 
@@ -20,9 +21,24 @@ class Keithley2000(SCPI):
     BAUDRATE = 4800  # factory baudrate
     # s to wait for the answer to Ctrl-C, it comes after a running measurement
     CLEAR_TIMEOUT = 10.0
+    # s between two commands over RS-232: without a handshake the meter loses or
+    # garbles commands that come back to back while it measures continuously
+    # (802 RS-232 Overrun, 800 RS-232 Framing Error)
+    COMMAND_INTERVAL = 0.05
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
+        self._last_write = 0.0
         super().__init__(device, baudrate=baudrate, **kwargs)
+
+    def _write(self, command: str | bytes, end=Missing):
+        """Write `command`, at least `COMMAND_INTERVAL` after the previous one over
+        RS-232."""
+        if isinstance(self.device, SerialDevice):
+            wait = self._last_write + self.COMMAND_INTERVAL - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+        super()._write(command, end=end)
+        self._last_write = time.monotonic()
 
     def synchronize(self):
         """Discard late responses after a communication error.
