@@ -17,7 +17,7 @@ connection/cleanup). You can pass either a device path (Serial) or an
 IP/hostname (TCP).
 
 ```python
-from SCPI import Keithley2000
+from SCPI.keithley2000 import Keithley2000
 
 # Connect to a Multimeter via Serial (e.g., USB-TTL)
 with Keithley2000('/dev/ttyUSB0') as dmm:
