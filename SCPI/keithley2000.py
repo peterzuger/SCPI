@@ -118,11 +118,11 @@ class Keithley2000(SCPI):
         measurement, `hold_state`, waiting for a trigger), and the meter answers nothing
         else meanwhile. If that takes longer than the connection timeout the call fails
         and the meter stays blocked until the reading comes; with hold on and an
-        unstable input it never comes, then only `scpi_write("\\x03")` (Ctrl-C) followed
-        by `disconnect` frees it. Raises ValueError after the timeout if there is no
-        valid reading, e.g. after changing the configuration, `continuous(False)` or
-        `sample_count` while idle (`data` still returns the last reading then). Returns
-        the CALC1 result while `calculate_state(1)` is on, `data` the raw reading.
+        unstable input it never comes, then `synchronize` frees it. Raises ValueError
+        after the timeout if there is no valid reading, e.g. after changing the
+        configuration, `continuous(False)` or `sample_count` while idle (`data` still
+        returns the last reading then). Returns the CALC1 result while
+        `calculate_state(1)` is on, `data` the raw reading.
         """
         self._info("fetch")
         self._write(b":FETC?")
@@ -701,8 +701,8 @@ class Keithley2000(SCPI):
         With hold on a reading is only released after `hold_count` consecutive
         readings are within `hold_window` percent of the first one. `fetch` waits for
         such a reading: with an unstable input it never returns and the meter answers
-        nothing until `scpi_write("\\x03")` (Ctrl-C) is sent, then `disconnect`.
-        `data` returns the last released reading without waiting.
+        nothing until `synchronize`, which keeps hold on, so switch it off before the
+        next `fetch`. `data` returns the last released reading without waiting.
         """
         if state is None:
             self._write(b":HOLD:STAT?")
