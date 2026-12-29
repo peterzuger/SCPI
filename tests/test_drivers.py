@@ -577,6 +577,14 @@ class Keithley2000Test(unittest.TestCase):
         dmm = Keithley2000(dev)
         self.assertEqual(dmm.threshold(Keithley2000.Function.Frequency), 10)
 
+    def test_nplc(self):
+        F = Keithley2000.Function
+        dev = LoopbackDevice({":VOLT:DC:NPLC?": "+1.000000E+01"})
+        dmm = Keithley2000(dev)
+        self.assertEqual(dmm.nplc(F.Voltage), 10)
+        dmm.nplc(F.Resistance, 0.2)
+        self.assertEqual(dev.written, [":VOLT:DC:NPLC?", ":RES:NPLC 0.2"])
+
     def test_calculate_limit_immediate(self):
         dev = LoopbackDevice()
         Keithley2000(dev).calculate_limit_immediate(3)

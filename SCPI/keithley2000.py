@@ -798,12 +798,12 @@ class Keithley2000(SCPI):
         """
         self._assert_sense_function(function)
         if cycles is None:
-            self.device.write(f"{function.value}:NPLC?")
+            self.device.write(f":{function.value}:NPLC?")
             cycles = self.device.read_float()
         else:
             if not 0.01 <= cycles <= 10:
                 raise ValueError(f"0.01 <= cycles <= 10 (got {cycles})")
-            self.device.write(f"{function.value}:NPLC {cycles}")
+            self.device.write(f":{function.value}:NPLC {cycles}")
         self._info("Number of Power Line Cycles %s: %g", function.name, cycles)
         return cycles
 
