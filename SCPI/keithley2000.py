@@ -81,11 +81,44 @@ class Keithley2000(SCPI):
         Diode = "DIOD"
         Continuity = "CONT"
 
+    FUNCTIONS = frozenset(Function)
+    # unit of the readings; Temperature as set with temperature_unit
+    UNITS = {
+        Function.Current: "A",
+        Function.CurrentAC: "A",
+        Function.Voltage: "V",
+        Function.VoltageAC: "V",
+        Function.Resistance: "Ω",
+        Function.FResistance: "Ω",
+        Function.Period: "s",
+        Function.Frequency: "Hz",
+        Function.Temperature: "°C",
+        Function.Diode: "V",
+        Function.Continuity: "Ω",
+    }
     # functions with a range, and with relative mode and digits
     RANGE_FUNCTIONS = frozenset(
         {Function.Current, Function.CurrentAC, Function.Voltage, Function.VoltageAC,
          Function.Resistance, Function.FResistance}
     )  # fmt: skip
+    # nominal ranges of the RANGE_FUNCTIONS, ascending; a query of the top range
+    # returns 1010 V, 757.5 V, 3.1 A or 120 MOhm
+    RANGES = {
+        Function.Voltage: (0.1, 1, 10, 100, 1000),
+        Function.VoltageAC: (0.1, 1, 10, 100, 750),
+        Function.Current: (0.01, 0.1, 1, 3),
+        Function.CurrentAC: (1, 3),
+        Function.Resistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
+        Function.FResistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
+    }
+    # functions with an integration time; VoltageAC and CurrentAC have it too, but
+    # only with the 300 Hz `bandwidth`
+    NPLC_FUNCTIONS = frozenset(
+        {Function.Current, Function.Voltage, Function.Resistance, Function.FResistance,
+         Function.Temperature}
+    )  # fmt: skip
+    # typical integration times, any value from 0.01 to 10 PLC can be set
+    NPLC_VALUES = (0.01, 0.1, 1, 10)
     REFERENCE_FUNCTIONS = frozenset(
         set(Function) - {Function.Diode, Function.Continuity}
     )

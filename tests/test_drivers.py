@@ -180,6 +180,33 @@ class SystemErrorTest(unittest.TestCase):
         self.assertEqual(psu.device.written, [])
 
 
+class CapabilitiesTest(unittest.TestCase):
+    MODELS = (HP34401A, HP34410A, Keithley2000)
+
+    def test_tables(self):
+        for cls in self.MODELS:
+            with self.subTest(cls.__name__):
+                self.assertEqual(set(cls.UNITS), set(cls.Function))
+                self.assertLessEqual(cls.FUNCTIONS, set(cls.Function))
+                self.assertEqual(set(cls.RANGES), set(cls.RANGE_FUNCTIONS))
+                self.assertLessEqual(cls.RANGE_FUNCTIONS, cls.FUNCTIONS)
+                self.assertLessEqual(cls.NPLC_FUNCTIONS, cls.FUNCTIONS)
+                for ranges in cls.RANGES.values():
+                    self.assertEqual(list(ranges), sorted(set(ranges)))
+                self.assertEqual(list(cls.NPLC_VALUES), sorted(set(cls.NPLC_VALUES)))
+
+    def test_values_accepted(self):
+        for cls in self.MODELS:
+            with self.subTest(cls.__name__):
+                dmm = cls(LoopbackDevice())
+                for function, ranges in cls.RANGES.items():
+                    for upper in ranges:
+                        dmm.range(function, upper)
+                for function in cls.NPLC_FUNCTIONS:
+                    for cycles in cls.NPLC_VALUES:
+                        dmm.nplc(function, cycles)
+
+
 class ReadTimeoutTest(unittest.TestCase):
     CASES = [
         (HP34401A, "READ?", "MEAS:VOLT:DC?", "+1.0E+00"),

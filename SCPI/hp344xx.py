@@ -19,6 +19,12 @@ def _parse_number(value: str) -> float:
     return float(match.group(1))
 
 
+# nominal ranges shared by the models
+_VOLTAGE_RANGES = (0.1, 1, 10, 100, 1000)
+_VOLTAGE_AC_RANGES = (0.1, 1, 10, 100, 750)
+_RESISTANCE_RANGES = (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6)
+
+
 class HP344xx(SCPI):
     """Commands shared by the HP/Agilent 34401A and 34410A digital multimeters.
 
@@ -66,9 +72,30 @@ class HP344xx(SCPI):
         transducer: Optional[Enum] = None
         transducer_type: Optional[int] = None
 
+    # unit of the readings; Temperature as set with temperature_unit (34410A)
+    UNITS = {
+        Function.Voltage: "V",
+        Function.VoltageAC: "V",
+        Function.VoltageRatio: "",
+        Function.Current: "A",
+        Function.CurrentAC: "A",
+        Function.Resistance: "Ω",
+        Function.FResistance: "Ω",
+        Function.Frequency: "Hz",
+        Function.Period: "s",
+        Function.Continuity: "Ω",
+        Function.Diode: "V",
+        Function.Capacitance: "F",
+        Function.Temperature: "°C",
+    }
+
     # model capabilities, overridden by the model classes
     FUNCTIONS: frozenset = frozenset(Function)
     RANGE_FUNCTIONS: frozenset = frozenset()
+    # nominal ranges of the RANGE_FUNCTIONS, ascending, in the unit of the function;
+    # for Frequency and Period the AC voltage ranges of the input. A query of the
+    # 750 V AC range returns 1000.
+    RANGES: dict = {}
     RESOLUTION_FUNCTIONS: frozenset = frozenset()
     NPLC_FUNCTIONS: frozenset = frozenset()
     NPLC_VALUES: tuple = ()

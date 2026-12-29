@@ -3,7 +3,12 @@ import time
 from typing import Optional
 
 from SCPI.device import Device, SerialDevice
-from SCPI.hp344xx import HP344xx
+from SCPI.hp344xx import (
+    _RESISTANCE_RANGES,
+    _VOLTAGE_AC_RANGES,
+    _VOLTAGE_RANGES,
+    HP344xx,
+)
 
 _F = HP344xx.Function
 
@@ -29,6 +34,16 @@ class HP34401A(HP344xx):
         {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
          _F.FResistance}
     )  # fmt: skip
+    RANGES = {
+        _F.Voltage: _VOLTAGE_RANGES,
+        _F.VoltageAC: _VOLTAGE_AC_RANGES,
+        _F.Current: (0.01, 0.1, 1, 3),
+        _F.CurrentAC: (1, 3),
+        _F.Resistance: _RESISTANCE_RANGES,
+        _F.FResistance: _RESISTANCE_RANGES,
+        _F.Frequency: _VOLTAGE_AC_RANGES,
+        _F.Period: _VOLTAGE_AC_RANGES,
+    }
     NPLC_FUNCTIONS = frozenset({_F.Voltage, _F.Current, _F.Resistance, _F.FResistance})
     NPLC_VALUES = (0.02, 0.2, 1, 10, 100)
     FREQUENCY_APERTURES = (0.01, 0.1, 1)

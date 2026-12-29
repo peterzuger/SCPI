@@ -5,7 +5,12 @@ from enum import Enum, IntFlag
 from typing import Optional
 
 from SCPI.device import Device
-from SCPI.hp344xx import HP344xx
+from SCPI.hp344xx import (
+    _RESISTANCE_RANGES,
+    _VOLTAGE_AC_RANGES,
+    _VOLTAGE_RANGES,
+    HP344xx,
+)
 
 _F = HP344xx.Function
 
@@ -23,6 +28,17 @@ class HP34410A(HP344xx):
     RESOLUTION_FUNCTIONS = frozenset(
         {_F.Voltage, _F.Current, _F.Resistance, _F.FResistance}
     )
+    RANGES = {
+        _F.Voltage: _VOLTAGE_RANGES,
+        _F.VoltageAC: _VOLTAGE_AC_RANGES,
+        _F.Current: (100e-6, 1e-3, 10e-3, 0.1, 1, 3),
+        _F.CurrentAC: (100e-6, 1e-3, 10e-3, 0.1, 1, 3),
+        _F.Resistance: (*_RESISTANCE_RANGES, 1e9),
+        _F.FResistance: (*_RESISTANCE_RANGES, 1e9),
+        _F.Frequency: _VOLTAGE_AC_RANGES,
+        _F.Period: _VOLTAGE_AC_RANGES,
+        _F.Capacitance: (1e-9, 10e-9, 100e-9, 1e-6, 10e-6),
+    }
     NPLC_FUNCTIONS = frozenset(
         {_F.Voltage, _F.Current, _F.Resistance, _F.FResistance, _F.Temperature}
     )
