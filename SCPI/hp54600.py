@@ -1,8 +1,8 @@
 #!/usr/bin/env python
+import time
 from dataclasses import dataclass, field, make_dataclass
 from enum import Enum
 from typing import Optional
-import time
 
 from SCPI import SCPI
 from SCPI.device import SerialDevice
@@ -301,8 +301,7 @@ class HP54600(SCPI):
         return crit
 
     def acquire_count(self, count: Optional[int] = None):
-        """Set or query the number of averages in Average acquire mode (8, 64 or 256).
-        """
+        """Set or query the number of averages in Average acquire mode (8, 64 or 256)."""
         if count is None:
             self.device.write(b":ACQ:COUN?")
             count = self.device.read_int()
@@ -369,9 +368,7 @@ class HP54600(SCPI):
         Returns a `Measurements` dataclass (frequency in Hz, times in s, voltages in V).
         """
         self.device.write(b":MEAS:ALL?")
-        return self.Measurements(
-            *[float(i) for i in self.device.readline().split(",")]
-        )
+        return self.Measurements(*[float(i) for i in self.device.readline().split(",")])
 
     class Slope(Enum):
         Positive = "+"
@@ -871,6 +868,84 @@ class HP54600(SCPI):
         self._info("trigger slope: %s", slope.name)
         return slope
 
+    class TriggerCoupling(Enum):
+        AC = "AC"
+        DC = "DC"
+
+    def trigger_coupling(self, coupling: Optional[TriggerCoupling] = None):
+        """Set or query the trigger coupling (`TriggerCoupling`: AC, DC)."""
+        if coupling is None:
+            self.device.write(b":TRIG:COUP?")
+            coupling = self.TriggerCoupling(self.device.readline())
+        else:
+            self.device.write(f":TRIG:COUP {coupling.value}")
+        self._info("trigger coupling: %s", coupling.name)
+        return coupling
+
+    def trigger_holdoff(self, holdoff: Optional[float] = None):
+        """Set or query the trigger holdoff time in s.
+
+        Clamps out-of-range values to 200 ns to 13.422 s, rounded to the scope's
+        resolution. Values of 20 s and more are rejected with -222 "Data out of
+        range" and leave the setting unchanged (54600B, firmware A.01.33).
+        """
+        if holdoff is None:
+            self.device.write(b":TRIG:HOLD?")
+            holdoff = self.device.read_float()
+        else:
+            self.device.write(f":TRIG:HOLD {holdoff}")
+        self._info("trigger holdoff: %g", holdoff)
+        return holdoff
+
+    class TriggerReject(Enum):
+        Off = "OFF"
+        LowFrequency = "LF"
+        HighFrequency = "HF"
+
+    def trigger_reject(self, rejection: Optional[TriggerReject] = None):
+        """Set or query the noise reject filter (`TriggerReject`: Off, LF, HF)."""
+        if rejection is None:
+            self.device.write(b":TRIG:REJ?")
+            rejection = self.TriggerReject(self.device.readline())
+        else:
+            self.device.write(f":TRIG:REJ {rejection.value}")
+        self._info("trigger reject: %s", rejection.name)
+        return rejection
+
+    def trigger_noise_reject(self, state: Optional[bool] = None):
+        """Set or query the noise reject mode (ON or OFF)."""
+        if state is None:
+            self.device.write(b":TRIG:NREJ?")
+            state = self.device.read_bool()
+        else:
+            self.device.write(f":TRIG:NREJ {self._bool_state(state)}")
+        self._info("trigger noise reject: %s", state)
+        return state
+
+    class TriggerPolarity(Enum):
+        Positive = "POS"
+        Negative = "NEG"
+
+    def trigger_polarity(self, polarity: Optional[TriggerPolarity] = None):
+        """Set or query the trigger polarity (`TriggerPolarity`: Positive, Negative)."""
+        if polarity is None:
+            self.device.write(b":TRIG:POL?")
+            polarity = self.TriggerPolarity(self.device.readline())
+        else:
+            self.device.write(f":TRIG:POL {polarity.value}")
+        self._info("trigger polarity: %s", polarity.name)
+        return polarity
+
+    def trigger_setup(self):
+        """Query all trigger settings as a raw string."""
+        self._info("trigger setup?")
+        self.device.write(b":TRIG:SET?")
+        # 'TRIG:MODE {AUTL | AUTO | NORM | SING | TV}; SOURCE <source>;
+        #  LEVEL <level>; HOLD <time>; SLOPE {POS | NEG}; COUP {AC | DC};
+        #  REJ {OFF | LF | HF}; NREJ {ON | OFF}; POL {POS | NEG};
+        #  TVMODE <tvmode>; TVHF {ON | OFF}'
+        return self.device.readline()
+
     # TRACe commands
     @classmethod
     def _assert_trace(cls, trace: int):
@@ -971,8 +1046,7 @@ class HP54600(SCPI):
         return row
 
     def display_column(self, col: Optional[int] = None):
-        """Set or query the text column (0-63) used for subsequent `display_line` calls.
-        """
+        """Set or query the text column (0-63) used for subsequent `display_line` calls."""
         if col is None:
             self.device.write(b":DISP:COL?")
             col = self.device.read_int()
@@ -1075,8 +1149,7 @@ class HP54600(SCPI):
         Byte = "BYTE"
 
     def waveform_format(self, form: Optional[WaveformFormat] = None):
-        """Set or query the waveform data format (`WaveformFormat`: Ascii, Word, Byte).
-        """
+        """Set or query the waveform data format (`WaveformFormat`: Ascii, Word, Byte)."""
         if form is None:
             self.device.write(b":WAV:FORM?")
             form = self.WaveformFormat(self.device.readline())
@@ -1261,7 +1334,11 @@ class HP54600(SCPI):
         x_origin = pre.xorigin - pre.xreference * pre.xincrement
         self._info("read waveform channel %d: %d points", channel, len(values))
         return Waveform(
-            f"CHAN{channel}", pre.xincrement, x_origin, values, y_increment=pre.yincrement
+            f"CHAN{channel}",
+            pre.xincrement,
+            x_origin,
+            values,
+            y_increment=pre.yincrement,
         )
 
 
@@ -1329,8 +1406,7 @@ class HP54610(HP54600):
 
     # For the 54610, 54615 and 54616 oscilloscopes
     def probe_mode(self, channel: int, mode: Optional[PMode] = None):
-        """Set or query the probe attenuation mode of a channel (`PMode`: Manual, Auto).
-        """
+        """Set or query the probe attenuation mode of a channel (`PMode`: Manual, Auto)."""
         self._assert_channel(channel)
 
         if mode is None:
@@ -1378,9 +1454,87 @@ class HP54610(HP54600):
         self._info("channel skew: %g", skew)
         return skew
 
+    # EXTernal trigger commands, only on the 54610, 54615 and 54616: the 54600B
+    # (firmware A.01.33) answers -113 to all of them
+    def ext_coupling(self, coupling: Optional[HP54600.ChannelCoupling] = None):
+        """Set or query the external trigger input coupling (`ChannelCoupling`:
+        AC, DC, GND)."""
+        if coupling is None:
+            self.device.write(b":EXT:COUP?")
+            coupling = self.ChannelCoupling(self.device.readline())
+        else:
+            self.device.write(f":EXT:COUP {coupling.value}")
+        self._info("external coupling: %s", coupling.name)
+        return coupling
+
+    def ext_offset(self, offset: Optional[float] = None):
+        """Set or query the external trigger offset in V.
+
+        Only on the 54610.
+        """
+        if "ext_offset" in self.UNSUPPORTED:
+            raise ValueError(f"external offset not supported by {type(self).__name__}")
+        if offset is None:
+            self.device.write(b":EXT:OFFS?")
+            offset = self.device.read_float()
+        else:
+            self.device.write(f":EXT:OFFS {offset}")
+        self._info("external offset: %g", offset)
+        return offset
+
+    def ext_probe(self, attenuation: Optional[ProbeAttenuation] = None):
+        """Set or query the external trigger probe attenuation (`ProbeAttenuation`)."""
+        if attenuation is None:
+            self.device.write(b":EXT:PROB?")
+            attenuation = self.ProbeAttenuation(self.device.readline())
+        else:
+            self.device.write(f":EXT:PROB {attenuation.value}")
+        self._info("external probe attenuation: %s", attenuation.name)
+        return attenuation
+
+    def ext_skew(self, skew: Optional[float] = None):
+        """Set or query the external trigger skew (delay relative to the timebase)
+        in s.
+
+        Only on the 54610.
+        """
+        if "ext_skew" in self.UNSUPPORTED:
+            raise ValueError(f"external skew not supported by {type(self).__name__}")
+        if skew is None:
+            self.device.write(b":EXT:SKEW?")
+            skew = self.device.read_float()
+        else:
+            self.device.write(f":EXT:SKEW {skew}")
+        self._info("external skew: %g", skew)
+        return skew
+
+    def ext_input(self, impedance: Optional[Impedance] = None):
+        """Set or query the external trigger input impedance (`Impedance`: Fifty =
+        50 Ohm, High = 1 MOhm)."""
+        if impedance is None:
+            self.device.write(b":EXT:INP?")
+            impedance = self.Impedance(self.device.readline())
+        else:
+            self.device.write(f":EXT:INP {impedance.value}")
+        self._info("external input impedance: %s", impedance.name)
+        return impedance
+
+    def ext_pmode(self, mode: Optional[PMode] = None):
+        """Set or query the external trigger probe attenuation mode (`PMode`:
+        Manual, Auto)."""
+        if mode is None:
+            self.device.write(b":EXT:PMOD?")
+            mode = self.PMode(self.device.readline())
+        else:
+            self.device.write(f":EXT:PMOD {mode.value}")
+        self._info("external probe mode: %s", mode.name)
+        return mode
+
 
 class HP54616C(HP54610):
     DISPLAY_SOURCES = ("PMEM1", "PMEM2")
+    # :EXTernal:OFFSet and :EXTernal:SKEW are only on the 54610
+    UNSUPPORTED = frozenset({"ext_offset", "ext_skew"})
 
     class Palette(Enum):
         Default = 0

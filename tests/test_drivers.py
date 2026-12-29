@@ -12,7 +12,7 @@ from SCPI.device import LoopbackDevice
 from SCPI.dp800 import DP800, DP811, DP822, DP831, DP832
 from SCPI.hp34401 import HP34401A
 from SCPI.hp34410 import HP34410A
-from SCPI.hp54600 import HP54600, HP54601, HP54602, HP54610
+from SCPI.hp54600 import HP54600, HP54601, HP54602, HP54610, HP54616C
 from SCPI.keithley2000 import Keithley2000
 from SCPI.mp711100 import MP711127, MP711131
 
@@ -69,7 +69,7 @@ class UnansweredQueriesTest(unittest.TestCase):
         self.assertFalse(DP811(dev).output_sense())
 
     def test_unsupported_names(self):
-        for cls in (AFG2005, DP832):
+        for cls in (AFG2005, DP832, HP54616C):
             for name in cls.UNSUPPORTED:
                 self.assertTrue(callable(getattr(cls, name)), name)
 
@@ -321,6 +321,104 @@ class HP54600Test(unittest.TestCase):
         HP54601(dev).trigger_source("CHAN4")
         with self.assertRaises(ValueError):
             HP54601(dev).trigger_source("EXT")
+
+    def test_trigger_settings(self):
+        # answers of a 54600B, firmware A.01.33
+        setup = (
+            "TRIG:MODE NORM;SOURCE CHAN1;LEVEL +0.00000000E+000;HOLD +2.00000000E-007;"
+            "SLOPE POS;COUP DC;REJ OFF;NREJ ON;POL NEG;TVMODE FIELD1;TVHF OFF"
+        )
+        dev = LoopbackDevice(
+            {
+                ":TRIG:COUP?": "DC",
+                ":TRIG:HOLD?": "+2.00000000E-007",
+                ":TRIG:REJ?": "OFF",
+                ":TRIG:NREJ?": "ON",
+                ":TRIG:POL?": "NEG",
+                ":TRIG:SET?": setup,
+            }
+        )
+        scope = HP54600(dev)
+        self.assertEqual(scope.trigger_coupling(), HP54600.TriggerCoupling.DC)
+        self.assertEqual(scope.trigger_holdoff(), 200e-9)
+        self.assertEqual(scope.trigger_reject(), HP54600.TriggerReject.Off)
+        self.assertTrue(scope.trigger_noise_reject())
+        self.assertEqual(scope.trigger_polarity(), HP54600.TriggerPolarity.Negative)
+        self.assertEqual(scope.trigger_setup(), setup)
+        scope.trigger_coupling(HP54600.TriggerCoupling.AC)
+        scope.trigger_holdoff(1e-3)
+        scope.trigger_reject(HP54600.TriggerReject.LowFrequency)
+        scope.trigger_noise_reject(False)
+        scope.trigger_polarity(HP54600.TriggerPolarity.Positive)
+        self.assertEqual(
+            dev.written[-5:],
+            [
+                ":TRIG:COUP AC",
+                ":TRIG:HOLD 0.001",
+                ":TRIG:REJ LF",
+                ":TRIG:NREJ OFF",
+                ":TRIG:POL POS",
+            ],
+        )
+
+    def test_external_trigger(self):
+        dev = LoopbackDevice(
+            {
+                ":EXT:COUP?": "GND",
+                ":EXT:OFFS?": "+1.50000000E-001",
+                ":EXT:PROB?": "X20",
+                ":EXT:SKEW?": "-2.00000000E-009",
+                ":EXT:INP?": "ONEM",
+                ":EXT:PMOD?": "AUT",
+            }
+        )
+        scope = HP54610(dev)
+        self.assertEqual(scope.ext_coupling(), HP54600.ChannelCoupling.GND)
+        self.assertEqual(scope.ext_offset(), 0.15)
+        self.assertEqual(scope.ext_probe(), HP54610.ProbeAttenuation.X20)
+        self.assertEqual(scope.ext_skew(), -2e-9)
+        self.assertEqual(scope.ext_input(), HP54610.Impedance.High)
+        self.assertEqual(scope.ext_pmode(), HP54610.PMode.Auto)
+        scope.ext_coupling(HP54600.ChannelCoupling.AC)
+        scope.ext_offset(-0.2)
+        scope.ext_probe(HP54610.ProbeAttenuation.X10)
+        scope.ext_skew(1e-9)
+        scope.ext_input(HP54610.Impedance.Fifty)
+        scope.ext_pmode(HP54610.PMode.Manual)
+        self.assertEqual(
+            dev.written[-6:],
+            [
+                ":EXT:COUP AC",
+                ":EXT:OFFS -0.2",
+                ":EXT:PROB X10",
+                ":EXT:SKEW 1e-09",
+                ":EXT:INP FIFT",
+                ":EXT:PMOD MAN",
+            ],
+        )
+
+    def test_external_trigger_models(self):
+        # the 54600/01/02 have no :EXTernal subsystem
+        for cls in (HP54600, HP54601, HP54602):
+            for name in (
+                "ext_coupling",
+                "ext_offset",
+                "ext_probe",
+                "ext_skew",
+                "ext_input",
+                "ext_pmode",
+            ):
+                with self.subTest(cls=cls, name=name):
+                    self.assertFalse(hasattr(cls, name))
+        # :EXTernal:OFFSet and :EXTernal:SKEW are only on the 54610
+        for method in ("ext_offset", "ext_skew"):
+            with self.subTest(method):
+                dev = LoopbackDevice()
+                with self.assertRaises(ValueError):
+                    getattr(HP54616C(dev), method)()
+                self.assertEqual(dev.written, [])
+        dev = LoopbackDevice({":EXT:PROB?": "X100"})
+        self.assertEqual(HP54616C(dev).ext_probe(), HP54610.ProbeAttenuation.X100)
 
     def test_display_data_hidden(self):
         for cls in (HP54600, HP54601, HP54602):
