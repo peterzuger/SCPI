@@ -137,7 +137,9 @@ class Keithley2000(SCPI):
         set(Function) - {Function.Diode, Function.Continuity}
     )
 
-    def configure(self, function: Optional[Function] = None) -> Function:
+    def configure(
+        self, function: Optional[Function] = None, range: Optional[float] = None
+    ) -> Function:
         """Set or query the configured measurement function (:CONF).
 
         Setting puts the meter into one-shot mode: `function` is selected and all its
@@ -148,15 +150,20 @@ class Keithley2000(SCPI):
         without touching its settings use `function`. Setting waits for operation
         complete.
 
-        `function` is a `Keithley2000.Function` member.
+        `function` is a `Keithley2000.Function` member. `range` is the expected input
+        value for the `RANGE_FUNCTIONS` (None keeps autorange), see `range()`.
         """
         if function is None:
             self._write(b":CONF?")
             _function = self.Function(self.device.read_string())
         else:
+            if range is not None:
+                self._assert_function(function, self.RANGE_FUNCTIONS, "range")
             self._write(f":CONF:{function.value}")
             _function = function
             self.operation_complete()
+            if range is not None:
+                self.range(function, range)
         self._info("configured as %s", _function.name)
         return _function
 
@@ -212,16 +219,23 @@ class Keithley2000(SCPI):
             return self._read_readings()
 
     def measure(
-        self, function: Function, timeout: Optional[float] = None
+        self,
+        function: Function,
+        range: Optional[float] = None,
+        timeout: Optional[float] = None,
     ) -> float | list[float]:
         """Configure `function` and return a single reading (:MEAS?) as a float.
 
         Configures like `configure`: all settings of `function` return to the *RST
-        defaults and `continuous` is switched off, the meter is idle afterwards. Takes
-        up to about 8 s (VoltageAC), `timeout` works like for `read`. 9.9e37 means
-        overflow (e.g. an open input for resistance), Frequency and Period return 0
-        without a signal.
+        defaults and `continuous` is switched off, the meter is idle afterwards. With
+        a `range` (see `configure`) it uses `configure` and `read` instead. Takes up to
+        about 8 s (VoltageAC), `timeout` works like for `read`. 9.9e37 means overflow
+        (e.g. an open input for resistance), Frequency and Period return 0 without a
+        signal.
         """
+        if range is not None:
+            self.configure(function, range)
+            return self.read(timeout)
         self._info("measure %s", function.name)
         with self._timeout(timeout, self.READ_TIMEOUT):
             self._write(f":MEAS:{function.value}?")
@@ -485,26 +499,32 @@ class Keithley2000(SCPI):
         self._info("display %s", state)
         return state
 
-    def display_text(self, data: Optional[str] = None) -> str:
-        """Set or query the custom display text message.
+    def display_text(self, text: Optional[str] = None) -> str:
+        """Show a message on the front panel or query it.
 
-        `data` is at most 12 ASCII characters without double quotes; enable it with
-        `text_state(True)`.
+        `text` is at most 12 ASCII characters without double quotes. Clear it with
+        `display_text_clear()`; the query returns the last message also while it isn't
+        shown (see `text_state`).
         """
-        if data is None:
+        if text is None:
             self._write(b":DISP:TEXT:DATA?")
-            data = self.device.read_string()
+            text = self.device.read_string()
         else:
-            if len(data) > 12:
-                raise ValueError(f"text too long (max 12 characters, got {len(data)})")
-            if not data.isascii() or '"' in data:
-                raise ValueError(f"only ASCII characters without '\"' (got {data!r})")
-            self._write(f':DISP:TEXT:DATA "{data}"')
-        self._info("text: %s", data)
-        return data
+            if len(text) > 12:
+                raise ValueError(f"text too long (max 12 characters, got {len(text)})")
+            if not text.isascii() or '"' in text:
+                raise ValueError(f"only ASCII characters without '\"' (got {text!r})")
+            self._write(f':DISP:TEXT:DATA "{text}";:DISP:TEXT:STAT 1')
+        self._info("display text: %s", text)
+        return text
+
+    def display_text_clear(self):
+        """Remove the message from the front panel, the display shows readings again."""
+        self._info("clear display text")
+        self._write(b":DISP:TEXT:STAT 0")
 
     def text_state(self, state: Optional[bool] = None) -> bool:
-        """Enable/disable or query display of the custom text message."""
+        """Show/hide or query whether the `display_text` message is shown."""
         if state is None:
             self._write(b":DISP:TEXT:STAT?")
             state = self.device.read_bool()
@@ -1539,17 +1559,17 @@ class Keithley2000(SCPI):
         self._info("trigger count %d", count)
         return count
 
-    def trigger_delay(self, delay: Optional[float] = None) -> float:
+    def trigger_delay(self, seconds: Optional[float] = None) -> float:
         """Set or query the trigger delay in s (0-999999.999)."""
-        if delay is None:
+        if seconds is None:
             self._write(b":TRIG:DEL?")
-            delay = self.device.read_float()
+            seconds = self.device.read_float()
         else:
-            if not 0 <= delay <= 999999.999:
-                raise ValueError(f"0 <= delay <= 999999.999 (got {delay})")
-            self._write(f":TRIG:DEL {delay}")
-        self._info("trigger delay %g", delay)
-        return delay
+            if not 0 <= seconds <= 999999.999:
+                raise ValueError(f"0 <= seconds <= 999999.999 (got {seconds})")
+            self._write(f":TRIG:DEL {seconds}")
+        self._info("trigger delay %g", seconds)
+        return seconds
 
     class TriggerSource(Enum):
         Immediate = "IMM"
@@ -1592,22 +1612,22 @@ class Keithley2000(SCPI):
         self._info("signal")
         self._write(b":TRIG:SIGN")
 
-    def sample_count(self, samples: Optional[int] = None) -> int:
+    def sample_count(self, count: Optional[int] = None) -> int:
         """Set or query the number of readings per trigger (1-1024, default 1).
 
         Values above 1 need `continuous(False)`, otherwise -221 Settings conflict.
         `read` and `fetch` then return a list, and the readings are also stored in the
         buffer.
         """
-        if samples is None:
+        if count is None:
             self._write(b":SAMP:COUN?")
-            samples = self.device.read_int()
+            count = self.device.read_int()
         else:
-            if not 1 <= samples <= 1024:
-                raise ValueError(f"1 <= samples <= 1024 (got {samples})")
-            self._write(f":SAMP:COUN {samples}")
-        self._info("sample count %d", samples)
-        return samples
+            if not 1 <= count <= 1024:
+                raise ValueError(f"1 <= count <= 1024 (got {count})")
+            self._write(f":SAMP:COUN {count}")
+        self._info("sample count %d", count)
+        return count
 
     # UNIT subsystem
     class TemperatureUnit(Enum):

@@ -852,8 +852,26 @@ class Keithley2000Test(unittest.TestCase):
                 Keithley2000(dev).display_text(text)
             self.assertEqual(dev.written, [])
         dev = LoopbackDevice()
-        Keithley2000(dev).display_text("HELLO")
-        self.assertEqual(dev.written, [':DISP:TEXT:DATA "HELLO"'])
+        dmm = Keithley2000(dev)
+        dmm.display_text("HELLO")
+        dmm.display_text_clear()
+        self.assertEqual(
+            dev.written,
+            [':DISP:TEXT:DATA "HELLO";:DISP:TEXT:STAT 1', ":DISP:TEXT:STAT 0"],
+        )
+
+    def test_configure_range(self):
+        dev = LoopbackDevice({"*OPC?": "1", ":READ?": "1.5"})
+        dmm = Keithley2000(dev)
+        dmm.configure(Keithley2000.Function.Voltage, 10)
+        self.assertEqual(dmm.measure(Keithley2000.Function.Resistance, 1e3), 1.5)
+        self.assertEqual(
+            dev.written,
+            [":CONF:VOLT:DC", "*OPC?", ":VOLT:DC:RANG 10",
+             ":CONF:RES", "*OPC?", ":RES:RANG 1000.0", ":READ?"],
+        )  # fmt: skip
+        with self.assertRaises(ValueError):
+            dmm.configure(Keithley2000.Function.Frequency, 10)
 
     def test_trigger_count_query(self):
         for response, count in (("+9.9e37", 0), ("+1", 1), ("9999", 9999)):
