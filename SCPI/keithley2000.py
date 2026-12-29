@@ -83,12 +83,12 @@ class Keithley2000(SCPI):
 
     # SCPI commands
     class Function(Enum):
-        Current = "CURR:DC"
+        CurrentDC = "CURR:DC"
         CurrentAC = "CURR:AC"
-        Voltage = "VOLT:DC"
+        VoltageDC = "VOLT:DC"
         VoltageAC = "VOLT:AC"
         Resistance = "RES"
-        FResistance = "FRES"
+        Resistance4W = "FRES"
         Period = "PER"
         Frequency = "FREQ"
         Temperature = "TEMP"
@@ -98,12 +98,12 @@ class Keithley2000(SCPI):
     FUNCTIONS = frozenset(Function)
     # unit of the readings; Temperature as set with temperature_unit
     UNITS = {
-        Function.Current: "A",
+        Function.CurrentDC: "A",
         Function.CurrentAC: "A",
-        Function.Voltage: "V",
+        Function.VoltageDC: "V",
         Function.VoltageAC: "V",
         Function.Resistance: "Ω",
-        Function.FResistance: "Ω",
+        Function.Resistance4W: "Ω",
         Function.Period: "s",
         Function.Frequency: "Hz",
         Function.Temperature: "°C",
@@ -112,18 +112,18 @@ class Keithley2000(SCPI):
     }
     # functions with a range
     RANGE_FUNCTIONS = frozenset(
-        {Function.Current, Function.CurrentAC, Function.Voltage, Function.VoltageAC,
-         Function.Resistance, Function.FResistance}
+        {Function.CurrentDC, Function.CurrentAC, Function.VoltageDC, Function.VoltageAC,
+         Function.Resistance, Function.Resistance4W}
     )  # fmt: skip
     # nominal ranges of the RANGE_FUNCTIONS, ascending; a query of the top range
     # returns 1010 V, 757.5 V, 3.1 A or 120 MOhm
     RANGES = {
-        Function.Voltage: (0.1, 1, 10, 100, 1000),
+        Function.VoltageDC: (0.1, 1, 10, 100, 1000),
         Function.VoltageAC: (0.1, 1, 10, 100, 750),
-        Function.Current: (0.01, 0.1, 1, 3),
+        Function.CurrentDC: (0.01, 0.1, 1, 3),
         Function.CurrentAC: (1, 3),
         Function.Resistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
-        Function.FResistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
+        Function.Resistance4W: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
     }
     # signal voltage ranges of Frequency and Period, see threshold(); a query of the
     # top range returns 1010
@@ -131,8 +131,8 @@ class Keithley2000(SCPI):
     # functions with an integration time; VoltageAC and CurrentAC have it too, but
     # only with the 300 Hz `ac_bandwidth`
     NPLC_FUNCTIONS = frozenset(
-        {Function.Current, Function.Voltage, Function.Resistance, Function.FResistance,
-         Function.Temperature}
+        {Function.CurrentDC, Function.VoltageDC, Function.Resistance,
+         Function.Resistance4W, Function.Temperature}
     )  # fmt: skip
     # typical integration times, any value from 0.01 to 10 PLC can be set
     NPLC_VALUES = (0.01, 0.1, 1, 10)
@@ -590,7 +590,7 @@ class Keithley2000(SCPI):
     def route_close(self, channel: int):
         """Close scanner card `channel` and open all others.
 
-        1-10 in 2-wire functions; in FResistance 1-5, which closes the pair `channel`
+        1-10 in 2-wire functions; in Resistance4W 1-5, which closes the pair `channel`
         and `channel` + 5 (6-10 give -221 Settings conflict). Not possible while a scan
         is selected (`route_select`, -221). Query with `route_state`.
         """
@@ -793,9 +793,9 @@ class Keithley2000(SCPI):
         """Set or query the range of `function` by the expected maximum reading.
 
         The meter selects the lowest range that covers `upper` and switches `autorange`
-        off; query again to see the range in use. Voltage 0.1-1000 V (the top range
-        reads 1010), VoltageAC 0.1-750 V (757.5), Current 0.01-3 A (3.1), CurrentAC 1 or
-        3 A (3.1), Resistance and FResistance 100 Ohm-100 MOhm (120e6). Larger and
+        off; query again to see the range in use. VoltageDC 0.1-1000 V (the top range
+        reads 1010), VoltageAC 0.1-750 V (757.5), CurrentDC 0.01-3 A (3.1), CurrentAC 1
+        or 3 A (3.1), Resistance and Resistance4W 100 Ohm-100 MOhm (120e6). Larger and
         negative values are rejected (-222). Only for these six functions; Frequency and
         Period have `threshold`, Diode has `diode_current`.
 
@@ -813,8 +813,8 @@ class Keithley2000(SCPI):
     def autorange(self, function: Function, state: Optional[bool] = None) -> bool:
         """Enable/disable or query autoranging for `function`.
 
-        Only for Current, CurrentAC, Voltage, VoltageAC, Resistance and FResistance.
-        Setting a `range` switches it off.
+        Only for CurrentDC, CurrentAC, VoltageDC, VoltageAC, Resistance and
+        Resistance4W. Setting a `range` switches it off.
         """
         self._assert_function(function, self.RANGE_FUNCTIONS, "autorange")
         if state is None:
@@ -843,8 +843,8 @@ class Keithley2000(SCPI):
     def null_value(self, function: Function, value: Optional[float] = None) -> float:
         """Set or query the null value (REL reference) of `function`.
 
-        In the unit of the function, within its highest range: Voltage +/-1010,
-        VoltageAC +/-757.5, Current and CurrentAC +/-3.1, Resistance and FResistance
+        In the unit of the function, within its highest range: VoltageDC +/-1010,
+        VoltageAC +/-757.5, CurrentDC and CurrentAC +/-3.1, Resistance and Resistance4W
         0-120e6, Frequency 0-1.5e7, Period 0-1, Temperature about -200 to 1372; other
         values are rejected (-222). Only used while `null` is on. Not for Diode and
         Continuity.
@@ -888,12 +888,12 @@ class Keithley2000(SCPI):
     def _assert_sense_function(self, function: Function):
         F = self.Function
         if function not in (
-            F.Current,
+            F.CurrentDC,
             F.CurrentAC,
-            F.Voltage,
+            F.VoltageDC,
             F.VoltageAC,
             F.Resistance,
-            F.FResistance,
+            F.Resistance4W,
             F.Temperature,
         ):
             raise ValueError(f"not applicable to {function.name}")

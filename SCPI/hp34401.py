@@ -27,22 +27,24 @@ class HP34401A(HP344xx):
 
     FUNCTIONS = frozenset(set(_F) - {_F.Capacitance, _F.Temperature})
     RANGE_FUNCTIONS = frozenset(
-        {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
-         _F.FResistance}
+        {_F.VoltageDC, _F.VoltageAC, _F.CurrentDC, _F.CurrentAC, _F.Resistance,
+         _F.Resistance4W}
     )  # fmt: skip
     RESOLUTION_FUNCTIONS = frozenset(
-        {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
-         _F.FResistance}
+        {_F.VoltageDC, _F.VoltageAC, _F.CurrentDC, _F.CurrentAC, _F.Resistance,
+         _F.Resistance4W}
     )  # fmt: skip
     RANGES = {
-        _F.Voltage: _VOLTAGE_RANGES,
+        _F.VoltageDC: _VOLTAGE_RANGES,
         _F.VoltageAC: _VOLTAGE_AC_RANGES,
-        _F.Current: (0.01, 0.1, 1, 3),
+        _F.CurrentDC: (0.01, 0.1, 1, 3),
         _F.CurrentAC: (1, 3),
         _F.Resistance: _RESISTANCE_RANGES,
-        _F.FResistance: _RESISTANCE_RANGES,
+        _F.Resistance4W: _RESISTANCE_RANGES,
     }
-    NPLC_FUNCTIONS = frozenset({_F.Voltage, _F.Current, _F.Resistance, _F.FResistance})
+    NPLC_FUNCTIONS = frozenset(
+        {_F.VoltageDC, _F.CurrentDC, _F.Resistance, _F.Resistance4W}
+    )
     NPLC_VALUES = (0.02, 0.2, 1, 10, 100)
     NULL_FUNCTIONS = frozenset(FUNCTIONS - {_F.Continuity, _F.Diode})
     FREQUENCY_APERTURES = (0.01, 0.1, 1)

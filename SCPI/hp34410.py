@@ -22,30 +22,30 @@ class HP34410A(HP344xx):
 
     FUNCTIONS = frozenset(set(_F) - {_F.VoltageRatio})
     RANGE_FUNCTIONS = frozenset(
-        {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
-         _F.FResistance, _F.Capacitance}
+        {_F.VoltageDC, _F.VoltageAC, _F.CurrentDC, _F.CurrentAC, _F.Resistance,
+         _F.Resistance4W, _F.Capacitance}
     )  # fmt: skip
     RESOLUTION_FUNCTIONS = frozenset(
-        {_F.Voltage, _F.Current, _F.Resistance, _F.FResistance}
+        {_F.VoltageDC, _F.CurrentDC, _F.Resistance, _F.Resistance4W}
     )
     RANGES = {
-        _F.Voltage: _VOLTAGE_RANGES,
+        _F.VoltageDC: _VOLTAGE_RANGES,
         _F.VoltageAC: _VOLTAGE_AC_RANGES,
-        _F.Current: (100e-6, 1e-3, 10e-3, 0.1, 1, 3),
+        _F.CurrentDC: (100e-6, 1e-3, 10e-3, 0.1, 1, 3),
         _F.CurrentAC: (100e-6, 1e-3, 10e-3, 0.1, 1, 3),
         _F.Resistance: (*_RESISTANCE_RANGES, 1e9),
-        _F.FResistance: (*_RESISTANCE_RANGES, 1e9),
+        _F.Resistance4W: (*_RESISTANCE_RANGES, 1e9),
         _F.Capacitance: (1e-9, 10e-9, 100e-9, 1e-6, 10e-6),
     }
     NPLC_FUNCTIONS = frozenset(
-        {_F.Voltage, _F.Current, _F.Resistance, _F.FResistance, _F.Temperature}
+        {_F.VoltageDC, _F.CurrentDC, _F.Resistance, _F.Resistance4W, _F.Temperature}
     )
     NPLC_VALUES = (0.006, 0.02, 0.06, 0.2, 1, 2, 10, 100)
     FREQUENCY_APERTURES = (0.001, 0.01, 0.1, 1)
     # functions with a continuously variable aperture instead of NPLC
     APERTURE_FUNCTIONS = NPLC_FUNCTIONS
     NULL_FUNCTIONS = frozenset(set(_F) - {_F.VoltageRatio, _F.Continuity, _F.Diode})
-    PEAK_FUNCTIONS = frozenset({_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC})
+    PEAK_FUNCTIONS = frozenset({_F.VoltageDC, _F.VoltageAC, _F.CurrentDC, _F.CurrentAC})
     STATES = range(5)
 
     def __init__(self, device: Device | str, **kwargs):
@@ -135,9 +135,9 @@ class HP34410A(HP344xx):
         (OCOMpensated).
 
         Removes thermal EMFs from the 100 Ohm to 100 kOhm ranges. Resistance and
-        FResistance share one setting.
+        Resistance4W share one setting.
         """
-        self._assert_function(function, (_F.Resistance, _F.FResistance))
+        self._assert_function(function, (_F.Resistance, _F.Resistance4W))
         if state is None:
             state = self._query_bool(f"{function.value}:OCOM?")
         else:
@@ -209,9 +209,9 @@ class HP34410A(HP344xx):
         """Return the peak values of the last measurement with peak detection
         (FETCh:...:PEAK).
 
-        `function` is Voltage, VoltageAC, Current or CurrentAC; it must be the active
-        function and `peak_detection(function)` must be on, otherwise ValueError is
-        raised (the meter would not answer, -230 Data stale). Dc functions return
+        `function` is VoltageDC, VoltageAC, CurrentDC or CurrentAC; it must be the
+        active function and `peak_detection(function)` must be on, otherwise ValueError
+        is raised (the meter would not answer, -230 Data stale). Dc functions return
         minimum, maximum and peak_to_peak, ac functions only peak_to_peak, in V or A;
         9.91e37 before the first reading with peak detection.
         """
@@ -223,7 +223,7 @@ class HP34410A(HP344xx):
             )
         command = f"FETC:{function.value}"
         peaks = {}
-        if function in (_F.Voltage, _F.Current):
+        if function in (_F.VoltageDC, _F.CurrentDC):
             peaks["minimum"] = self._query_float(f"{command}:PEAK:MIN?")
             peaks["maximum"] = self._query_float(f"{command}:PEAK:MAX?")
         peaks["peak_to_peak"] = self._query_float(f"{command}:PTP?")

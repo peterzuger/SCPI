@@ -88,8 +88,8 @@ class Keithley2000QueriesTest(unittest.TestCase):
     def test_null(self):
         dev = LoopbackDevice({":VOLT:DC:REF:STAT?": "1"})
         dmm = Keithley2000(dev)
-        self.assertTrue(dmm.null(dmm.Function.Voltage))
-        dmm.null_acquire(dmm.Function.Voltage)
+        self.assertTrue(dmm.null(dmm.Function.VoltageDC))
+        dmm.null_acquire(dmm.Function.VoltageDC)
         self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
 
     def test_fetch_without_reading(self):
@@ -232,7 +232,7 @@ class ReadTimeoutTest(unittest.TestCase):
             with self.subTest(cls.__name__):
                 for query, call in (
                     (read, lambda dmm: dmm.read()),
-                    (measure, lambda dmm: dmm.measure(dmm.Function.Voltage)),
+                    (measure, lambda dmm: dmm.measure(dmm.Function.VoltageDC)),
                 ):
                     timeouts = self._set_timeouts(cls, query, answer, call)
                     self.assertEqual(timeouts, [cls.READ_TIMEOUT, 5.0])
@@ -244,7 +244,7 @@ class ReadTimeoutTest(unittest.TestCase):
                     (read, lambda dmm: dmm.read(timeout=1.0), 1.0),
                     (
                         measure,
-                        lambda dmm: dmm.measure(dmm.Function.Voltage, timeout=60),
+                        lambda dmm: dmm.measure(dmm.Function.VoltageDC, timeout=60),
                         60,
                     ),
                 ):
@@ -675,7 +675,7 @@ class Keithley2000Test(unittest.TestCase):
         K = Keithley2000
         dev = LoopbackDevice()
         k = K(dev)
-        k.average_type(K.Function.Voltage, filter_type=K.AverageType.Moving)
+        k.average_type(K.Function.VoltageDC, filter_type=K.AverageType.Moving)
         k.voltage_unit(voltage_type=K.VoltageType.DC, unit=K.VoltageUnit.dB)
         k.db_reference(voltage_type=K.VoltageType.AC, reference=1)
         self.assertEqual(len(dev.written), 3)
@@ -775,7 +775,7 @@ class Keithley2000Test(unittest.TestCase):
         F = Keithley2000.Function
         dev = LoopbackDevice({":VOLT:DC:NPLC?": "+1.000000E+01"})
         dmm = Keithley2000(dev)
-        self.assertEqual(dmm.nplc(F.Voltage), 10)
+        self.assertEqual(dmm.nplc(F.VoltageDC), 10)
         dmm.nplc(F.Resistance, 0.2)
         self.assertEqual(dev.written, [":VOLT:DC:NPLC?", ":RES:NPLC 0.2"])
 
@@ -868,7 +868,7 @@ class Keithley2000Test(unittest.TestCase):
     def test_configure_range(self):
         dev = LoopbackDevice({"*OPC?": "1", ":READ?": "1.5"})
         dmm = Keithley2000(dev)
-        dmm.configure(Keithley2000.Function.Voltage, 10)
+        dmm.configure(Keithley2000.Function.VoltageDC, 10)
         self.assertEqual(dmm.measure(Keithley2000.Function.Resistance, 1e3), 1.5)
         self.assertEqual(
             dev.written,
@@ -1193,7 +1193,7 @@ class HP34401ATest(unittest.TestCase):
     def test_configure_query(self):
         dev = LoopbackDevice({"CONF?": '"VOLT +1.000000E+01,+1.000000E-05"'})
         config = HP34401A(dev).configure()
-        self.assertEqual(config, HP34401A.Configuration(self.F.Voltage, 10.0, 1e-5))
+        self.assertEqual(config, HP34401A.Configuration(self.F.VoltageDC, 10.0, 1e-5))
 
     def test_configure_query_without_range(self):
         dev = LoopbackDevice({"CONF?": '"CONT"'})
@@ -1225,9 +1225,9 @@ class HP34401ATest(unittest.TestCase):
             {"FUNC?": '"VOLT"', "CALC:STAT?": "1", "CALC:FUNC?": "NULL"}
         )
         dmm = HP34401A(dev)
-        self.assertTrue(dmm.null(self.F.Voltage))
-        dmm.null(self.F.Voltage, True)
-        dmm.null_value(self.F.Voltage, 1.5)
+        self.assertTrue(dmm.null(self.F.VoltageDC))
+        dmm.null(self.F.VoltageDC, True)
+        dmm.null_value(self.F.VoltageDC, 1.5)
         self.assertEqual(
             dev.written,
             ["FUNC?", "CALC:STAT?", "CALC:FUNC?",
@@ -1246,14 +1246,14 @@ class HP34401ATest(unittest.TestCase):
         dmm.ac_bandwidth(self.F.CurrentAC, 3)
         self.assertEqual(dev.written, ["DET:BAND 3"])
         with self.assertRaises(ValueError):
-            dmm.ac_bandwidth(self.F.Voltage, 3)
+            dmm.ac_bandwidth(self.F.VoltageDC, 3)
 
     def test_configure_set(self):
         dev = LoopbackDevice({"CONF?": '"VOLT:RAT +1.000000E+01,+1.000000E-05"'})
         dmm = HP34401A(dev)
         config = dmm.configure(self.F.VoltageRatio, 10, 1e-5)
         self.assertEqual(config.function, self.F.VoltageRatio)
-        dmm.configure(self.F.Current)
+        dmm.configure(self.F.CurrentDC)
         dmm.configure(self.F.Diode)
         self.assertEqual(
             dev.written[::2], ["CONF:VOLT:DC:RAT 10,1e-05", "CONF:CURR:DC", "CONF:DIOD"]
@@ -1263,7 +1263,7 @@ class HP34401ATest(unittest.TestCase):
         dev = LoopbackDevice()
         dmm = HP34401A(dev)
         with self.assertRaises(ValueError):
-            dmm.configure(self.F.Voltage, None, 1e-5)
+            dmm.configure(self.F.VoltageDC, None, 1e-5)
         with self.assertRaises(ValueError):
             dmm.configure(self.F.Continuity, 1000)
         with self.assertRaises(ValueError):
@@ -1281,7 +1281,7 @@ class HP34401ATest(unittest.TestCase):
     def test_function(self):
         dev = LoopbackDevice({"FUNC?": '"CURR"'})
         dmm = HP34401A(dev)
-        self.assertEqual(dmm.function(), self.F.Current)
+        self.assertEqual(dmm.function(), self.F.CurrentDC)
         dmm.function(self.F.Resistance)
         self.assertEqual(dev.written[-1], 'FUNC "RES"')
 
@@ -1300,7 +1300,7 @@ class HP34401ATest(unittest.TestCase):
         for method, function in (
             (dmm.range, self.F.Continuity),
             (dmm.range, self.F.Frequency),
-            (dmm.threshold, self.F.Voltage),
+            (dmm.threshold, self.F.VoltageDC),
         ):
             with self.subTest(method.__name__), self.assertRaises(ValueError):
                 method(function, 1)
@@ -1311,7 +1311,7 @@ class HP34401ATest(unittest.TestCase):
         dmm.nplc(self.F.Resistance, 0.2)
         self.assertEqual(dev.written, ["RES:NPLC 0.2"])
         with self.assertRaises(ValueError):
-            dmm.nplc(self.F.Voltage, 2)
+            dmm.nplc(self.F.VoltageDC, 2)
         with self.assertRaises(ValueError):
             dmm.nplc(self.F.VoltageAC, 1)
 
@@ -1432,19 +1432,23 @@ class HP34410ATest(unittest.TestCase):
     def test_aperture(self):
         dev = LoopbackDevice()
         dmm = HP34410A(dev)
-        dmm.aperture(self.F.Voltage, 0.0005)
+        dmm.aperture(self.F.VoltageDC, 0.0005)
         dmm.aperture(self.F.Period, 0.001)
         self.assertEqual(dev.written, ["VOLT:DC:APER 0.0005", "PER:APER 0.001"])
         with self.assertRaises(ValueError):
             dmm.aperture(self.F.Frequency, 0.5)
         with self.assertRaises(ValueError):
-            dmm.aperture(self.F.Voltage, 2)
+            dmm.aperture(self.F.VoltageDC, 2)
 
     def test_aperture_query(self):
         F = self.F
         for cls, valid, invalid in (
-            (HP34401A, (F.Frequency, F.Period), (F.Voltage, F.VoltageAC, F.Continuity)),
-            (HP34410A, (F.Voltage, F.Temperature, F.Period), (F.CurrentAC, F.Diode)),
+            (
+                HP34401A,
+                (F.Frequency, F.Period),
+                (F.VoltageDC, F.VoltageAC, F.Continuity),
+            ),
+            (HP34410A, (F.VoltageDC, F.Temperature, F.Period), (F.CurrentAC, F.Diode)),
         ):
             for function in invalid:
                 dev = LoopbackDevice()
@@ -1474,7 +1478,7 @@ class HP34410ATest(unittest.TestCase):
         for function, state in (('"VOLT"', "0"), ('"CURR"', "1")):
             dev = LoopbackDevice({"FUNC?": function, "VOLT:DC:PEAK:STAT?": state})
             with self.subTest(function), self.assertRaisesRegex(ValueError, "peak"):
-                HP34410A(dev).fetch_peak(self.F.Voltage)
+                HP34410A(dev).fetch_peak(self.F.VoltageDC)
             self.assertFalse(any(c.startswith("FETC") for c in dev.written))
 
     def test_rtd_transducer_message(self):

@@ -36,13 +36,13 @@ class HP344xx(SCPI):
     """
 
     class Function(Enum):
-        Voltage = "VOLT:DC"
+        VoltageDC = "VOLT:DC"
         VoltageAC = "VOLT:AC"
         VoltageRatio = "VOLT:DC:RAT"  # 34401A only
-        Current = "CURR:DC"
+        CurrentDC = "CURR:DC"
         CurrentAC = "CURR:AC"
         Resistance = "RES"
-        FResistance = "FRES"
+        Resistance4W = "FRES"
         Frequency = "FREQ"
         Period = "PER"
         Continuity = "CONT"
@@ -54,9 +54,9 @@ class HP344xx(SCPI):
         def _missing_(cls, value):
             # queries return the short form without the default DC node
             return {
-                "VOLT": cls.Voltage,
+                "VOLT": cls.VoltageDC,
                 "VOLT:RAT": cls.VoltageRatio,
-                "CURR": cls.Current,
+                "CURR": cls.CurrentDC,
             }.get(value)
 
     @dataclass(frozen=True)
@@ -74,13 +74,13 @@ class HP344xx(SCPI):
 
     # unit of the readings; Temperature as set with temperature_unit (34410A)
     UNITS = {
-        Function.Voltage: "V",
+        Function.VoltageDC: "V",
         Function.VoltageAC: "V",
         Function.VoltageRatio: "",
-        Function.Current: "A",
+        Function.CurrentDC: "A",
         Function.CurrentAC: "A",
         Function.Resistance: "Ω",
-        Function.FResistance: "Ω",
+        Function.Resistance4W: "Ω",
         Function.Frequency: "Hz",
         Function.Period: "s",
         Function.Continuity: "Ω",
@@ -347,8 +347,8 @@ class HP344xx(SCPI):
         `upper` is the expected maximum reading: the meter selects the lowest range at
         or above it (e.g. 5 -> 10 V range) and turns autorange off, query again to see
         the range. Values up to 120 % of the highest range are accepted. Functions:
-        Voltage, VoltageAC, Current, CurrentAC, Resistance, FResistance and on the
-        34410A Capacitance; there Resistance and FResistance share one setting. For
+        VoltageDC, VoltageAC, CurrentDC, CurrentAC, Resistance, Resistance4W and on the
+        34410A Capacitance; there Resistance and Resistance4W share one setting. For
         Frequency and Period see `threshold`.
         """
         command = self._range_command(function)
@@ -415,9 +415,9 @@ class HP344xx(SCPI):
         resolution on the present range (e.g. 1e-4 on the 10 V range), the query returns
         the resolution really used. If it can't be reached the meter reports 532 and
         still switches to its best resolution (100 PLC). Setting it with autorange on is
-        a settings conflict, select a `range` first. 34401A: Voltage, VoltageAC,
-        Current, CurrentAC, Resistance, FResistance; 34410A: Voltage, Current,
-        Resistance, FResistance. For Frequency and Period use `aperture`.
+        a settings conflict, select a `range` first. 34401A: VoltageDC, VoltageAC,
+        CurrentDC, CurrentAC, Resistance, Resistance4W; 34410A: VoltageDC, CurrentDC,
+        Resistance, Resistance4W. For Frequency and Period use `aperture`.
         """
         self._assert_function(function, self.RESOLUTION_FUNCTIONS)
         if resolution is None:
@@ -431,7 +431,7 @@ class HP344xx(SCPI):
         """Set or query the integration time of `function` in power line cycles (NPLC).
 
         34401A: 0.02, 0.2, 1, 10 or 100; 34410A: 0.006, 0.02, 0.06, 0.2, 1, 2, 10 or
-        100. Only for Voltage, Current, Resistance, FResistance and on the 34410A
+        100. Only for VoltageDC, CurrentDC, Resistance, Resistance4W and on the 34410A
         Temperature; the two resistance functions share one setting. On the 34410A
         setting it switches the function from aperture back to NPLC mode.
         """
@@ -453,8 +453,8 @@ class HP344xx(SCPI):
         (APERture).
 
         Frequency and Period: 0.01, 0.1 (default) or 1, on the 34410A also 0.001; both
-        share one setting. The 34410A also has an aperture for Voltage, Current,
-        Resistance, FResistance and Temperature: 0.0001 to 1 in steps of about 20 µs
+        share one setting. The 34410A also has an aperture for VoltageDC, CurrentDC,
+        Resistance, Resistance4W and Temperature: 0.0001 to 1 in steps of about 20 µs
         (the meter rounds); setting it switches the function from NPLC to aperture mode
         (see `aperture_enabled`, `nplc` then still returns the old value). Other
         functions have no aperture.
@@ -786,7 +786,7 @@ class HP344xx(SCPI):
     def reset(self):
         """Reset the meter to the factory settings (*RST).
 
-        Function Voltage with autorange, trigger source Immediate, trigger and sample
+        Function VoltageDC with autorange, trigger source Immediate, trigger and sample
         count 1, automatic trigger delay, math off, reading memory empty. Status
         enable registers, the error queue and settings in non-volatile memory (beeper,
         dBm reference) are not changed.

@@ -24,7 +24,7 @@ with Keithley2000('/dev/ttyUSB0') as dmm:
     print(dmm.identification())  # Get manufacturer and model
 
     # Configure for DC Voltage measurement
-    dmm.configure(dmm.Function.Voltage)
+    dmm.configure(dmm.Function.VoltageDC)
 
     # Read voltage
     voltage = dmm.read()
