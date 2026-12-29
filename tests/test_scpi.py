@@ -1,9 +1,10 @@
 #!/usr/bin/env python
+import socket
 import unittest
 from unittest import mock
 
 from SCPI import SCPI
-from SCPI.device import LoopbackDevice, SerialDevice
+from SCPI.device import LoopbackDevice, SerialDevice, SocketDevice
 
 
 class LoopbackDeviceTest(unittest.TestCase):
@@ -41,6 +42,22 @@ class LoopbackDeviceTest(unittest.TestCase):
         dev = LoopbackDevice()
         with self.assertRaises(TimeoutError):
             dev.readline()
+
+
+class SocketDeviceTest(unittest.TestCase):
+    def test_closed_connection(self):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            dev = SocketDevice("127.0.0.1", server.getsockname()[1], timeout=2)
+            conn, _ = server.accept()
+            conn.sendall(b"ACME\n\n#15hel")
+            conn.close()
+            self.assertEqual(dev.readline(), "ACME")
+            self.assertEqual(dev.readline(), "")
+            with self.assertRaises(ConnectionError):
+                dev.read_binary_block()
+            with self.assertRaises(ConnectionError):
+                dev.readline()
+            dev.close()
 
 
 class SCPITest(unittest.TestCase):

@@ -37,10 +37,17 @@ class SocketDevice(Device):
             self._sock = None
 
     def _read(self, n=1):
-        return self._file.read(n)
+        data = self._file.read(n)
+        if n and not data:
+            raise ConnectionError(f"{self.name} closed the connection")
+        return data
 
     def _readline(self):
-        return self._file.readline().strip()
+        # an empty answer still has its terminator, no data at all means end of file
+        line = self._file.readline()
+        if not line:
+            raise ConnectionError(f"{self.name} closed the connection")
+        return line.strip()
 
     def _write(self, buf):
         self._sock.sendall(buf)
