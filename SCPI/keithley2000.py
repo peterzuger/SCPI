@@ -25,6 +25,9 @@ class Keithley2000(SCPI):
     # garbles commands that come back to back while it measures continuously
     # (802 RS-232 Overrun, 800 RS-232 Framing Error)
     COMMAND_INTERVAL = 0.05
+    # s a single reading may take without a timeout argument: up to 10.8 s with the
+    # 3 Hz AC filter and autorange from the top range
+    READ_TIMEOUT = 20.0
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         self._last_write = 0.0
@@ -110,24 +113,26 @@ class Keithley2000(SCPI):
         self._info("configured as %s", _function.name)
         return _function
 
-    def fetch(self) -> float | list[float] | None:
+    def fetch(self, timeout: Optional[float] = None) -> float | list[float] | None:
         """Return the latest reading (:FETC?) as a float, a list of `sample_count`
         readings, or None if it can't be parsed.
 
         Does not trigger a new measurement, but waits until a reading is available (slow
         measurement, `hold_state`, waiting for a trigger), and the meter answers nothing
-        else meanwhile. If that takes longer than the connection timeout the call fails
-        and the meter stays blocked until the reading comes; with hold on and an
-        unstable input it never comes, then `synchronize` frees it. Raises ValueError
-        after the timeout if there is no valid reading, e.g. after changing the
-        configuration, `continuous(False)` or `sample_count` while idle (`data` still
-        returns the last reading then). Returns the CALC1 result while
-        `calculate_state(1)` is on, `data` the raw reading.
+        else meanwhile. If that takes longer than `timeout` seconds (default: the
+        connection timeout) the call fails and the meter stays blocked until the
+        reading comes; with hold on and an unstable input it never comes, then
+        `synchronize` frees it. Raises ValueError after the timeout if there is no valid
+        reading, e.g. after changing the configuration, `continuous(False)` or
+        `sample_count` while idle (`data` still returns the last reading then). Returns
+        the CALC1 result while `calculate_state(1)` is on, `data` the raw reading.
         """
         self._info("fetch")
-        self._write(b":FETC?")
+        use_timeout = self._timeout(timeout)
         try:
-            return self.device.read_float()
+            with use_timeout:
+                self._write(b":FETC?")
+                return self.device.read_float()
         except ValueError:
             return None
         except TimeoutError:
@@ -140,7 +145,7 @@ class Keithley2000(SCPI):
                 raise ValueError("no valid reading, use read() first") from None
             raise
 
-    def read(self) -> float | list[float] | None:
+    def read(self, timeout: Optional[float] = None) -> float | list[float] | None:
         """Trigger and return a new reading (:READ? = abort, initiate, fetch) as a
         float, or a list of `sample_count` readings.
 
@@ -148,35 +153,42 @@ class Keithley2000(SCPI):
         "Init ignored" and the call fails, use `fetch()` or `data()` there. Set
         `trigger_count(1)` first, with an infinite count the meter keeps measuring after
         the call. With `sample_count` above 1 the buffer must be empty (`trace_clear`),
-        otherwise the meter reports -225 "Out of memory" and doesn't answer. The whole
-        measurement must finish within the timeout, otherwise the call fails and the
-        meter answers nothing until it is done; for long measurements use `immediate`,
-        `operation_complete(timeout)` and `fetch`. Returns the CALC1 result while
-        `calculate_state(1)` is on. Falls back to `fetch()` if the response can't be
-        parsed.
+        otherwise the meter reports -225 "Out of memory" and doesn't answer. Returns the
+        CALC1 result while `calculate_state(1)` is on. Falls back to `fetch()` if the
+        response can't be parsed.
+
+        The whole measurement must finish within `timeout` seconds, by default within
+        the timeout of the connection, but at least `READ_TIMEOUT` (enough for a single
+        reading with any setting). Otherwise the call fails and the meter answers
+        nothing until it is done, use `synchronize` then. Pass a longer `timeout` for
+        many readings, or use `immediate`, `operation_complete(timeout)` and `fetch`.
         """
         self._info("read")
-        self._write(b":READ?")
-        try:
-            return self.device.read_float()
-        except ValueError:
-            return self.fetch()
+        with self._timeout(timeout, self.READ_TIMEOUT):
+            self._write(b":READ?")
+            try:
+                return self.device.read_float()
+            except ValueError:
+                return self.fetch()
 
-    def measure(self, function: Function) -> float | list[float] | None:
+    def measure(
+        self, function: Function, timeout: Optional[float] = None
+    ) -> float | list[float] | None:
         """Configure `function` and return a single reading (:MEAS?) as a float.
 
         Configures like `configure`: all settings of `function` return to the *RST
         defaults and `continuous` is switched off, the meter is idle afterwards. Takes
-        up to about 4 s (VoltageAC). 9.9e37 means overflow (e.g. an open input for
-        resistance), Frequency and Period return 0 without a signal. Falls back to
-        `fetch()` if the response can't be parsed.
+        up to about 8 s (VoltageAC), `timeout` works like for `read`. 9.9e37 means
+        overflow (e.g. an open input for resistance), Frequency and Period return 0
+        without a signal. Falls back to `fetch()` if the response can't be parsed.
         """
         self._info("measure %s", function.name)
-        self._write(f":MEAS:{function.value}?")
-        try:
-            return self.device.read_float()
-        except ValueError:
-            return self.fetch()
+        with self._timeout(timeout, self.READ_TIMEOUT):
+            self._write(f":MEAS:{function.value}?")
+            try:
+                return self.device.read_float()
+            except ValueError:
+                return self.fetch()
 
     # CALCulate subsystem
     class CALC1Format(Enum):

@@ -269,19 +269,23 @@ class HP34410A(HP344xx):
         return self.configure()
 
     def measure_temperature(
-        self, transducer: Transducer, type: Optional[int] = None
+        self,
+        transducer: Transducer,
+        type: Optional[int] = None,
+        timeout: Optional[float] = None,
     ) -> float:
         """Configure a temperature measurement and take a reading
         (MEASure:TEMPerature?).
 
-        Arguments as for `configure_temperature`. Returns the temperature in the
-        `temperature_unit`; an open sensor returns +9.9e37 (RTD) or -9.9e37
-        (thermistor).
+        Arguments as for `configure_temperature`, `timeout` as for `read`. Returns the
+        temperature in the `temperature_unit`; an open sensor returns +9.9e37 (RTD) or
+        -9.9e37 (thermistor).
         """
         args = self._transducer_args(transducer, type)
         self._info("measure temperature%s", args)
-        self._write(f"MEAS:TEMP?{args}")
-        return self._read_readings()
+        with self._timeout(timeout, self.READ_TIMEOUT):
+            self._write(f"MEAS:TEMP?{args}")
+            return self._read_readings()
 
     def temperature_transducer(
         self, transducer: Optional[Transducer] = None

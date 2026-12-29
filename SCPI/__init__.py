@@ -90,6 +90,15 @@ class SCPI:
         """
         self.device.write(command, end=end)
 
+    def _timeout(self, timeout: Optional[float], minimum: float = 0.0):
+        """Context manager for the timeout argument of a slow method: `timeout` if it
+        is given, otherwise the connection timeout raised to at least `minimum`."""
+        if timeout is None:
+            return self.device.minimum_timeout(minimum)
+        if timeout <= 0:
+            raise ValueError(f"timeout must be positive (got {timeout})")
+        return self.device.use_timeout(timeout)
+
     def _write_binary_block(self, command: str | bytes, block: bytes):
         """Send `command` followed by `block` as an IEEE-488.2 binary block."""
         self._write(command, end=None)

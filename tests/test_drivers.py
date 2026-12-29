@@ -180,6 +180,64 @@ class SystemErrorTest(unittest.TestCase):
         self.assertEqual(psu.device.written, [])
 
 
+class ReadTimeoutTest(unittest.TestCase):
+    CASES = [
+        (HP34401A, "READ?", "MEAS:VOLT:DC?", "+1.0E+00"),
+        (HP34410A, "READ?", "MEAS:VOLT:DC?", "+1.0E+00"),
+        (Keithley2000, ":READ?", ":MEAS:VOLT:DC?", "1.0"),
+    ]
+
+    def _set_timeouts(self, cls, query, answer, call):
+        dev = LoopbackDevice({query: answer})
+        dmm = cls(dev)
+        dev._timeout = 5.0
+        with mock.patch.object(dev, "_set_timeout") as set_timeout:
+            self.assertEqual(call(dmm), 1.0)
+        return [c.args[0] for c in set_timeout.mock_calls]
+
+    def test_minimum(self):
+        for cls, read, measure, answer in self.CASES:
+            with self.subTest(cls.__name__):
+                for query, call in (
+                    (read, lambda dmm: dmm.read()),
+                    (measure, lambda dmm: dmm.measure(dmm.Function.Voltage)),
+                ):
+                    timeouts = self._set_timeouts(cls, query, answer, call)
+                    self.assertEqual(timeouts, [cls.READ_TIMEOUT, 5.0])
+
+    def test_argument(self):
+        for cls, read, measure, answer in self.CASES:
+            with self.subTest(cls.__name__):
+                for query, call, timeout in (
+                    (read, lambda dmm: dmm.read(timeout=1.0), 1.0),
+                    (
+                        measure,
+                        lambda dmm: dmm.measure(dmm.Function.Voltage, timeout=60),
+                        60,
+                    ),
+                ):
+                    timeouts = self._set_timeouts(cls, query, answer, call)
+                    self.assertEqual(timeouts, [timeout, 5.0])
+
+    def test_fetch(self):
+        dev = LoopbackDevice({":FETC?": "1.0"})
+        dmm = Keithley2000(dev)
+        dev._timeout = 5.0
+        with mock.patch.object(dev, "_set_timeout") as set_timeout:
+            self.assertEqual(dmm.fetch(), 1.0)
+            set_timeout.assert_not_called()
+            self.assertEqual(dmm.fetch(timeout=0.5), 1.0)
+        self.assertEqual(set_timeout.mock_calls, [mock.call(0.5), mock.call(5.0)])
+
+    def test_invalid(self):
+        for cls, *_ in self.CASES:
+            dmm = cls(LoopbackDevice())
+            for call in (dmm.read, dmm.fetch):
+                with self.subTest(cls.__name__), self.assertRaises(ValueError):
+                    call(timeout=0)
+            self.assertEqual(dmm.device.written, [])
+
+
 class LocalTest(unittest.TestCase):
     def test_local(self):
         cases = [

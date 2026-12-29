@@ -77,6 +77,9 @@ class HP344xx(SCPI):
     APERTURE_FUNCTIONS: frozenset = frozenset()
     MAX_SAMPLE_COUNT = 50000
     MAX_TRIGGER_COUNT = 50000
+    # s a single reading may take without a timeout argument: up to 9.5 s with the
+    # 3 Hz AC filter on the 34401A, 4.2 s with 100 PLC
+    READ_TIMEOUT = 20.0
     DBM_REFERENCES = (50, 75, 93, 110, 124, 125, 135, 150, 250, 300, 500, 600, 800,
                       900, 1000, 1200, 8000)  # fmt: skip
 
@@ -208,21 +211,24 @@ class HP344xx(SCPI):
         function: Function,
         range: Optional[float] = None,
         resolution: Optional[float] = None,
+        timeout: Optional[float] = None,
     ) -> float | list[float]:
         """Configure `function` and take a single reading (MEASure?).
 
         `range` and `resolution` work like for `configure`, and the same settings are
         reset. Returns the reading in the function's unit; an overload returns
-        +/-9.9E37. The 34401A rejects it in local mode (see `system_local`).
+        +/-9.9E37. The 34401A rejects it in local mode (see `system_local`). `timeout`
+        works like for `read`.
         """
         self._assert_function(function)
         args = self._range_resolution(function, range, resolution)
         self._info("measure %s%s", function.name, args)
-        self._write(f"MEAS:{function.value}?{args}")
-        return self._read_readings()
+        with self._timeout(timeout, self.READ_TIMEOUT):
+            self._write(f"MEAS:{function.value}?{args}")
+            return self._read_readings()
 
     # Triggering
-    def read(self) -> float | list[float]:
+    def read(self, timeout: Optional[float] = None) -> float | list[float]:
         """Start a measurement with the present configuration and return the readings
         (READ?).
 
@@ -230,15 +236,20 @@ class HP344xx(SCPI):
         count) is taken. With trigger source External this blocks until the trigger
         arrives; with Bus the meter rejects READ? (34401A: -214 Trigger deadlock,
         34410A: -221 Settings conflict) and the call times out, use `initiate()`,
-        `trigger()` and `fetch()` instead. The whole measurement must finish within the
-        timeout of the connection (raise it with the timeout of the call); on the 34410A
-        a timeout also aborts the measurement. The 34410A stores the readings in reading
+        `trigger()` and `fetch()` instead. The 34410A stores the readings in reading
         memory as well, the 34401A doesn't. The 34401A rejects it in local mode (see
         `system_local`).
+
+        The whole measurement must finish within `timeout` seconds, by default within
+        the timeout of the connection, but at least `READ_TIMEOUT` (enough for a single
+        reading with any setting). Pass a longer `timeout` for many readings or an
+        external trigger. On the 34410A a timeout also aborts the measurement, use
+        `synchronize` after one.
         """
         self._info("read")
-        self._write("READ?")
-        return self._read_readings()
+        with self._timeout(timeout, self.READ_TIMEOUT):
+            self._write("READ?")
+            return self._read_readings()
 
     def initiate(self):
         """Arm the meter: wait for triggers and store the readings in reading memory
@@ -258,12 +269,12 @@ class HP344xx(SCPI):
         # DATA:POIN? is answered after a running measurement has completed
         return self.data_points() == 0
 
-    def fetch(self) -> float | list[float]:
+    def fetch(self, timeout: Optional[float] = None) -> float | list[float]:
         """Return the readings taken since the last `initiate()` (FETCh?).
 
-        Waits until the measurement has completed, which must happen within the timeout
-        of the connection (raise it with the timeout of the call, or wait with
-        `operation_complete(timeout)` first); on the 34410A a timeout aborts the
+        Waits until the measurement has completed, which must happen within `timeout`
+        seconds (default: the timeout of the connection), or wait with
+        `operation_complete(timeout)` first; on the 34410A a timeout aborts the
         measurement. The readings stay in memory until the next `initiate()`,
         `configure()` or `reset()`, so `fetch()` can be repeated.
 
@@ -272,13 +283,14 @@ class HP344xx(SCPI):
                 answer `FETCh?` in that case, so the query would time out.
         """
         self._info("fetch")
-        if self._nothing_to_fetch():
-            raise ValueError(
-                "reading memory is empty, nothing to fetch; "
-                "call initiate() first (or read() for a single measurement)"
-            )
-        self._write("FETC?")
-        return self._read_readings()
+        with self._timeout(timeout):
+            if self._nothing_to_fetch():
+                raise ValueError(
+                    "reading memory is empty, nothing to fetch; "
+                    "call initiate() first (or read() for a single measurement)"
+                )
+            self._write("FETC?")
+            return self._read_readings()
 
     # Measurement configuration
     def function(self, function: Optional[Function] = None) -> Function:
