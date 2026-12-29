@@ -67,8 +67,9 @@ The `SCPI` directory contains specific implementations for the following hardwar
 ## Adding a New Instrument
 
 To add support for a new device, subclass the main `SCPI` class and implement
-the necessary commands using the underlying `device.write()` and
-`device.read_*()` methods.
+the necessary commands: send them with `self._write()` and read the answer with
+the `device.read_*()` methods. Sending everything through `_write()` lets a
+driver override it in one place, e.g. to pace commands for a slow instrument.
 
 ```python
 from SCPI import SCPI
@@ -81,7 +82,7 @@ class MyNewInstrument(SCPI):
 
     def get_temperature(self):
         """Query the temperature in °C."""
-        self.device.write(b":TEMP?")
+        self._write(b":TEMP?")
         return self.device.read_float()
 ```
 

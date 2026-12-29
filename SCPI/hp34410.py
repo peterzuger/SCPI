@@ -41,13 +41,13 @@ class HP34410A(HP344xx):
     def abort(self):
         """Abort a measurement in progress and return to idle (ABORt)."""
         self._info("abort")
-        self.device.write("ABOR")
+        self._write("ABOR")
 
     def system_preset(self):
         """Preset the meter (SYSTem:PRESet), like *RST but optimized for front panel
         use."""
         self._info("system preset")
-        self.device.write("SYST:PRES")
+        self._write("SYST:PRES")
 
     def learn(self) -> str:
         """Return the complete instrument setup as a string of SCPI commands (*LRN?)."""
@@ -85,7 +85,7 @@ class HP34410A(HP344xx):
         if state is None:
             state = self._query_bool(f"{function.value}:NULL?")
         else:
-            self.device.write(f"{function.value}:NULL {self._bool_state(state)}")
+            self._write(f"{function.value}:NULL {self._bool_state(state)}")
         self._info("%s null: %s", function.name, state)
         return state
 
@@ -102,7 +102,7 @@ class HP34410A(HP344xx):
         if value is None:
             value = self._query_float(f"{function.value}:NULL:VAL?")
         else:
-            self.device.write(f"{function.value}:NULL:VAL {value}")
+            self._write(f"{function.value}:NULL:VAL {value}")
         self._info("%s null value: %g", function.name, value)
         return value
 
@@ -119,7 +119,7 @@ class HP34410A(HP344xx):
         if state is None:
             state = self._query_bool(f"{function.value}:OCOM?")
         else:
-            self.device.write(f"{function.value}:OCOM {self._bool_state(state)}")
+            self._write(f"{function.value}:OCOM {self._bool_state(state)}")
         self._info("%s offset compensation: %s", function.name, state)
         return state
 
@@ -137,7 +137,7 @@ class HP34410A(HP344xx):
             bandwidth = self._query_float(f"{function.value}:BAND?")
         else:
             self._assert_choice("bandwidth", bandwidth, (3, 20, 200))
-            self.device.write(f"{function.value}:BAND {bandwidth}")
+            self._write(f"{function.value}:BAND {bandwidth}")
         self._info("%s ac filter: %g Hz", function.name, bandwidth)
         return bandwidth
 
@@ -155,7 +155,7 @@ class HP34410A(HP344xx):
             hertz = self._query_float(f"{function.value}:RANG:LOW?")
         else:
             self._assert_choice("hertz", hertz, (3, 20, 200))
-            self.device.write(f"{function.value}:RANG:LOW {hertz}")
+            self._write(f"{function.value}:RANG:LOW {hertz}")
         self._info("%s low frequency cutoff: %g Hz", function.name, hertz)
         return hertz
 
@@ -173,7 +173,7 @@ class HP34410A(HP344xx):
         if state is None:
             state = self._query_bool(f"{function.value}:PEAK:STAT?")
         else:
-            self.device.write(f"{function.value}:PEAK:STAT {self._bool_state(state)}")
+            self._write(f"{function.value}:PEAK:STAT {self._bool_state(state)}")
         self._info("%s peak detection: %s", function.name, state)
         return state
 
@@ -257,7 +257,7 @@ class HP34410A(HP344xx):
         """
         args = self._transducer_args(transducer, type)
         self._info("configure temperature%s", args)
-        self.device.write(f"CONF:TEMP{args}")
+        self._write(f"CONF:TEMP{args}")
         return self.configure()
 
     def measure_temperature(
@@ -272,7 +272,7 @@ class HP34410A(HP344xx):
         """
         args = self._transducer_args(transducer, type)
         self._info("measure temperature%s", args)
-        self.device.write(f"MEAS:TEMP?{args}")
+        self._write(f"MEAS:TEMP?{args}")
         return self._read_readings()
 
     def temperature_transducer(
@@ -282,7 +282,7 @@ class HP34410A(HP344xx):
         if transducer is None:
             transducer = self.Transducer(self._query("TEMP:TRAN:TYPE?"))
         else:
-            self.device.write(f"TEMP:TRAN:TYPE {transducer.value}")
+            self._write(f"TEMP:TRAN:TYPE {transducer.value}")
         self._info("temperature transducer: %s", transducer.name)
         return transducer
 
@@ -302,7 +302,7 @@ class HP34410A(HP344xx):
             ohms = self._query_float(f"{command}?")
         else:
             self._assert_range("ohms", ohms, 49, 2100)
-            self.device.write(f"{command} {ohms}")
+            self._write(f"{command} {ohms}")
         self._info("%s R0: %g Ohm", transducer.name, ohms)
         return ohms
 
@@ -320,7 +320,7 @@ class HP34410A(HP344xx):
             type = self._query_int(f"{command}?")
         else:
             self._check_transducer_type(transducer, type)
-            self.device.write(f"{command} {type}")
+            self._write(f"{command} {type}")
         self._info("%s type: %d", transducer.name, type)
         return type
 
@@ -339,7 +339,7 @@ class HP34410A(HP344xx):
         if state is None:
             state = self._query_bool(f"{command}?")
         else:
-            self.device.write(f"{command} {self._bool_state(state)}")
+            self._write(f"{command} {self._bool_state(state)}")
         self._info("%s offset compensation: %s", transducer.name, state)
         return state
 
@@ -355,7 +355,7 @@ class HP34410A(HP344xx):
         if unit is None:
             unit = self.TemperatureUnit(self._query("UNIT:TEMP?"))
         else:
-            self.device.write(f"UNIT:TEMP {unit.value}")
+            self._write(f"UNIT:TEMP {unit.value}")
         self._info("temperature unit: %s", unit.name)
         return unit
 
@@ -369,7 +369,7 @@ class HP34410A(HP344xx):
         if slope is None:
             slope = self.Slope(self._query("TRIG:SLOP?"))
         else:
-            self.device.write(f"TRIG:SLOP {slope.value}")
+            self._write(f"TRIG:SLOP {slope.value}")
         self._info("trigger slope: %s", slope.name)
         return slope
 
@@ -379,7 +379,7 @@ class HP34410A(HP344xx):
         if slope is None:
             slope = self.Slope(self._query("OUTP:TRIG:SLOP?"))
         else:
-            self.device.write(f"OUTP:TRIG:SLOP {slope.value}")
+            self._write(f"OUTP:TRIG:SLOP {slope.value}")
         self._info("voltmeter complete slope: %s", slope.name)
         return slope
 
@@ -396,7 +396,7 @@ class HP34410A(HP344xx):
         if source is None:
             source = self.SampleSource(self._query("SAMP:SOUR?"))
         else:
-            self.device.write(f"SAMP:SOUR {source.value}")
+            self._write(f"SAMP:SOUR {source.value}")
         self._info("sample source: %s", source.name)
         return source
 
@@ -410,7 +410,7 @@ class HP34410A(HP344xx):
             seconds = self._query_float("SAMP:TIM?")
         else:
             self._assert_range("seconds", seconds, 0, 3600)
-            self.device.write(f"SAMP:TIM {seconds}")
+            self._write(f"SAMP:TIM {seconds}")
         self._info("sample timer: %g s", seconds)
         return seconds
 
@@ -431,7 +431,7 @@ class HP34410A(HP344xx):
     def statistics_clear(self):
         """Clear the statistics (CALCulate:AVERage:CLEar)."""
         self._info("clear statistics")
-        self.device.write("CALC:AVER:CLE")
+        self._write("CALC:AVER:CLE")
 
     # Reading memory
     def data_last(self) -> float:
@@ -456,7 +456,7 @@ class HP34410A(HP344xx):
         if points < count:
             raise ValueError(f"only {points} readings in memory (requested {count})")
         self._info("remove %d readings", count)
-        self.device.write(f"DATA:REM? {count}")
+        self._write(f"DATA:REM? {count}")
         return self._read_readings()
 
     def read_memory(self, max_count: Optional[int] = None) -> list[float]:
@@ -472,7 +472,7 @@ class HP34410A(HP344xx):
         if self.data_points() == 0:
             return []
         self._info("read memory (max %s)", max_count)
-        self.device.write("R?" if max_count is None else f"R? {max_count}")
+        self._write("R?" if max_count is None else f"R? {max_count}")
         readings = self._read_readings()
         return readings if isinstance(readings, list) else [readings]
 
@@ -492,7 +492,7 @@ class HP34410A(HP344xx):
             response = self._query("FORM?")
             fmt = self.DataFormat("ASC" if response.startswith("ASC") else response)
         else:
-            self.device.write(f"FORM {fmt.value}")
+            self._write(f"FORM {fmt.value}")
         self._info("data format: %s", fmt.name)
         return fmt
 
@@ -509,7 +509,7 @@ class HP34410A(HP344xx):
         if order is None:
             order = self.ByteOrder(self._query("FORM:BORD?"))
         else:
-            self.device.write(f"FORM:BORD {order.value}")
+            self._write(f"FORM:BORD {order.value}")
         self._info("byte order: %s", order.name)
         return order
 
@@ -535,14 +535,14 @@ class HP34410A(HP344xx):
         if text is None:
             text = self._query_string("DISP:WIND2:TEXT?")
         else:
-            self.device.write(f"DISP:WIND2:TEXT {self._quote(text)}")
+            self._write(f"DISP:WIND2:TEXT {self._quote(text)}")
         self._info("display 2 text: %s", text)
         return text
 
     def display_text2_clear(self):
         """Remove the message from the second display line (DISPlay:WINDow2:TEXT:CLEar)."""
         self._info("clear display 2 text")
-        self.device.write("DISP:WIND2:TEXT:CLE")
+        self._write("DISP:WIND2:TEXT:CLE")
 
     # System
     class Language(Enum):
@@ -559,7 +559,7 @@ class HP34410A(HP344xx):
         if language is None:
             language = self.Language(self._query_string("SYST:LANG?"))
         else:
-            self.device.write(f"SYST:LANG {self._quote(language.value)}")
+            self._write(f"SYST:LANG {self._quote(language.value)}")
         self._info("language: %s", language.name)
         return language
 
@@ -606,17 +606,17 @@ class HP34410A(HP344xx):
         """
         self._assert_state(location)
         self._info("save state %d", location)
-        self.device.write(f"*SAV {location}")
+        self._write(f"*SAV {location}")
 
     def recall(self, location: int):
         """Recall the instrument state from `location` 0-4 (*RCL)."""
         self._assert_state(location)
         self._info("recall state %d", location)
-        self.device.write(f"*RCL {location}")
+        self._write(f"*RCL {location}")
 
     def state_names(self) -> list[str]:
         """Return the names of the state locations 0-4 (MEMory:STATe:CATalog?)."""
-        self.device.write("MEM:STAT:CAT?")
+        self._write("MEM:STAT:CAT?")
         names = [name.strip('"') for name in self.device.readline().split(",")]
         self._info("state names: %s", names)
         return names
@@ -632,12 +632,12 @@ class HP34410A(HP344xx):
         if name is None:
             name = self._query_string(f"MEM:STAT:NAME? {location}")
         elif name == "":
-            self.device.write(f"MEM:STAT:NAME {location}")
+            self._write(f"MEM:STAT:NAME {location}")
         else:
             if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,11}", name):
                 raise ValueError(f"invalid state name {name!r}")
             # the name is sent unquoted, a quoted string is rejected
-            self.device.write(f"MEM:STAT:NAME {location},{name}")
+            self._write(f"MEM:STAT:NAME {location},{name}")
         self._info("state %d name: %s", location, name)
         return name
 
@@ -655,7 +655,7 @@ class HP34410A(HP344xx):
         """
         self._assert_state(location)
         self._info("delete state %d", location)
-        self.device.write(f"MEM:STAT:DEL {location}")
+        self._write(f"MEM:STAT:DEL {location}")
 
     def power_on_state(self, location: Optional[int] = None) -> Optional[int]:
         """Set or query the state recalled at power on (MEMory:STATe:RECall).
@@ -670,8 +670,8 @@ class HP34410A(HP344xx):
                 location = self._query_int("MEM:STAT:REC:SEL?")
         else:
             self._assert_state(location)
-            self.device.write(f"MEM:STAT:REC:SEL {location}")
-            self.device.write("MEM:STAT:REC:AUTO ON")
+            self._write(f"MEM:STAT:REC:SEL {location}")
+            self._write("MEM:STAT:REC:AUTO ON")
         self._info("power-on state: %s", location)
         return location
 
@@ -682,7 +682,7 @@ class HP34410A(HP344xx):
         Stored in non-volatile memory.
         """
         self._info("power-on state: reset")
-        self.device.write("MEM:STAT:REC:AUTO OFF")
+        self._write("MEM:STAT:REC:AUTO OFF")
 
     # Status reporting
     class OperationRegister(IntFlag):
@@ -700,7 +700,7 @@ class HP34410A(HP344xx):
         if mask is None:
             mask = self.OperationRegister(self._query_int("STAT:OPER:ENAB?"))
         else:
-            self.device.write(f"STAT:OPER:ENAB {int(mask)}")
+            self._write(f"STAT:OPER:ENAB {int(mask)}")
         self._info("operation enable: %s", mask)
         return mask
 

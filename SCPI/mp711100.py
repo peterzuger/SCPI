@@ -48,7 +48,7 @@ class MP711127(SCPI):
         if isinstance(self.device, SerialDevice):
             # after power-up the first line is answered with nothing or an empty
             # line; an empty line is ignored otherwise, so send one and discard it
-            self.device.write(b"")
+            self._write(b"")
             time.sleep(self.WAKE_DELAY)
             self.device.reset_input()
 
@@ -108,21 +108,21 @@ class MP711127(SCPI):
     # Measurement Commands
     def measure_voltage(self) -> float:
         """Measure and return the actual output voltage in V."""
-        self.device.write(b"MEAS:VOLT?")
+        self._write(b"MEAS:VOLT?")
         value = self.device.read_float()
         self._info("Measure Voltage: %g", value)
         return value
 
     def measure_current(self) -> float:
         """Measure and return the actual output current in A."""
-        self.device.write(b"MEAS:CURR?")
+        self._write(b"MEAS:CURR?")
         value = self.device.read_float()
         self._info(f"Measure Current: %g", value)
         return value
 
     def measure_power(self) -> float:
         """Measure and return the actual output power in W."""
-        self.device.write(b"MEAS:POW?")
+        self._write(b"MEAS:POW?")
         value = self.device.read_float()
         self._info(f"Measure Power: %g", value)
         return value
@@ -133,7 +133,7 @@ class MP711127(SCPI):
         If `info` is True, the dict also has power (W), overvoltage/overcurrent/
         overtemperature flags and mode (STDBY, CV, CC or fail).
         """
-        self.device.write(f'MEAS:ALL{":INFO" if info else ""}?')
+        self._write(f'MEAS:ALL{":INFO" if info else ""}?')
         value = self.device.readline()
         self._info(f"Measure ALL: %s", value)
 
@@ -157,10 +157,10 @@ class MP711127(SCPI):
         """Turn the power supply output on/off or query its state (changes the
         instrument output)."""
         if state is None:
-            self.device.write(b"OUTP?")
+            self._write(b"OUTP?")
             state = self.device.read_bool()
         else:
-            self.device.write(f"OUTP {self._bool_state(state)}")
+            self._write(f"OUTP {self._bool_state(state)}")
         self._info("output %s", state)
         return state
 
@@ -191,8 +191,8 @@ class MP711127(SCPI):
         The unit has no error queue: it answers a rejected setting with a line
         "ERR" and accepted ones with nothing, so the setting is queried at once.
         """
-        self.device.write(f"{command} {value}")
-        self.device.write(f"{command}?")
+        self._write(f"{command} {value}")
+        self._write(f"{command}?")
         answer = self.device.readline()
         if answer == "ERR":
             actual = self.device.readline()
@@ -210,7 +210,7 @@ class MP711127(SCPI):
         read back value shows it.
         """
         if value is None:
-            self.device.write(b"CURR?")
+            self._write(b"CURR?")
             value = self.device.read_float()
         else:
             self._assert_current(value)
@@ -224,7 +224,7 @@ class MP711127(SCPI):
         0 to the model maximum + 0.1 A (MP711131: 10.2 A).
         """
         if value is None:
-            self.device.write(b"CURR:LIM?")
+            self._write(b"CURR:LIM?")
             value = self.device.read_float()
         else:
             self._assert_current_limit(value)
@@ -238,7 +238,7 @@ class MP711127(SCPI):
         0 to the model maximum (MP711131: 60 V).
         """
         if value is None:
-            self.device.write(b"VOLT?")
+            self._write(b"VOLT?")
             value = self.device.read_float()
         else:
             self._assert_voltage(value)
@@ -252,7 +252,7 @@ class MP711127(SCPI):
         0 to the model maximum + 1 V (MP711131: 62 V).
         """
         if value is None:
-            self.device.write(b"VOLT:LIM?")
+            self._write(b"VOLT:LIM?")
             value = self.device.read_float()
         else:
             self._assert_voltage_limit(value)
@@ -264,12 +264,12 @@ class MP711127(SCPI):
     def system_local(self):
         """Switch the instrument to local (front panel) control."""
         self._info("local mode")
-        self.device.write(":SYST:LOC")
+        self._write(":SYST:LOC")
 
     def system_remote(self):
         """Switch the instrument to remote control."""
         self._info("remote mode")
-        self.device.write(":SYST:REM")
+        self._write(":SYST:REM")
 
 
 class MP711128(MP711127):

@@ -82,7 +82,7 @@ class HP344xx(SCPI):
 
     # helper methods
     def _query(self, command: str) -> str:
-        self.device.write(command)
+        self._write(command)
         return self.device.readline()
 
     def _query_float(self, command: str) -> float:
@@ -200,7 +200,7 @@ class HP344xx(SCPI):
         self._assert_function(function)
         args = self._range_resolution(function, range, resolution)
         self._info("configure %s%s", function.name, args)
-        self.device.write(f"CONF:{function.value}{args}")
+        self._write(f"CONF:{function.value}{args}")
         return self.configure()
 
     def measure(
@@ -218,7 +218,7 @@ class HP344xx(SCPI):
         self._assert_function(function)
         args = self._range_resolution(function, range, resolution)
         self._info("measure %s%s", function.name, args)
-        self.device.write(f"MEAS:{function.value}?{args}")
+        self._write(f"MEAS:{function.value}?{args}")
         return self._read_readings()
 
     # Triggering
@@ -237,7 +237,7 @@ class HP344xx(SCPI):
         `system_local`).
         """
         self._info("read")
-        self.device.write("READ?")
+        self._write("READ?")
         return self._read_readings()
 
     def initiate(self):
@@ -252,7 +252,7 @@ class HP344xx(SCPI):
         are not reported by the call but appear in the error queue.
         """
         self._info("initiate")
-        self.device.write("INIT")
+        self._write("INIT")
 
     def _nothing_to_fetch(self) -> bool:
         # DATA:POIN? is answered after a running measurement has completed
@@ -277,7 +277,7 @@ class HP344xx(SCPI):
                 "reading memory is empty, nothing to fetch; "
                 "call initiate() first (or read() for a single measurement)"
             )
-        self.device.write("FETC?")
+        self._write("FETC?")
         return self._read_readings()
 
     # Measurement configuration
@@ -293,7 +293,7 @@ class HP344xx(SCPI):
             function = self.Function(self._query_string("FUNC?"))
         else:
             self._assert_function(function)
-            self.device.write(f"FUNC {self._quote(function.value)}")
+            self._write(f"FUNC {self._quote(function.value)}")
         self._info("function: %s", function.name)
         return function
 
@@ -319,7 +319,7 @@ class HP344xx(SCPI):
         if upper is None:
             upper = self._query_float(f"{command}?")
         else:
-            self.device.write(f"{command} {upper}")
+            self._write(f"{command} {upper}")
         self._info("%s range: %g", function.name, upper)
         return upper
 
@@ -332,7 +332,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool(f"{command}:AUTO?")
         else:
-            self.device.write(f"{command}:AUTO {self._bool_state(state)}")
+            self._write(f"{command}:AUTO {self._bool_state(state)}")
         self._info("%s autorange: %s", function.name, state)
         return state
 
@@ -354,7 +354,7 @@ class HP344xx(SCPI):
         if resolution is None:
             resolution = self._query_float(f"{function.value}:RES?")
         else:
-            self.device.write(f"{function.value}:RES {resolution}")
+            self._write(f"{function.value}:RES {resolution}")
         self._info("%s resolution: %g", function.name, resolution)
         return resolution
 
@@ -371,7 +371,7 @@ class HP344xx(SCPI):
             cycles = self._query_float(f"{function.value}:NPLC?")
         else:
             self._assert_choice("cycles", cycles, self.NPLC_VALUES)
-            self.device.write(f"{function.value}:NPLC {cycles}")
+            self._write(f"{function.value}:NPLC {cycles}")
         self._info("%s integration time: %g PLC", function.name, cycles)
         return cycles
 
@@ -398,7 +398,7 @@ class HP344xx(SCPI):
             seconds = self._query_float(f"{function.value}:APER?")
         else:
             self._assert_aperture(function, seconds)
-            self.device.write(f"{function.value}:APER {seconds}")
+            self._write(f"{function.value}:APER {seconds}")
         self._info("%s aperture: %g s", function.name, seconds)
         return seconds
 
@@ -414,7 +414,7 @@ class HP344xx(SCPI):
             bandwidth = self._query_float("DET:BAND?")
         else:
             self._assert_choice("bandwidth", bandwidth, (3, 20, 200))
-            self.device.write(f"DET:BAND {bandwidth}")
+            self._write(f"DET:BAND {bandwidth}")
         self._info("ac filter bandwidth: %g Hz", bandwidth)
         return bandwidth
 
@@ -427,7 +427,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("ZERO:AUTO?")
         else:
-            self.device.write(f"ZERO:AUTO {self._bool_state(state)}")
+            self._write(f"ZERO:AUTO {self._bool_state(state)}")
         self._info("autozero: %s", state)
         return state
 
@@ -437,7 +437,7 @@ class HP344xx(SCPI):
         On the 34410A for all dc functions at once.
         """
         self._info("autozero once")
-        self.device.write("ZERO:AUTO ONCE")
+        self._write("ZERO:AUTO ONCE")
 
     def input_impedance_auto(self, state: Optional[bool] = None) -> bool:
         """Set or query the automatic dc voltage input impedance (INPut:IMPedance:AUTO).
@@ -447,7 +447,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("INP:IMP:AUTO?")
         else:
-            self.device.write(f"INP:IMP:AUTO {self._bool_state(state)}")
+            self._write(f"INP:IMP:AUTO {self._bool_state(state)}")
         self._info("input impedance auto: %s", state)
         return state
 
@@ -477,7 +477,7 @@ class HP344xx(SCPI):
         if function is None:
             function = self.Math(self._query("CALC:FUNC?"))
         else:
-            self.device.write(f"CALC:FUNC {function.value}")
+            self._write(f"CALC:FUNC {function.value}")
         self._info("math function: %s", function.name)
         return function
 
@@ -492,7 +492,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("CALC:STAT?")
         else:
-            self.device.write(f"CALC:STAT {self._bool_state(state)}")
+            self._write(f"CALC:STAT {self._bool_state(state)}")
         self._info("math state: %s", state)
         return state
 
@@ -522,7 +522,7 @@ class HP344xx(SCPI):
         if value is None:
             value = self._query_float("CALC:NULL:OFFS?")
         else:
-            self.device.write(f"CALC:NULL:OFFS {value}")
+            self._write(f"CALC:NULL:OFFS {value}")
         self._info("null offset: %g", value)
         return value
 
@@ -537,7 +537,7 @@ class HP344xx(SCPI):
             dbm = self._query_float("CALC:DB:REF?")
         else:
             self._assert_range("dbm", dbm, -200, 200)
-            self.device.write(f"CALC:DB:REF {dbm}")
+            self._write(f"CALC:DB:REF {dbm}")
         self._info("dB reference: %g dBm", dbm)
         return dbm
 
@@ -552,7 +552,7 @@ class HP344xx(SCPI):
             ohms = self._query_float("CALC:DBM:REF?")
         else:
             self._assert_choice("ohms", ohms, self.DBM_REFERENCES)
-            self.device.write(f"CALC:DBM:REF {ohms}")
+            self._write(f"CALC:DBM:REF {ohms}")
         self._info("dBm reference: %g Ohm", ohms)
         return ohms
 
@@ -569,7 +569,7 @@ class HP344xx(SCPI):
         if value is None:
             value = self._query_float("CALC:LIM:LOW?")
         else:
-            self.device.write(f"CALC:LIM:LOW {value}")
+            self._write(f"CALC:LIM:LOW {value}")
         self._info("lower limit: %g", value)
         return value
 
@@ -583,7 +583,7 @@ class HP344xx(SCPI):
         if value is None:
             value = self._query_float("CALC:LIM:UPP?")
         else:
-            self.device.write(f"CALC:LIM:UPP {value}")
+            self._write(f"CALC:LIM:UPP {value}")
         self._info("upper limit: %g", value)
         return value
 
@@ -603,7 +603,7 @@ class HP344xx(SCPI):
         if source is None:
             source = self.TriggerSource(self._query("TRIG:SOUR?"))
         else:
-            self.device.write(f"TRIG:SOUR {source.value}")
+            self._write(f"TRIG:SOUR {source.value}")
         self._info("trigger source: %s", source.name)
         return source
 
@@ -617,7 +617,7 @@ class HP344xx(SCPI):
             seconds = self._query_float("TRIG:DEL?")
         else:
             self._assert_range("seconds", seconds, 0, 3600)
-            self.device.write(f"TRIG:DEL {seconds}")
+            self._write(f"TRIG:DEL {seconds}")
         self._info("trigger delay: %g s", seconds)
         return seconds
 
@@ -626,7 +626,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("TRIG:DEL:AUTO?")
         else:
-            self.device.write(f"TRIG:DEL:AUTO {self._bool_state(state)}")
+            self._write(f"TRIG:DEL:AUTO {self._bool_state(state)}")
         self._info("automatic trigger delay: %s", state)
         return state
 
@@ -642,14 +642,14 @@ class HP344xx(SCPI):
             # infinite is answered as 9.9e37
             count = 0 if value >= OVERLOAD else int(value)
         elif count == 0 or count == math.inf:
-            self.device.write("TRIG:COUN INF")
+            self._write("TRIG:COUN INF")
             count = 0
         else:
             if count != int(count):
                 raise ValueError(f"count must be a whole number (got {count})")
             self._assert_range("count", count, 1, self.MAX_TRIGGER_COUNT)
             count = int(count)
-            self.device.write(f"TRIG:COUN {count}")
+            self._write(f"TRIG:COUN {count}")
         self._info("trigger count: %d", count)
         return count
 
@@ -663,7 +663,7 @@ class HP344xx(SCPI):
             count = self._query_int("SAMP:COUN?")
         else:
             self._assert_range("count", count, 1, self.MAX_SAMPLE_COUNT)
-            self.device.write(f"SAMP:COUN {count}")
+            self._write(f"SAMP:COUN {count}")
         self._info("sample count: %d", count)
         return count
 
@@ -679,7 +679,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("DISP?")
         else:
-            self.device.write(f"DISP {self._bool_state(state)}")
+            self._write(f"DISP {self._bool_state(state)}")
         self._info("display: %s", state)
         return state
 
@@ -691,7 +691,7 @@ class HP344xx(SCPI):
         if text is None:
             text = self._query_string("DISP:TEXT?")
         else:
-            self.device.write(f"DISP:TEXT {self._quote(text)}")
+            self._write(f"DISP:TEXT {self._quote(text)}")
         self._info("display text: %s", text)
         return text
 
@@ -701,7 +701,7 @@ class HP344xx(SCPI):
         The 34401A still returns the last message for `display_text()` afterwards.
         """
         self._info("clear display text")
-        self.device.write("DISP:TEXT:CLE")
+        self._write("DISP:TEXT:CLE")
 
     # System
     def test(self) -> bool:
@@ -727,7 +727,7 @@ class HP344xx(SCPI):
     def beep(self):
         """Issue a single beep (SYSTem:BEEPer)."""
         self._info("beep")
-        self.device.write("SYST:BEEP")
+        self._write("SYST:BEEP")
 
     def beeper(self, state: Optional[bool] = None) -> bool:
         """Enable, disable or query the beeper (SYSTem:BEEPer:STATe).
@@ -737,7 +737,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("SYST:BEEP:STAT?")
         else:
-            self.device.write(f"SYST:BEEP:STAT {self._bool_state(state)}")
+            self._write(f"SYST:BEEP:STAT {self._bool_state(state)}")
         self._info("beeper: %s", state)
         return state
 
@@ -756,7 +756,7 @@ class HP344xx(SCPI):
         if state is None:
             state = self._query_bool("*PSC?")
         else:
-            self.device.write(f"*PSC {int(state)}")
+            self._write(f"*PSC {int(state)}")
         self._info("power-on status clear: %s", state)
         return state
 
@@ -786,7 +786,7 @@ class HP344xx(SCPI):
         if mask is None:
             mask = self.QuestionableRegister(self._query_int("STAT:QUES:ENAB?"))
         else:
-            self.device.write(f"STAT:QUES:ENAB {int(mask)}")
+            self._write(f"STAT:QUES:ENAB {int(mask)}")
         self._info("questionable enable: %s", mask)
         return mask
 
@@ -828,7 +828,7 @@ class HP344xx(SCPI):
         status enable and the service request enable register.
         """
         self._info("status preset")
-        self.device.write("STAT:PRES")
+        self._write("STAT:PRES")
 
     # Calibration (read only, the calibration procedure is in the service guide)
     def calibration_count(self) -> int:

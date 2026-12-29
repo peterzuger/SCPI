@@ -5,6 +5,7 @@ from enum import IntFlag
 from typing import Optional
 
 from .device import Device, SerialDevice, make_device
+from .device.util import Missing
 
 logger = logging.getLogger(__name__)
 
@@ -82,9 +83,17 @@ class SCPI:
     def _info(self, msg, *args):
         self._log(logging.INFO, msg, *args)
 
-    def _write(self, command: str | bytes):
-        """Send a command, drivers can override it to e.g. add delays."""
-        self.device.write(command)
+    def _write(self, command: str | bytes, end=Missing):
+        """Send a command, drivers can override it to e.g. add delays.
+
+        All commands go through here, `end` is passed on to `Device.write`.
+        """
+        self.device.write(command, end=end)
+
+    def _write_binary_block(self, command: str | bytes, block: bytes):
+        """Send `command` followed by `block` as an IEEE-488.2 binary block."""
+        self._write(command, end=None)
+        self.device.write_binary_block(block)
 
     def synchronize(self):
         """Discard late responses after a communication error.

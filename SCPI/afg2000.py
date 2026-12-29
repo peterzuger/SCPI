@@ -160,7 +160,7 @@ class AFG2005(SCPI):
         if function is None:
             if (frequency, amplitude, offset) != (None, None, None):
                 raise ValueError("function is needed to apply settings")
-            self.device.write(b"SOUR:APPL?")
+            self._write(b"SOUR:APPL?")
             settings = self.Settings.from_APPL(self.device.read_string())
         else:
             if frequency is not None:
@@ -171,7 +171,7 @@ class AFG2005(SCPI):
             if offset is not None:
                 self._assert_offset(offset)
             settings = self.Settings(function, frequency, amplitude, offset)
-            self.device.write(f"SOUR:APPL:{settings.apply()}")
+            self._write(f"SOUR:APPL:{settings.apply()}")
         self._info("configured as %s", settings)
         return settings
 
@@ -181,10 +181,10 @@ class AFG2005(SCPI):
         Sine, Square, Ramp, Noise or User (the arbitrary waveform written with `data`).
         """
         if function is None:
-            self.device.write(b"SOUR:FUNC?")
+            self._write(b"SOUR:FUNC?")
             function = self.Function(self.device.readline())
         else:
-            self.device.write(f"SOUR:FUNC {function.value}")
+            self._write(f"SOUR:FUNC {function.value}")
         self._info("configured as %s", function.name)
         return function
 
@@ -196,12 +196,12 @@ class AFG2005(SCPI):
         the 0.1 Hz resolution of the instrument; setting returns the rounded value.
         """
         if frequency is None:
-            self.device.write(b"SOUR:FREQ?")
+            self._write(b"SOUR:FREQ?")
             frequency = self.device.read_float()
         else:
             self._assert_frequency(frequency)
             frequency = round(frequency, 1)  # finer values are rejected with -222
-            self.device.write(f"SOUR:FREQ {frequency}")
+            self._write(f"SOUR:FREQ {frequency}")
         self._info("frequency %g", frequency)
         return frequency
 
@@ -213,11 +213,11 @@ class AFG2005(SCPI):
         instrument answers the query with the value into 50 Ohm (half).
         """
         if amplitude is None:
-            self.device.write(b"SOUR:AMPL?")
+            self._write(b"SOUR:AMPL?")
             amplitude = self.device.read_float()
         else:
             self._assert_amplitude(amplitude)
-            self.device.write(f"SOUR:AMPL {amplitude}")
+            self._write(f"SOUR:AMPL {amplitude}")
         self._info("amplitude %g", amplitude)
         return amplitude
 
@@ -228,35 +228,35 @@ class AFG2005(SCPI):
         answers the query with the value into 50 Ohm (half).
         """
         if offset is None:
-            self.device.write(b"SOUR:DCO?")
+            self._write(b"SOUR:DCO?")
             offset = self.device.read_float()
         else:
             self._assert_offset(offset)
-            self.device.write(f"SOUR:DCO {offset}")
+            self._write(f"SOUR:DCO {offset}")
         self._info("offset %g", offset)
         return offset
 
     def duty(self, duty: Optional[float] = None) -> float:
         """Set or query the square wave duty cycle in % (1.0 to 99.0)."""
         if duty is None:
-            self.device.write(b"SOUR:SQU:DCYC?")
+            self._write(b"SOUR:SQU:DCYC?")
             duty = self.device.read_float()
         else:
             if not 1.0 <= duty <= 99.0:
                 raise ValueError(f"1.0 <= duty <= 99.0 (got {duty})")
-            self.device.write(f"SOUR:SQU:DCYC {duty}")
+            self._write(f"SOUR:SQU:DCYC {duty}")
         self._info("duty cycle %g", duty)
         return duty
 
     def symmetry(self, symmetry: Optional[float] = None) -> float:
         """Set or query the ramp wave symmetry in % (0.0 to 100.0)."""
         if symmetry is None:
-            self.device.write(b"SOUR:RAMP:SYMM?")
+            self._write(b"SOUR:RAMP:SYMM?")
             symmetry = self.device.read_float()
         else:
             if not 0.0 <= symmetry <= 100.0:
                 raise ValueError(f"0.0 <= symmetry <= 100.0 (got {symmetry})")
-            self.device.write(f"SOUR:RAMP:SYMM {symmetry}")
+            self._write(f"SOUR:RAMP:SYMM {symmetry}")
         self._info("symmetry cycle %g", symmetry)
         return symmetry
 
@@ -264,10 +264,10 @@ class AFG2005(SCPI):
         """Enable/disable or query the signal output (turns the instrument output
         on/off)."""
         if state is None:
-            self.device.write(b"OUTP?")
+            self._write(b"OUTP?")
             state = self.device.read_bool()
         else:
-            self.device.write(f"OUTP {self._bool_state(state)}")
+            self._write(f"OUTP {self._bool_state(state)}")
         self._info("output %s", state)
         return state
 
@@ -275,10 +275,10 @@ class AFG2005(SCPI):
         """Set or query the output load: True = 50 Ohm (DEF), False = high impedance
         (INF)."""
         if state is None:
-            self.device.write(b"OUTP:LOAD?")
+            self._write(b"OUTP:LOAD?")
             state = self.device.readline() == "DEF"
         else:
-            self.device.write(f'OUTP:LOAD {"DEF" if state else "INF"}')
+            self._write(f'OUTP:LOAD {"DEF" if state else "INF"}')
         self._info("output load 50Ohms %s", state)
         return state
 
@@ -290,10 +290,10 @@ class AFG2005(SCPI):
     def unit(self, unit: Optional[Unit] = None) -> Unit:
         """Set or query the amplitude unit (AFG2005.Unit: Vpp, Vrms, dBm)."""
         if unit is None:
-            self.device.write(b"SOUR:VOLT:UNIT?")
+            self._write(b"SOUR:VOLT:UNIT?")
             unit = self.Unit(self.device.readline())
         else:
-            self.device.write(f"SOUR:VOLT:UNIT {unit.value}")
+            self._write(f"SOUR:VOLT:UNIT {unit.value}")
         self._info("voltage unit %s", unit.name)
         return unit
 
@@ -357,8 +357,7 @@ class AFG2005(SCPI):
             if len(points) > 4096:
                 raise ValueError("Too many points")
             block = self.list_to_bytes(points)  # checks the value range
-            self.device.write("DATA:DAC VOLATILE,0,", end=None)
-            self.device.write_binary_block(block)
+            self._write_binary_block("DATA:DAC VOLATILE,0,", block)
             self._info(
                 "wrote %s points of data from %s to ARB waveform memory",
                 len(points),
@@ -374,13 +373,12 @@ class AFG2005(SCPI):
             length = len(data) // 2
             if length > 4096:
                 raise ValueError("Too many points")
-            self.device.write("DATA:DAC VOLATILE,0,", end=None)
-            self.device.write_binary_block(data)
+            self._write_binary_block("DATA:DAC VOLATILE,0,", data)
         else:
             if len(data) > 4096:
                 raise ValueError("Too many points")
             self._assert_list_values(data)
-            self.device.write(f'DATA:DAC VOLATILE,0,{",".join(str(x) for x in data)}')
+            self._write(f'DATA:DAC VOLATILE,0,{",".join(str(x) for x in data)}')
             length = len(data)
         self._info("wrote %s points of data to ARB waveform memory", length)
 
@@ -393,7 +391,7 @@ class AFG2005(SCPI):
             self._info("save arbitrary waveform data to location %d", loc)
         else:
             raise ValueError("Invalid save location")
-        self.device.write(f"*SAV {loc}")
+        self._write(f"*SAV {loc}")
 
     def recall(self, loc: int):
         """Recall from memory location `loc`: 0-9 instrument state, 10-19 arbitrary
@@ -404,7 +402,7 @@ class AFG2005(SCPI):
             self._info("recall arbitrary waveform data from location %d", loc)
         else:
             raise ValueError("Invalid save location")
-        self.device.write(f"*RCL {loc}")
+        self._write(f"*RCL {loc}")
 
 
 class AFG2105(AFG2005):
@@ -420,10 +418,10 @@ class AFG2105(AFG2005):
         """Enable/disable or query modulation `mod` (AFG2105.Modulation); changes the
         output signal."""
         if state is None:
-            self.device.write(f"SOUR:{mod.value}:STAT?")
+            self._write(f"SOUR:{mod.value}:STAT?")
             state = self.device.read_bool()
         else:
-            self.device.write(f"SOUR:{mod.value}:STAT {self._bool_state(state)}")
+            self._write(f"SOUR:{mod.value}:STAT {self._bool_state(state)}")
         self._info("%s modulation %s", mod.name, state)
         return state
 
@@ -436,10 +434,10 @@ class AFG2105(AFG2005):
     ) -> ModulationSource:
         """Set or query the source (AFG2105.ModulationSource) for modulation `mod`."""
         if source is None:
-            self.device.write(f"SOUR:{mod.value}:SOUR?")
+            self._write(f"SOUR:{mod.value}:SOUR?")
             source = self.ModulationSource(self.device.readline())
         else:
-            self.device.write(f"SOUR:{mod.value}:SOUR {source.value}")
+            self._write(f"SOUR:{mod.value}:SOUR {source.value}")
         self._info("%s modulation source %s", mod.name, source.name)
         return source
 
@@ -455,13 +453,13 @@ class AFG2105(AFG2005):
         self._assert_mod_function(mod)
 
         if fun is None:
-            self.device.write(f"SOUR:{mod.value}:INT:FUNC?")
+            self._write(f"SOUR:{mod.value}:INT:FUNC?")
             fun = self.Function(self.device.readline())
         else:
             F = self.Function
             if fun not in (F.Sine, F.Square, F.Ramp):
                 raise ValueError(f"Modulation function not applicable {fun.name}")
-            self.device.write(f"SOUR:{mod.value}:INT:FUNC {fun.value}")
+            self._write(f"SOUR:{mod.value}:INT:FUNC {fun.value}")
         self._info("%s modulation function: %s", mod.name, fun.name)
         return fun
 
@@ -475,12 +473,12 @@ class AFG2105(AFG2005):
         self._assert_mod_function(mod)
 
         if freq is None:
-            self.device.write(f"SOUR:{mod.value}:INT:FREQ?")
+            self._write(f"SOUR:{mod.value}:INT:FREQ?")
             freq = self.device.read_float()
         else:
             if not 0.002 <= freq <= 20e3:
                 raise ValueError(f"0.002 <= freq <= 20000 (got {freq})")
-            self.device.write(f"SOUR:{mod.value}:INT:FREQ {freq}")
+            self._write(f"SOUR:{mod.value}:INT:FREQ {freq}")
         self._info("%s modulation frequency: %g", mod.name, freq)
         return freq
 
@@ -490,12 +488,12 @@ class AFG2105(AFG2005):
             raise ValueError("Modulation depth only applicable to AM")
 
         if depth is None:
-            self.device.write(b"SOUR:AM:DEPT?")
+            self._write(b"SOUR:AM:DEPT?")
             depth = self.device.read_float()
         else:
             if not 0 <= depth <= 120:
                 raise ValueError(f"0 <= depth <= 120 (got {depth})")
-            self.device.write(f"SOUR:AM:DEPT {depth}")
+            self._write(f"SOUR:AM:DEPT {depth}")
         self._info("AM modulation depth: %g", depth)
         return depth
 
@@ -512,10 +510,10 @@ class AFG2105(AFG2005):
             raise ValueError("Modulation deviation only applicable to FM")
 
         if dev is None:
-            self.device.write(b"SOUR:FM:DEV?")
+            self._write(b"SOUR:FM:DEV?")
             dev = self.device.read_float()
         else:
-            self.device.write(f"SOUR:FM:DEV {dev}")
+            self._write(f"SOUR:FM:DEV {dev}")
         self._info("FM modulation deviation: %g", dev)
         return dev
 
@@ -527,10 +525,10 @@ class AFG2105(AFG2005):
             raise ValueError("Modulation hop frequency only applicable to FSK")
 
         if freq is None:
-            self.device.write(b"SOUR:FSK:FREQ?")
+            self._write(b"SOUR:FSK:FREQ?")
             freq = self.device.read_float()
         else:
-            self.device.write(f"SOUR:FSK:FREQ {freq}")
+            self._write(f"SOUR:FSK:FREQ {freq}")
         self._info("FSK modulation hop frequency: %g", freq)
         return freq
 
@@ -543,10 +541,10 @@ class AFG2105(AFG2005):
         f = "FSK:INT" if mod is self.Modulation.FSK else "SWE"
 
         if rate is None:
-            self.device.write(f"SOUR:{f}:RATE?")
+            self._write(f"SOUR:{f}:RATE?")
             rate = self.device.read_float()
         else:
-            self.device.write(f"SOUR:{f}:RATE {rate}")
+            self._write(f"SOUR:{f}:RATE {rate}")
 
         self._info("%s modulation rate: %g", mod.name, rate)
         return rate
@@ -564,16 +562,16 @@ class AFG2105(AFG2005):
             raise ValueError("Modulation start/stop frequency only applicable to Sweep")
 
         if freq is None:
-            self.device.write(b"SOUR:FREQ:STAR?")
+            self._write(b"SOUR:FREQ:STAR?")
             start = self.device.read_float()
-            self.device.write(b"SOUR:FREQ:STOP?")
+            self._write(b"SOUR:FREQ:STOP?")
             stop = self.device.read_float()
             freq = (start, stop)
         else:
             for f in freq:
                 self._assert_frequency(f)
-            self.device.write(f"SOUR:FREQ:STAR {freq[0]}")
-            self.device.write(f"SOUR:FREQ:STOP {freq[1]}")
+            self._write(f"SOUR:FREQ:STAR {freq[0]}")
+            self._write(f"SOUR:FREQ:STOP {freq[1]}")
         self._info("Sweep modulation start/stop frequency: %g/%g", *freq)
         return freq
 
@@ -590,20 +588,20 @@ class AFG2105(AFG2005):
             raise ValueError("Modulation spacing only applicable to Sweep")
 
         if spac is None:
-            self.device.write(b"SOUR:SWE:SPAC?")
+            self._write(b"SOUR:SWE:SPAC?")
             spac = self.ModulationSpacing(self.device.readline())
         else:
-            self.device.write(f"SOUR:SWE:SPAC {spac.value}")
+            self._write(f"SOUR:SWE:SPAC {spac.value}")
         self._info("Sweep modulation spacing: %s", spac.name)
         return spac
 
     def counter(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the frequency counter mode."""
         if state is None:
-            self.device.write(b"COUN:STAT?")
+            self._write(b"COUN:STAT?")
             state = bool(int(self.device.readline()))
         else:
-            self.device.write(f"COUN:STAT {self._bool_state(state)}")
+            self._write(f"COUN:STAT {self._bool_state(state)}")
         self._info("counter mode %s", state)
         return state
 
@@ -613,18 +611,18 @@ class AFG2105(AFG2005):
         The query answers 0 while `counter` is off.
         """
         if t is None:
-            self.device.write(b"COUN:GAT?")
+            self._write(b"COUN:GAT?")
             t = float(self.device.readline())
         else:
             if t not in (0.01, 0.1, 1, 10):
                 raise ValueError(f"t must be one of [0.01, 0.1, 1, 10] (got {t})")
-            self.device.write(f"COUN:GAT {t}")
+            self._write(f"COUN:GAT {t}")
         self._info("gate time %ss", t)
         return t
 
     def counter_value(self) -> float:
         """Query and return the frequency counter reading in Hz."""
-        self.device.write(b"COUN:VAL?")
+        self._write(b"COUN:VAL?")
         val = self.device.read_float()
         self._info("counter value %sHz", val)
         return val

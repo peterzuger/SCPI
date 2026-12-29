@@ -40,7 +40,7 @@ class HP54600(SCPI):
         The returned bytes can be used to restore the setup later.
         """
         self._info("learn")
-        self.device.write(b"*LRN?")
+        self._write(b"*LRN?")
         return self.device.read_binary_block()
 
     def options(self):
@@ -51,7 +51,7 @@ class HP54600(SCPI):
         the software revision of the module, e.g. "2,A.01.33".
         """
         self._info("options")
-        self.device.write(b"*OPT?")
+        self._write(b"*OPT?")
         return self.device.readline()
 
     def recall(self, reg: int):
@@ -60,7 +60,7 @@ class HP54600(SCPI):
             raise ValueError(f"register {reg} invalid")
 
         self._info("recall from register %s", reg)
-        self.device.write(f"*RCL {reg}")
+        self._write(f"*RCL {reg}")
 
     def save(self, reg: int):
         """Save the current instrument setup to internal register `reg` (1-16)."""
@@ -68,7 +68,7 @@ class HP54600(SCPI):
             raise ValueError(f"register {reg} invalid")
 
         self._info("save to register %s", reg)
-        self.device.write(f"*SAV {reg}")
+        self._write(f"*SAV {reg}")
 
     def service_request_enable(
         self, mask: Optional[SCPI.ServiceRequestRegister] = None
@@ -92,7 +92,7 @@ class HP54600(SCPI):
     def astore(self):
         """Start acquisition in Autostore mode (:AST)."""
         self._info("astore")
-        self.device.write(b":AST")
+        self._write(b":AST")
 
     def autoscale(self):
         """Autoscale the scope to the input signals (:AUT).
@@ -100,7 +100,7 @@ class HP54600(SCPI):
         Adjusts vertical, timebase and trigger settings automatically.
         """
         self._info("autoscale")
-        self.device.write(b":AUT")
+        self._write(b":AUT")
 
     def blank(self, disp: str):
         """Turn off (blank) the display of a source, e.g. "CHAN1" or "PMEM1"."""
@@ -110,7 +110,7 @@ class HP54600(SCPI):
         if disp not in valid:
             raise ValueError(f"invalid display source {disp!r}, valid: {valid}")
         self._info("blank %s", disp)
-        self.device.write(f":BLAN {disp}")
+        self._write(f":BLAN {disp}")
 
     def digitize(self, channels: list[int]):
         """Acquire waveforms on the given channels (list of channel numbers, e.g. [1,
@@ -128,7 +128,7 @@ class HP54600(SCPI):
             self._assert_channel(channel)
         self._assert_trigger()
         self._info("digitize %s", channels)
-        self.device.write(f':DIG {",".join(f"CHAN{c}" for c in channels)}')
+        self._write(f':DIG {",".join(f"CHAN{c}" for c in channels)}')
 
     def _assert_trigger(self):
         mode = self.trigger_mode()
@@ -152,10 +152,10 @@ class HP54600(SCPI):
         only holds while the scope is stopped (`stop`), the next `run` turns it on.
         """
         if state is None:
-            self.device.write(":DITH?")
+            self._write(":DITH?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":DITH {self._bool_state(state)}")
+            self._write(f":DITH {self._bool_state(state)}")
         self._info("dither %s", state)
         return state
 
@@ -165,23 +165,23 @@ class HP54600(SCPI):
         Returns `pmem`.
         """
         if pmem is None:
-            self.device.write(b":ERAS")
+            self._write(b":ERAS")
         else:
             if not 1 <= pmem <= 2:
                 raise ValueError(f"pixel memory does not exist: {pmem}")
-            self.device.write(f":ERAS PMEM{pmem}")
+            self._write(f":ERAS PMEM{pmem}")
         self._info("Erase pixel memory %s", pmem or "")
         return pmem
 
     def menu(self, menu: Optional[int] = None):
         """Set or query the displayed front-panel menu page (0-16)."""
         if menu is None:
-            self.device.write(b":MENU?")
+            self._write(b":MENU?")
             menu = self.device.read_int()
         else:
             if not 0 <= menu <= 16:
                 raise ValueError(f"menu does not exist: {menu}")
-            self.device.write(f":MENU {menu}")
+            self._write(f":MENU {menu}")
         self._info("menu page: %d", menu)
         return menu
 
@@ -192,7 +192,7 @@ class HP54600(SCPI):
         """
         if not 1 <= val <= 2:
             raise ValueError(f"pixel memory does not exist: {val}")
-        self.device.write(f":MERG PMEM{val}")
+        self._write(f":MERG PMEM{val}")
         self._info("store pixel memory %d", val)
 
     def print(self, highres: bool = False):
@@ -201,7 +201,7 @@ class HP54600(SCPI):
         Use `highres=True` for a high-resolution printout. May take several minutes.
         """
         self._info("printscreen (may take several minutes!)")
-        self.device.write(f':PRIN?{"HIR" if highres else ""}')
+        self._write(f':PRIN?{"HIR" if highres else ""}')
 
         time.sleep(1)
 
@@ -219,7 +219,7 @@ class HP54600(SCPI):
         Use `highres=True` for a high-resolution printout. May take several minutes.
         """
         self._info("printscreen to file (may take several minutes!)")
-        self.device.write(f':PRIN?{" HIR" if highres else ""}')
+        self._write(f':PRIN?{" HIR" if highres else ""}')
 
         time.sleep(1)
 
@@ -236,12 +236,12 @@ class HP54600(SCPI):
     def run(self):
         """Start continuous acquisition (:RUN)."""
         self._info("run")
-        self.device.write(b":RUN")
+        self._write(b":RUN")
 
     def status(self, channel: int) -> bool:
         """Return True if `channel` is turned on (:STATus?)."""
         self._assert_channel(channel)
-        self.device.write(f":STAT? CHAN{channel}")
+        self._write(f":STAT? CHAN{channel}")
         state = self.device.read_bool()
         self._info("channel %d status: %s", channel, state)
         return state
@@ -249,7 +249,7 @@ class HP54600(SCPI):
     def stop(self):
         """Stop acquisition (:STOP)."""
         self._info("stop")
-        self.device.write(b":STOP")
+        self._write(b":STOP")
 
     def ter(self):
         """Query and clear the Trigger Event Register (:TER?).
@@ -257,7 +257,7 @@ class HP54600(SCPI):
         Returns True if a trigger has occurred since the last query.
         """
         self._info("ter")
-        self.device.write(b":TER?")
+        self._write(b":TER?")
         return self.device.read_bool()
 
     def vautoscale(self):
@@ -268,7 +268,7 @@ class HP54600(SCPI):
         if "vautoscale" in self.UNSUPPORTED:
             raise ValueError(f"TV autoscale not supported by {type(self).__name__}")
         self._info("TV trigger autoscale")
-        self.device.write(b":VAUT")
+        self._write(b":VAUT")
 
     def view(self, channel: Optional[int] = None, pmem: Optional[int] = None):
         """Turn on display of a channel or a pixel memory (1 or 2).
@@ -277,12 +277,12 @@ class HP54600(SCPI):
         """
         if channel is not None:
             self._assert_channel(channel)
-            self.device.write(f":VIEW CHAN{channel}")
+            self._write(f":VIEW CHAN{channel}")
             self._info("displaying channel %d", channel)
         elif pmem is not None:
             if not 1 <= pmem <= 2:
                 raise ValueError(f"pixel memory does not exist: {pmem}")
-            self.device.write(f":VIEW PMEM{pmem}")
+            self._write(f":VIEW PMEM{pmem}")
             self._info("displaying pixel memory %d", pmem)
         else:
             raise TypeError("specify channel or pmem")
@@ -291,38 +291,38 @@ class HP54600(SCPI):
     def acquire_complete(self, crit: Optional[int] = None):
         """Set or query the acquisition completion criterion in percent (0-100)."""
         if crit is None:
-            self.device.write(b":ACQ:COMP?")
+            self._write(b":ACQ:COMP?")
             crit = self.device.read_int()
         else:
             if not 0 <= crit <= 100:
                 raise ValueError(f"0 <= crit <= 100 (got {crit})")
-            self.device.write(f":ACQ:COMP {crit}")
+            self._write(f":ACQ:COMP {crit}")
         self._info("acquire criteria: %d", crit)
         return crit
 
     def acquire_count(self, count: Optional[int] = None):
         """Set or query the number of averages in Average acquire mode (8, 64 or 256)."""
         if count is None:
-            self.device.write(b":ACQ:COUN?")
+            self._write(b":ACQ:COUN?")
             count = self.device.read_int()
         else:
             if count not in (8, 64, 256):
                 raise ValueError(f"count must be one of [8, 64, 256] (got {count})")
-            self.device.write(f":ACQ:COUN {count}")
+            self._write(f":ACQ:COUN {count}")
         self._info("acquire count: %d", count)
         return count
 
     def acquire_points(self):
         """Query the number of data points in the current acquisition record."""
         self._info("acquire points?")
-        self.device.write(b":ACQ:POIN?")
+        self._write(b":ACQ:POIN?")
         return self.device.read_int()
 
     def acquire_setup(self):
         """Query the acquisition settings (type, count, points, complete) as a raw
         string."""
         self._info("acquire setup?")
-        self.device.write(b":ACQ:SET?")
+        self._write(b":ACQ:SET?")
         return self.device.readline()
         # ACQuire:TYPE{NORM | AVER | PEAK}; COUNt<count_argument>; POINts<points_argument>; COMPlete<complete_argument><NL>
 
@@ -334,10 +334,10 @@ class HP54600(SCPI):
     def acquire_type(self, t: Optional[AcquireType] = None):
         """Set or query the acquisition mode (`AcquireType`: Normal, Peak, Average)."""
         if t is None:
-            self.device.write(b":ACQ:TYPE?")
+            self._write(b":ACQ:TYPE?")
             t = self.AcquireType(self.device.readline())
         else:
-            self.device.write(f":ACQ:TYPE {t.value}")
+            self._write(f":ACQ:TYPE {t.value}")
         self._info("acquire type: %s", t.name)
         return t
 
@@ -367,7 +367,7 @@ class HP54600(SCPI):
 
         Returns a `Measurements` dataclass (frequency in Hz, times in s, voltages in V).
         """
-        self.device.write(b":MEAS:ALL?")
+        self._write(b":MEAS:ALL?")
         return self.Measurements(*[float(i) for i in self.device.readline().split(",")])
 
     class Slope(Enum):
@@ -394,7 +394,7 @@ class HP54600(SCPI):
         number (1-5) and its `Slope`.
         """
         if edges is None:
-            self.device.write(b":MEAS:DEF? DEL")
+            self._write(b":MEAS:DEF? DEL")
             # signed edge numbers, negative for a falling edge
             edges = []
             for value in self.device.readline().split(","):
@@ -407,7 +407,7 @@ class HP54600(SCPI):
             for e in edges:
                 if not 1 <= e.edge <= 5:
                     raise ValueError(f"1 <= edge <= 5 (got {e.edge})")
-            self.device.write(f":MEAS:DEF DEL,{edges[0]},{edges[1]}")
+            self._write(f":MEAS:DEF DEL,{edges[0]},{edges[1]}")
         self._info("measurement delay parameters: %s,%s", *edges)
         return edges
 
@@ -420,10 +420,10 @@ class HP54600(SCPI):
         """Set or query the measurement threshold mode (`Thresholds`: T1090, T2080,
         Voltage)."""
         if thresholds is None:
-            self.device.write(b":MEAS:THR?")
+            self._write(b":MEAS:THR?")
             thresholds = self.Thresholds(self.device.readline())
         else:
-            self.device.write(f":MEAS:THR {thresholds.value}")
+            self._write(f":MEAS:THR {thresholds.value}")
         self._info("measurement thresholds: %s", thresholds.name)
         return thresholds
 
@@ -436,16 +436,16 @@ class HP54600(SCPI):
         upper).
         """
         if lower is None:
-            self.device.write(b":MEAS:LOW?")
+            self._write(b":MEAS:LOW?")
             lower = self.device.read_float()
         else:
-            self.device.write(f":MEAS:LOW {lower}")
+            self._write(f":MEAS:LOW {lower}")
 
         if upper is None:
-            self.device.write(b":MEAS:UPP?")
+            self._write(b":MEAS:UPP?")
             upper = self.device.read_float()
         else:
-            self.device.write(f":MEAS:UPP {upper}")
+            self._write(f":MEAS:UPP {upper}")
 
         self._info("measurement voltage thresholds: %g, %g", lower, upper)
         return lower, upper
@@ -466,14 +466,14 @@ class HP54600(SCPI):
         Time markers in s, voltage markers in V. Clamps out-of-range values.
         """
         if position is None:
-            self.device.write(f":MEAS:{marker.value}?")
+            self._write(f":MEAS:{marker.value}?")
             position = self.device.read_float()
         else:
             _position = position
             if marker in (self.Marker.TimeStart, self.Marker.TimeStop):
                 # TODO: needs M/U/N/P prefixes?
                 _position = f"{position}S"
-            self.device.write(f":MEAS:{marker.value} {_position}")
+            self._write(f":MEAS:{marker.value} {_position}")
         self._info("marker %s at position: %g", marker.name, position)
         return position
 
@@ -481,7 +481,7 @@ class HP54600(SCPI):
         """Measure and return the voltage (V) at time `t` (s) relative to the
         trigger."""
         self._info("measure voltage at: %gs", t)
-        self.device.write(f":MEAS:VTIM? {t}")
+        self._write(f":MEAS:VTIM? {t}")
         return self.device.read_float()
 
     def measure_voltage_transition(
@@ -491,7 +491,7 @@ class HP54600(SCPI):
 
         Uses the given `Slope` direction and the `occurrence`-th such crossing.
         """
-        self.device.write(f":MEAS:TVOL? {voltage},{slope.value}{occurrence}")
+        self._write(f":MEAS:TVOL? {voltage},{slope.value}{occurrence}")
         val = self.device.read_float()
         self._info(
             "voltage transition %d %s at %gV: %g", occurrence, slope.name, voltage, val
@@ -501,36 +501,36 @@ class HP54600(SCPI):
     def measurement_scratch(self):
         """Clear all measurement results from the display (:MEAS:SCR)."""
         self._info("measurements scratch")
-        self.device.write(b":MEAS:SCR")
+        self._write(b":MEAS:SCR")
 
     def measurement_set100(self):
         """Set the voltage percentage markers to 0% and 100% of the current waveform."""
         self._info("measurements set 100%")
-        self.device.write(b":MEAS:SET100")
+        self._write(b":MEAS:SET100")
 
     def measurement_set360(self):
         """Set the phase markers to 0° and 360° of the current waveform period."""
         self._info("measurements set 360°")
-        self.device.write(b":MEAS:SET360")
+        self._write(b":MEAS:SET360")
 
     def measurement_show(self, state: Optional[bool] = None):
         """Set or query whether measurement markers are shown on the display."""
         if state is None:
-            self.device.write(b":MEAS:SHOW?")
+            self._write(b":MEAS:SHOW?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":MEAS:SHOW {self._bool_state(state)}")
+            self._write(f":MEAS:SHOW {self._bool_state(state)}")
         self._info("measurement show: %s", state)
         return state
 
     def measurement_source(self, channel: Optional[int] = None):
         """Set or query the channel used as the measurement source."""
         if channel is None:
-            self.device.write(b":MEAS:SOUR?")
+            self._write(b":MEAS:SOUR?")
             channel = int(self.device.readline().strip()[4:])
         else:
             self._assert_channel(channel)
-            self.device.write(f":MEAS:SOUR CHAN{channel}")
+            self._write(f":MEAS:SOUR CHAN{channel}")
         self._info("measurement source: %d", channel)
         return channel
 
@@ -561,7 +561,7 @@ class HP54600(SCPI):
         """Start the given `Measurement` and show it on the display without returning a
         result."""
         self._info(f"enable {measurement.name} measurement")
-        self.device.write(f":MEAS:{measurement.value}")
+        self._write(f":MEAS:{measurement.value}")
 
     def measure(self, measurement: Measurement):
         """Perform the given `Measurement` on the measurement source and return the
@@ -570,14 +570,14 @@ class HP54600(SCPI):
         Result as float in the measurement's unit (V, s, Hz, % ...).
         """
         self._info(f"measure {measurement.name}")
-        self.device.write(f":MEAS:{measurement.value}?")
+        self._write(f":MEAS:{measurement.value}?")
         return self.device.read_float()
 
     # SYSTem commands
     def system_display(self, text: str):
         """Show `text` as a message on the scope display (:SYST:DSP)."""
         self._info("display %s", text)
-        self.device.write(f':SYST:DSP "{text}"')
+        self._write(f':SYST:DSP "{text}"')
 
     # CHANnel commands
     @classmethod
@@ -591,10 +591,10 @@ class HP54600(SCPI):
         self._assert_channel(channel, 2)
 
         if state is None:
-            self.device.write(f":CHAN{channel}:BWL?")
+            self._write(f":CHAN{channel}:BWL?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":CHAN{channel}:BWL {self._bool_state(state)}")
+            self._write(f":CHAN{channel}:BWL {self._bool_state(state)}")
         self._info("channel %d bandwidth limit: %s", channel, state)
         return state
 
@@ -611,10 +611,10 @@ class HP54600(SCPI):
         self._assert_channel(channel)
 
         if coupling is None:
-            self.device.write(f":CHAN{channel}:COUP?")
+            self._write(f":CHAN{channel}:COUP?")
             coupling = self.ChannelCoupling(self.device.readline())
         else:
-            self.device.write(f":CHAN{channel}:COUP {coupling.value}")
+            self._write(f":CHAN{channel}:COUP {coupling.value}")
         self._info("channel %d coupling: %s", channel, coupling.name)
         return coupling
 
@@ -624,10 +624,10 @@ class HP54600(SCPI):
         self._assert_channel(channel, 2)
 
         if state is None:
-            self.device.write(f":CHAN{channel}:INV?")
+            self._write(f":CHAN{channel}:INV?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":CHAN{channel}:INV {self._bool_state(state)}")
+            self._write(f":CHAN{channel}:INV {self._bool_state(state)}")
         self._info("channel %d invert: %s", channel, state)
         return state
 
@@ -643,10 +643,10 @@ class HP54600(SCPI):
         it with "Undefined header"; use the front panel there.
         """
         if math is None:
-            self.device.write(b":CHAN:MATH?")
+            self._write(b":CHAN:MATH?")
             math = self.MathMode(self.device.readline())
         else:
-            self.device.write(f":CHAN:MATH {math.value}")
+            self._write(f":CHAN:MATH {math.value}")
         self._info("channel math: %s", math.name)
         return math
 
@@ -658,10 +658,10 @@ class HP54600(SCPI):
         self._assert_channel(channel)
 
         if offset is None:
-            self.device.write(f":CHAN{channel}:OFFS?")
+            self._write(f":CHAN{channel}:OFFS?")
             offset = self.device.read_float()
         else:
-            self.device.write(f":CHAN{channel}:OFFS {offset}")
+            self._write(f":CHAN{channel}:OFFS {offset}")
         self._info("channel %d offset: %g", channel, offset)
         return offset
 
@@ -677,10 +677,10 @@ class HP54600(SCPI):
         self._assert_channel(channel)
 
         if attenuation is None:
-            self.device.write(f":CHAN{channel}:PROB?")
+            self._write(f":CHAN{channel}:PROB?")
             attenuation = self.ProbeAttenuation(self.device.readline())
         else:
-            self.device.write(f":CHAN{channel}:PROB {attenuation.value}")
+            self._write(f":CHAN{channel}:PROB {attenuation.value}")
         self._info("channel %d attenuation: %s", channel, attenuation.name)
         return attenuation
 
@@ -693,10 +693,10 @@ class HP54600(SCPI):
         self._assert_channel(channel)
 
         if r is None:
-            self.device.write(f":CHAN{channel}:RANG?")
+            self._write(f":CHAN{channel}:RANG?")
             r = self.device.read_float()
         else:
-            self.device.write(f":CHAN{channel}:RANG {r}")
+            self._write(f":CHAN{channel}:RANG {r}")
         self._info("channel %d range: %g", channel, r)
         return r
 
@@ -705,7 +705,7 @@ class HP54600(SCPI):
         self._assert_channel(channel)
 
         self._info("channel setup?")
-        self.device.write(f":CHAN{channel}:SET?")
+        self._write(f":CHAN{channel}:SET?")
         return self.device.readline()
 
     def channel_vernier(self, channel: int, state: Optional[bool] = None):
@@ -714,10 +714,10 @@ class HP54600(SCPI):
         self._assert_channel(channel, 2)
 
         if state is None:
-            self.device.write(f":CHAN{channel}:VERN?")
+            self._write(f":CHAN{channel}:VERN?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":CHAN{channel}:VERN {self._bool_state(state)}")
+            self._write(f":CHAN{channel}:VERN {self._bool_state(state)}")
         self._info("channel %d vernier: %s", channel, state)
         return state
 
@@ -728,10 +728,10 @@ class HP54600(SCPI):
         Clamps out-of-range values.
         """
         if delay is None:
-            self.device.write(b":TIM:DEL?")
+            self._write(b":TIM:DEL?")
             delay = self.device.read_float()
         else:
-            self.device.write(f":TIM:DEL {delay}")
+            self._write(f":TIM:DEL {delay}")
         self._info("timebase delay: %g", delay)
         return delay
 
@@ -745,10 +745,10 @@ class HP54600(SCPI):
         """Set or query the timebase mode (`TimebaseMode`: Normal, Delayed, XY,
         Rolling)."""
         if mode is None:
-            self.device.write(b":TIM:MODE?")
+            self._write(b":TIM:MODE?")
             mode = self.TimebaseMode(self.device.readline())
         else:
-            self.device.write(f":TIM:MODE {mode.value}")
+            self._write(f":TIM:MODE {mode.value}")
         self._info("timebase mode: %s", mode.name)
         return mode
 
@@ -760,13 +760,13 @@ class HP54600(SCPI):
         nearest available time base, query again to see it.
         """
         if r is None:
-            self.device.write(b":TIM:RANG?")
+            self._write(b":TIM:RANG?")
             r = self.device.read_float()
         else:
             lo, hi = self.TIMEBASE_RANGE
             if not lo <= r <= hi:
                 raise ValueError(f"{lo} <= r <= {hi} (got {r})")
-            self.device.write(f":TIM:RANG {r}")
+            self._write(f":TIM:RANG {r}")
         self._info("timebase range: %g", r)
         return r
 
@@ -779,27 +779,27 @@ class HP54600(SCPI):
         """Set or query the timebase reference position (`TimebaseReference`: Left,
         Center, Right)."""
         if ref is None:
-            self.device.write(b":TIM:REF?")
+            self._write(b":TIM:REF?")
             ref = self.TimebaseReference(self.device.readline())
         else:
-            self.device.write(f":TIM:REF {ref.value}")
+            self._write(f":TIM:REF {ref.value}")
         self._info("timebase reference: %s", ref.name)
         return ref
 
     def timebase_setup(self):
         """Query all timebase settings as a raw string."""
         self._info("timebase setup?")
-        self.device.write(b":TIM:SET?")
+        self._write(b":TIM:SET?")
         # 'TIMEBASE:MODE NORM;RANGE +1.52000000E-003;DELAY +0.00000000E+000;REF CENT;VERN OFF'
         return self.device.readline()
 
     def timebase_vernier(self, state: Optional[bool] = None):
         """Set or query the timebase vernier (fine horizontal adjustment)."""
         if state is None:
-            self.device.write(b":TIM:VERN?")
+            self._write(b":TIM:VERN?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":TIM:VERN {self._bool_state(state)}")
+            self._write(f":TIM:VERN {self._bool_state(state)}")
         self._info("timebase vernier: %s", state)
         return state
 
@@ -818,10 +818,10 @@ class HP54600(SCPI):
         Single and TV wait for a trigger event.
         """
         if mode is None:
-            self.device.write(b":TRIG:MODE?")
+            self._write(b":TRIG:MODE?")
             mode = self.TriggerMode(self.device.readline())
         else:
-            self.device.write(f":TRIG:MODE {mode.value}")
+            self._write(f":TRIG:MODE {mode.value}")
         self._info("trigger mode: %s", mode.name)
         return mode
 
@@ -831,7 +831,7 @@ class HP54600(SCPI):
         "CHAN1", "CHAN2", "EXT" or "LINE"; on the 54601/02 "CHAN1" to "CHAN4" or "LINE".
         """
         if source is None:
-            self.device.write(b":TRIG:SOUR?")
+            self._write(b":TRIG:SOUR?")
             source = self.device.readline()
         else:
             source = source.upper()
@@ -839,7 +839,7 @@ class HP54600(SCPI):
                 raise ValueError(
                     f"invalid trigger source {source!r}, valid: {self.TRIGGER_SOURCES}"
                 )
-            self.device.write(f":TRIG:SOUR {source}")
+            self._write(f":TRIG:SOUR {source}")
         self._info("trigger source: %s", source)
         return source
 
@@ -849,22 +849,22 @@ class HP54600(SCPI):
         Clamps out-of-range values.
         """
         if level is None:
-            self.device.write(b":TRIG:LEV?")
+            self._write(b":TRIG:LEV?")
             level = self.device.read_float()
         else:
-            self.device.write(f":TRIG:LEV {level}")
+            self._write(f":TRIG:LEV {level}")
         self._info("trigger level: %g", level)
         return level
 
     def trigger_slope(self, slope: Optional[Slope] = None) -> Slope:
         """Set or query the trigger slope (`Slope`: Positive or Negative edge)."""
         if slope is None:
-            self.device.write(b":TRIG:SLOP?")
+            self._write(b":TRIG:SLOP?")
             slope = {"POS": self.Slope.Positive, "NEG": self.Slope.Negative}[
                 self.device.readline()
             ]
         else:
-            self.device.write(f":TRIG:SLOP {slope.name[:3].upper()}")
+            self._write(f":TRIG:SLOP {slope.name[:3].upper()}")
         self._info("trigger slope: %s", slope.name)
         return slope
 
@@ -875,10 +875,10 @@ class HP54600(SCPI):
     def trigger_coupling(self, coupling: Optional[TriggerCoupling] = None):
         """Set or query the trigger coupling (`TriggerCoupling`: AC, DC)."""
         if coupling is None:
-            self.device.write(b":TRIG:COUP?")
+            self._write(b":TRIG:COUP?")
             coupling = self.TriggerCoupling(self.device.readline())
         else:
-            self.device.write(f":TRIG:COUP {coupling.value}")
+            self._write(f":TRIG:COUP {coupling.value}")
         self._info("trigger coupling: %s", coupling.name)
         return coupling
 
@@ -890,10 +890,10 @@ class HP54600(SCPI):
         range" and leave the setting unchanged (54600B, firmware A.01.33).
         """
         if holdoff is None:
-            self.device.write(b":TRIG:HOLD?")
+            self._write(b":TRIG:HOLD?")
             holdoff = self.device.read_float()
         else:
-            self.device.write(f":TRIG:HOLD {holdoff}")
+            self._write(f":TRIG:HOLD {holdoff}")
         self._info("trigger holdoff: %g", holdoff)
         return holdoff
 
@@ -905,20 +905,20 @@ class HP54600(SCPI):
     def trigger_reject(self, rejection: Optional[TriggerReject] = None):
         """Set or query the noise reject filter (`TriggerReject`: Off, LF, HF)."""
         if rejection is None:
-            self.device.write(b":TRIG:REJ?")
+            self._write(b":TRIG:REJ?")
             rejection = self.TriggerReject(self.device.readline())
         else:
-            self.device.write(f":TRIG:REJ {rejection.value}")
+            self._write(f":TRIG:REJ {rejection.value}")
         self._info("trigger reject: %s", rejection.name)
         return rejection
 
     def trigger_noise_reject(self, state: Optional[bool] = None):
         """Set or query the noise reject mode (ON or OFF)."""
         if state is None:
-            self.device.write(b":TRIG:NREJ?")
+            self._write(b":TRIG:NREJ?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":TRIG:NREJ {self._bool_state(state)}")
+            self._write(f":TRIG:NREJ {self._bool_state(state)}")
         self._info("trigger noise reject: %s", state)
         return state
 
@@ -929,17 +929,17 @@ class HP54600(SCPI):
     def trigger_polarity(self, polarity: Optional[TriggerPolarity] = None):
         """Set or query the trigger polarity (`TriggerPolarity`: Positive, Negative)."""
         if polarity is None:
-            self.device.write(b":TRIG:POL?")
+            self._write(b":TRIG:POL?")
             polarity = self.TriggerPolarity(self.device.readline())
         else:
-            self.device.write(f":TRIG:POL {polarity.value}")
+            self._write(f":TRIG:POL {polarity.value}")
         self._info("trigger polarity: %s", polarity.name)
         return polarity
 
     def trigger_setup(self):
         """Query all trigger settings as a raw string."""
         self._info("trigger setup?")
-        self.device.write(b":TRIG:SET?")
+        self._write(b":TRIG:SET?")
         # 'TRIG:MODE {AUTL | AUTO | NORM | SING | TV}; SOURCE <source>;
         #  LEVEL <level>; HOLD <time>; SLOPE {POS | NEG}; COUP {AC | DC};
         #  REJ {OFF | LF | HF}; NREJ {ON | OFF}; POL {POS | NEG};
@@ -957,7 +957,7 @@ class HP54600(SCPI):
         self._assert_trace(trace)
 
         self._info("trace clear %s", trace)
-        self.device.write(f":TRAC:CLEAR {trace}")
+        self._write(f":TRAC:CLEAR {trace}")
 
     def trace_data(self, trace: int, data: Optional[bytes] = None):
         """Read or write the binary data of trace memory `trace` (1-100).
@@ -969,12 +969,11 @@ class HP54600(SCPI):
         self._assert_trace(trace)
 
         if data is None:
-            self.device.write(f":TRAC:DATA? {trace}")
+            self._write(f":TRAC:DATA? {trace}")
             data = self.device.read_binary_block()
             self._debug("received %d bytes of data", len(data))
         else:
-            self.device.write(f":TRAC:DATA {trace},", end=None)
-            self.device.write_binary_block(data)
+            self._write_binary_block(f":TRAC:DATA {trace},", data)
         self._info("trace data %s", trace)
         return data
 
@@ -983,10 +982,10 @@ class HP54600(SCPI):
         self._assert_trace(trace)
 
         if state is None:
-            self.device.write(f":TRAC:MODE? {trace}")
+            self._write(f":TRAC:MODE? {trace}")
             state = self.device.read_bool()
         else:
-            self.device.write(f":TRAC:MODE {trace},{self._bool_state(state)}")
+            self._write(f":TRAC:MODE {trace},{self._bool_state(state)}")
         self._info("trace mode %s: %s", trace, state)
         return state
 
@@ -998,16 +997,16 @@ class HP54600(SCPI):
         self._assert_trace(trace)
 
         self._info("trace save %s", trace)
-        self.device.write(f":TRAC:SAVE {trace}")
+        self._write(f":TRAC:SAVE {trace}")
 
     # DISPlay commands
     def display_connect(self, state: Optional[bool] = None):
         """Set or query whether displayed sample points are connected with lines."""
         if state is None:
-            self.device.write(b":DISP:CONN?")
+            self._write(b":DISP:CONN?")
             state = self.device.read_bool()
         else:
-            self.device.write(f":DISP:CONN {self._bool_state(state)}")
+            self._write(f":DISP:CONN {self._bool_state(state)}")
         self._info("display connect: %s", state)
         return state
 
@@ -1021,50 +1020,49 @@ class HP54600(SCPI):
         if "display_data" in self.UNSUPPORTED:
             raise ValueError(f"display data not supported by {type(self).__name__}")
         if data is None:
-            self.device.write(b":DISP:DATA?")
+            self._write(b":DISP:DATA?")
             data = self.device.read_binary_block()
             self._debug("received %d bytes of display data", len(data))
         else:
             if len(data) != 16256:
                 raise ValueError("display data must be 16256 bytes")
             self._debug("writing %d bytes of display data", len(data))
-            self.device.write(b":DISP:DATA ", end=None)
-            self.device.write_binary_block(data)
+            self._write_binary_block(b":DISP:DATA ", data)
         self._info("display data")
         return data
 
     def display_row(self, row: Optional[int] = None):
         """Set or query the text row (1-20) used for subsequent `display_line` calls."""
         if row is None:
-            self.device.write(b":DISP:ROW?")
+            self._write(b":DISP:ROW?")
             row = self.device.read_int()
         else:
             if not 1 <= row <= 20:
                 raise ValueError(f"1 <= row <=  20 (got {row})")
-            self.device.write(f":DISP:ROW {row}")
+            self._write(f":DISP:ROW {row}")
         self._info("display row: %s", row)
         return row
 
     def display_column(self, col: Optional[int] = None):
         """Set or query the text column (0-63) used for subsequent `display_line` calls."""
         if col is None:
-            self.device.write(b":DISP:COL?")
+            self._write(b":DISP:COL?")
             col = self.device.read_int()
         else:
             if not 0 <= col <= 63:
                 raise ValueError(f"0 <= col <=  63 (got {col})")
-            self.device.write(f":DISP:COL {col}")
+            self._write(f":DISP:COL {col}")
         self._info("display column: %s", col)
         return col
 
     def display_clear(self):
         """Clear the user text area of the display."""
         self._info("clear user text area")
-        self.device.write(b":DISP:TEXT BLAN")
+        self._write(b":DISP:TEXT BLAN")
 
     def display_line(self, text: str):
         """Write one line of `text` to the display at the current row/column."""
-        self.device.write(f':DISP:LINE "{text}"')
+        self._write(f':DISP:LINE "{text}"')
         self._info("display text: %s", text)
 
     def display_lines(self, text: str):
@@ -1081,30 +1079,30 @@ class HP54600(SCPI):
     def display_grid(self, grid: Optional[GridType] = None):
         """Set or query the display graticule (`GridType`: On, Off, Simple, TV)."""
         if grid is None:
-            self.device.write(b":DISP:GRID?")
+            self._write(b":DISP:GRID?")
             grid = self.GridType(self.device.readline())
         else:
-            self.device.write(f":DISP:GRID {grid.value}")
+            self._write(f":DISP:GRID {grid.value}")
         self._info("display grid type: %s", grid.name)
         return grid
 
     def display_inverse(self, inverse: Optional[bool] = None):
         """Set or query whether subsequently written display text is shown inverse."""
         if inverse is None:
-            self.device.write(b":DISP:INV?")
+            self._write(b":DISP:INV?")
             inverse = self.device.read_bool()
         else:
-            self.device.write(f":DISP:INV {self._bool_state(inverse)}")
+            self._write(f":DISP:INV {self._bool_state(inverse)}")
         self._info("display inverse: %s", inverse)
         return inverse
 
     def display_pixel(self, xy: tuple[int, int], intensity: Optional[int] = None):
         """Set or query the intensity of the display pixel at `xy` (x, y)."""
         if intensity is None:
-            self.device.write(f":DISP:PIX? {xy[0]},{xy[1]}")
+            self._write(f":DISP:PIX? {xy[0]},{xy[1]}")
             intensity = self.device.read_int()
         else:
-            self.device.write(f":DISP:PIX {xy[0]},{xy[1]},{intensity}")
+            self._write(f":DISP:PIX {xy[0]},{xy[1]},{intensity}")
         self._info("display pixel intensity: %s,%s: %s", xy[0], xy[1], intensity)
         return intensity
 
@@ -1117,10 +1115,10 @@ class HP54600(SCPI):
         """Set or query the byte order of WORD waveform data (`ByteOrder`: LSBfirst,
         MSBfirst)."""
         if order is None:
-            self.device.write(b":WAV:BYT?")
+            self._write(b":WAV:BYT?")
             order = self.ByteOrder(self.device.readline())
         else:
-            self.device.write(f":WAV:BYT {order.value}")
+            self._write(f":WAV:BYT {order.value}")
         self._info("waveform byteorder: %s", order.name)
         return order
 
@@ -1135,11 +1133,10 @@ class HP54600(SCPI):
         with "Undefined header"; `trace_data` can store a waveform there.
         """
         if data is None:
-            self.device.write(b":WAV:DATA?")
+            self._write(b":WAV:DATA?")
             data = self.device.read_binary_block()
         else:
-            self.device.write(b":WAV:DATA ", end=None)
-            self.device.write_binary_block(data)
+            self._write_binary_block(b":WAV:DATA ", data)
         self._info("waveform data %d bytes", len(data))
         return data
 
@@ -1151,10 +1148,10 @@ class HP54600(SCPI):
     def waveform_format(self, form: Optional[WaveformFormat] = None):
         """Set or query the waveform data format (`WaveformFormat`: Ascii, Word, Byte)."""
         if form is None:
-            self.device.write(b":WAV:FORM?")
+            self._write(b":WAV:FORM?")
             form = self.WaveformFormat(self.device.readline())
         else:
-            self.device.write(f":WAV:FORM {form.value}")
+            self._write(f":WAV:FORM {form.value}")
         self._info("waveform format: %s", form.name)
         return form
 
@@ -1165,10 +1162,10 @@ class HP54600(SCPI):
         doesn't answer the query otherwise.
         """
         if points is None:
-            self.device.write(b":WAV:POIN?")
+            self._write(b":WAV:POIN?")
             points = self.device.read_int()
         else:
-            self.device.write(f":WAV:POIN {points}")
+            self._write(f":WAV:POIN {points}")
         self._info("waveform points: %d", points)
         return points
 
@@ -1191,7 +1188,7 @@ class HP54600(SCPI):
         voltage = (raw - yreference) * yincrement + yorigin;
         time = (index - xreference) * xincrement + xorigin (V, s).
         """
-        self.device.write(b":WAV:PRE?")
+        self._write(b":WAV:PRE?")
 
         F = self.WaveformFormat
         T = self.AcquireType
@@ -1218,16 +1215,16 @@ class HP54600(SCPI):
         """Set or query the channel (or function if `function=True`) used as waveform
         source."""
         if source is None:
-            self.device.write(f':WAV:SOUR{":FUNC" if function else ""}?')
+            self._write(f':WAV:SOUR{":FUNC" if function else ""}?')
             source = int(self.device.readline().strip()[4:])
         else:
-            self.device.write(f':WAV:SOUR{":FUNC " if function else " CHAN"}{source}')
+            self._write(f':WAV:SOUR{":FUNC " if function else " CHAN"}{source}')
         self._info("waveform source: %d", source)
         return source
 
     def waveform_type(self):
         """Query the acquisition type of the current waveform data (`AcquireType`)."""
-        self.device.write(b":WAV:TYPE?")
+        self._write(b":WAV:TYPE?")
         t = self.AcquireType(self.device.readline())
         self._info("waveform type: %s", t.name)
         return t
@@ -1237,7 +1234,7 @@ class HP54600(SCPI):
 
         Query only, also part of `waveform_preamble`.
         """
-        self.device.write(b":WAV:XINC?")
+        self._write(b":WAV:XINC?")
         val = self.device.read_float()
         self._info("waveform X increment: %g", val)
         return val
@@ -1247,7 +1244,7 @@ class HP54600(SCPI):
 
         Query only, also part of `waveform_preamble`.
         """
-        self.device.write(b":WAV:XOR?")
+        self._write(b":WAV:XOR?")
         val = self.device.read_float()
         self._info("waveform X origin: %g", val)
         return val
@@ -1257,7 +1254,7 @@ class HP54600(SCPI):
 
         Query only, also part of `waveform_preamble`.
         """
-        self.device.write(b":WAV:XREF?")
+        self._write(b":WAV:XREF?")
         val = self.device.read_int()
         self._info("waveform X reference: %d", val)
         return val
@@ -1267,7 +1264,7 @@ class HP54600(SCPI):
 
         Query only, also part of `waveform_preamble`.
         """
-        self.device.write(b":WAV:YINC?")
+        self._write(b":WAV:YINC?")
         val = self.device.read_float()
         self._info("waveform Y increment: %g", val)
         return val
@@ -1277,7 +1274,7 @@ class HP54600(SCPI):
 
         Query only, also part of `waveform_preamble`.
         """
-        self.device.write(b":WAV:YOR?")
+        self._write(b":WAV:YOR?")
         val = self.device.read_float()
         self._info("waveform Y origin: %g", val)
         return val
@@ -1287,7 +1284,7 @@ class HP54600(SCPI):
 
         Query only, also part of `waveform_preamble`.
         """
-        self.device.write(b":WAV:YREF?")
+        self._write(b":WAV:YREF?")
         val = self.device.read_int()
         self._info("waveform Y reference: %d", val)
         return val
@@ -1359,17 +1356,17 @@ class HP54601(HP54600):
 
         if channel <= 2:
             if r is None:
-                self.device.write(f":CHAN{channel}:RANG?")
+                self._write(f":CHAN{channel}:RANG?")
                 r = self.device.read_float()
             else:
-                self.device.write(f":CHAN{channel}:RANG {r}")
+                self._write(f":CHAN{channel}:RANG {r}")
             self._info("channel %d range: %g", channel, r)
         else:
             if r is None:
-                self.device.write(f":CHAN{channel}:RANG?")
+                self._write(f":CHAN{channel}:RANG?")
                 r = self.ChannelRange(self.device.readline())
             else:
-                self.device.write(f":CHAN{channel}:RANG {r.value}")
+                self._write(f":CHAN{channel}:RANG {r.value}")
             self._info("channel %d range: %s", channel, r.name)
         return r
 
@@ -1393,10 +1390,10 @@ class HP54610(HP54600):
         self._assert_channel(channel)
 
         if impedance is None:
-            self.device.write(f":CHAN{channel}:INP?")
+            self._write(f":CHAN{channel}:INP?")
             impedance = self.Impedance(self.device.readline())
         else:
-            self.device.write(f":CHAN{channel}:INP {impedance.value}")
+            self._write(f":CHAN{channel}:INP {impedance.value}")
         self._info("channel %d input impedance: %s", channel, impedance.name)
         return impedance
 
@@ -1410,10 +1407,10 @@ class HP54610(HP54600):
         self._assert_channel(channel)
 
         if mode is None:
-            self.device.write(f":CHAN{channel}:PROB?")
+            self._write(f":CHAN{channel}:PROB?")
             mode = self.PMode(self.device.readline())
         else:
-            self.device.write(f":CHAN{channel}:PROB {mode.value}")
+            self._write(f":CHAN{channel}:PROB {mode.value}")
         self._info("channel %d probe mode: %s", channel, mode.name)
         return mode
 
@@ -1430,10 +1427,10 @@ class HP54610(HP54600):
         self._assert_channel(channel)
 
         if state is None:
-            self.device.write(f":CHAN{channel}:PROT?")
+            self._write(f":CHAN{channel}:PROT?")
             state = self.device.readline()
         else:
-            self.device.write(f":CHAN{channel}:PROT {self._bool_state(state)}")
+            self._write(f":CHAN{channel}:PROT {self._bool_state(state)}")
         self._info("channel %d protection: %s", channel, state)
         return state
 
@@ -1447,10 +1444,10 @@ class HP54610(HP54600):
             raise ValueError("channel skew only applicable to channel 2")
 
         if skew is None:
-            self.device.write(b":CHAN2:SKEW?")
+            self._write(b":CHAN2:SKEW?")
             skew = self.device.read_float()
         else:
-            self.device.write(f":CHAN2:SKEW {skew}")
+            self._write(f":CHAN2:SKEW {skew}")
         self._info("channel skew: %g", skew)
         return skew
 
@@ -1460,10 +1457,10 @@ class HP54610(HP54600):
         """Set or query the external trigger input coupling (`ChannelCoupling`:
         AC, DC, GND)."""
         if coupling is None:
-            self.device.write(b":EXT:COUP?")
+            self._write(b":EXT:COUP?")
             coupling = self.ChannelCoupling(self.device.readline())
         else:
-            self.device.write(f":EXT:COUP {coupling.value}")
+            self._write(f":EXT:COUP {coupling.value}")
         self._info("external coupling: %s", coupling.name)
         return coupling
 
@@ -1475,20 +1472,20 @@ class HP54610(HP54600):
         if "ext_offset" in self.UNSUPPORTED:
             raise ValueError(f"external offset not supported by {type(self).__name__}")
         if offset is None:
-            self.device.write(b":EXT:OFFS?")
+            self._write(b":EXT:OFFS?")
             offset = self.device.read_float()
         else:
-            self.device.write(f":EXT:OFFS {offset}")
+            self._write(f":EXT:OFFS {offset}")
         self._info("external offset: %g", offset)
         return offset
 
     def ext_probe(self, attenuation: Optional[ProbeAttenuation] = None):
         """Set or query the external trigger probe attenuation (`ProbeAttenuation`)."""
         if attenuation is None:
-            self.device.write(b":EXT:PROB?")
+            self._write(b":EXT:PROB?")
             attenuation = self.ProbeAttenuation(self.device.readline())
         else:
-            self.device.write(f":EXT:PROB {attenuation.value}")
+            self._write(f":EXT:PROB {attenuation.value}")
         self._info("external probe attenuation: %s", attenuation.name)
         return attenuation
 
@@ -1501,10 +1498,10 @@ class HP54610(HP54600):
         if "ext_skew" in self.UNSUPPORTED:
             raise ValueError(f"external skew not supported by {type(self).__name__}")
         if skew is None:
-            self.device.write(b":EXT:SKEW?")
+            self._write(b":EXT:SKEW?")
             skew = self.device.read_float()
         else:
-            self.device.write(f":EXT:SKEW {skew}")
+            self._write(f":EXT:SKEW {skew}")
         self._info("external skew: %g", skew)
         return skew
 
@@ -1512,10 +1509,10 @@ class HP54610(HP54600):
         """Set or query the external trigger input impedance (`Impedance`: Fifty =
         50 Ohm, High = 1 MOhm)."""
         if impedance is None:
-            self.device.write(b":EXT:INP?")
+            self._write(b":EXT:INP?")
             impedance = self.Impedance(self.device.readline())
         else:
-            self.device.write(f":EXT:INP {impedance.value}")
+            self._write(f":EXT:INP {impedance.value}")
         self._info("external input impedance: %s", impedance.name)
         return impedance
 
@@ -1523,10 +1520,10 @@ class HP54610(HP54600):
         """Set or query the external trigger probe attenuation mode (`PMode`:
         Manual, Auto)."""
         if mode is None:
-            self.device.write(b":EXT:PMOD?")
+            self._write(b":EXT:PMOD?")
             mode = self.PMode(self.device.readline())
         else:
-            self.device.write(f":EXT:PMOD {mode.value}")
+            self._write(f":EXT:PMOD {mode.value}")
         self._info("external probe mode: %s", mode.name)
         return mode
 
@@ -1549,9 +1546,9 @@ class HP54616C(HP54610):
     def display_palette(self, palette: Optional[Palette] = None):
         """Set or query the color palette of the display (`Palette` enum)."""
         if palette is None:
-            self.device.write(b":DISP:PAL?")
+            self._write(b":DISP:PAL?")
             palette = self.Palette(self.device.readline())
         else:
-            self.device.write(f":DISP:PAL {palette.value}")
+            self._write(f":DISP:PAL {palette.value}")
         self._info("display palette: %s", palette.name)
         return palette

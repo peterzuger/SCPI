@@ -51,7 +51,7 @@ class HP34401A(HP344xx):
         """
         self._info("abort")
         if not isinstance(self.device, SerialDevice):
-            self.device.write(b"\x03", end=False)
+            self._write(b"\x03", end=False)
             return
         # the meter holds DSR low while measuring, which would block the handshake
         self.device.interrupt(b"\x03")
@@ -68,7 +68,7 @@ class HP34401A(HP344xx):
         if state is None:
             state = self._query_string("DATA:FEED?") != ""
         else:
-            self.device.write(f'DATA:FEED RDG_STORE, "{"CALC" if state else ""}"')
+            self._write(f'DATA:FEED RDG_STORE, "{"CALC" if state else ""}"')
         self._info("store readings: %s", state)
         return state
 
@@ -81,16 +81,16 @@ class HP34401A(HP344xx):
         other commands and settings still work.
         """
         self._info("system local")
-        self.device.write("SYST:LOC")
+        self._write("SYST:LOC")
 
     def system_remote(self):
         """Enter remote mode, front panel keys except LOCAL are disabled
         (SYSTem:REMote)."""
         self._info("system remote")
-        self.device.write("SYST:REM")
+        self._write("SYST:REM")
 
     def system_rwlock(self):
         """Enter remote mode with all front panel keys disabled, including LOCAL
         (SYSTem:RWLock)."""
         self._info("system remote with lock")
-        self.device.write("SYST:RWL")
+        self._write("SYST:RWL")

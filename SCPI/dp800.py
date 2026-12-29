@@ -7,6 +7,7 @@ from typing import Optional
 
 from SCPI import SCPI
 from SCPI.device import Device
+from SCPI.device.util import Missing
 
 
 def _parse_number(value: str) -> float:
@@ -57,12 +58,12 @@ class DP800(SCPI):
         self._last_set = 0.0
 
     # helper methods
-    def _write(self, command: str | bytes):
+    def _write(self, command: str | bytes, end=Missing):
         """Write `command`, keeping `SETTLE` distance to the last setting command."""
         wait = self._last_set + self.SETTLE - time.monotonic()
         if wait > 0:
             time.sleep(wait)
-        self.device.write(command)
+        super()._write(command, end=end)
         if (b"?" if isinstance(command, bytes) else "?") not in command:
             self._last_set = time.monotonic()
 
