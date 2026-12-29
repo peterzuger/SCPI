@@ -579,6 +579,26 @@ class HP54600(SCPI):
         self._info("display %s", text)
         self._write(f':SYST:DSP "{text}"')
 
+    def system_lock(self, state: Optional[bool] = None) -> bool:
+        """Lock/unlock or query all front panel controls except the power switch
+        (:SYST:LOCK).
+
+        Only unlocking or cycling the power releases them.
+        """
+        if state is None:
+            self._write(b":SYST:LOCK?")
+            state = self.device.read_bool()
+        else:
+            self._write(f":SYST:LOCK {self._bool_state(state)}")
+        self._info("system lock front panel %s", state)
+        return state
+
+    def local(self) -> bool:
+        """Return to front panel operation: unlocks the controls (`system_lock`), the
+        scope has no remote mode besides that."""
+        self.system_lock(False)
+        return True
+
     # CHANnel commands
     @classmethod
     def _assert_channel(cls, channel: int, max_channel=None):

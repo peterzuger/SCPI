@@ -38,6 +38,14 @@ class HP34410A(HP344xx):
         kwargs.setdefault("port", self.DEFAULT_PORT)
         super().__init__(device, **kwargs)
 
+    def local(self) -> bool:
+        """Not possible remotely, Shift (Local) on the meter does it; returns False.
+
+        SYST:LOC is an undefined header (-113), and the USB-TMC go-to-local request is
+        accepted but leaves the meter in remote.
+        """
+        return False
+
     def abort(self):
         """Abort a measurement in progress and return to idle (ABORt)."""
         self._info("abort")

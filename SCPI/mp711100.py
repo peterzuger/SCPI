@@ -266,6 +266,11 @@ class MP711127(SCPI):
         self._info("local mode")
         self._write(":SYST:LOC")
 
+    def local(self) -> bool:
+        """Return to front panel operation with `system_local`."""
+        self.system_local()
+        return True
+
     def system_remote(self):
         """Switch the instrument to remote control."""
         self._info("remote mode")

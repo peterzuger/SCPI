@@ -93,6 +93,11 @@ class HP34401A(HP344xx):
         self._info("system local")
         self._write("SYST:LOC")
 
+    def local(self) -> bool:
+        """Return to front panel operation with `system_local`, see there."""
+        self.system_local()
+        return True
+
     def system_remote(self):
         """Enter remote mode, front panel keys except LOCAL are disabled
         (SYSTem:REMote)."""

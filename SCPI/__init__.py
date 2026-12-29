@@ -113,6 +113,14 @@ class SCPI:
         self._write(b"*IDN?")
         self.device.drain()
 
+    def local(self) -> bool:
+        """Return the instrument to front panel operation, e.g. before disconnecting.
+
+        Returns True, or False if the instrument can't be returned to local over this
+        connection; then its own Local key does it. Drivers override this.
+        """
+        return False
+
     def __enter__(self):
         return self
 

@@ -1155,6 +1155,11 @@ class DP800(SCPI):
         self._info("system local")
         self._write(b":SYST:LOC")
 
+    def local(self) -> bool:
+        """Return to front panel operation with `system_local`."""
+        self.system_local()
+        return True
+
     def system_lock(self, state: Optional[bool] = None) -> bool:
         """Lock/unlock or query the front panel keys (except the power key)."""
         if state is None:

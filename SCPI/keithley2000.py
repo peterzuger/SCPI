@@ -1326,6 +1326,17 @@ class Keithley2000(SCPI):
         self._info("system local")
         self._write(b":SYST:LOC")
 
+    def local(self) -> bool:
+        """Return to front panel operation measuring continuously.
+
+        `configure` switches `continuous` off and `read` needs it off, the display
+        would stand still then. Both are sent in one message: a command right after one that changes
+        the trigger model can get lost over RS-232. Needs a `sample_count` of 1.
+        """
+        self._info("local, continuous")
+        self._write(b":INIT:CONT 1;:SYST:LOC")
+        return True
+
     def system_remote(self):
         """Put the instrument in remote mode."""
         self._info("system remote")

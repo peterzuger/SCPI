@@ -180,6 +180,32 @@ class SystemErrorTest(unittest.TestCase):
         self.assertEqual(psu.device.written, [])
 
 
+class LocalTest(unittest.TestCase):
+    def test_local(self):
+        cases = [
+            (AFG2005, False, []),
+            (DP832, True, [":SYST:LOC"]),
+            (HP34401A, True, ["SYST:LOC"]),
+            (HP34410A, False, []),
+            (HP54600, True, [":SYST:LOCK OFF"]),
+            (Keithley2000, True, [":INIT:CONT 1;:SYST:LOC"]),
+            (MP711131, True, [":SYST:LOC"]),
+        ]
+        for cls, result, written in cases:
+            with self.subTest(cls.__name__):
+                instrument = cls(LoopbackDevice())
+                instrument.device.written.clear()
+                self.assertIs(instrument.local(), result)
+                self.assertEqual(instrument.device.written, written)
+
+    def test_hp54600_system_lock(self):
+        dev = LoopbackDevice({":SYST:LOCK?": "ON"})
+        scope = HP54600(dev)
+        self.assertTrue(scope.system_lock())
+        self.assertTrue(scope.system_lock(True))
+        self.assertEqual(dev.written, [":SYST:LOCK?", ":SYST:LOCK ON"])
+
+
 class MP711100Test(unittest.TestCase):
     @mock.patch("SCPI.mp711100.time.sleep")
     def test_wake_up(self, sleep):
