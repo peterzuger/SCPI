@@ -26,6 +26,8 @@ class DP800(SCPI):
 
     Set/query methods query the setting if its value argument is None, otherwise
     set it, and return the queried or passed value.
+    The channel is a keyword argument after the value, like on single channel
+    supplies (`voltage(5)` sets 5 V, `voltage(5, channel=2)` on CH2).
     `channel=None` uses the currently selected channel; passing a channel also
     selects it on the instrument (see `select`).
     """
@@ -325,9 +327,10 @@ class DP800(SCPI):
 
     def apply(
         self,
-        channel: Optional[int] = None,
         voltage: Optional[float] = None,
         current: Optional[float] = None,
+        *,
+        channel: Optional[int] = None,
     ) -> Channel:
         """Set or query voltage (V) and current (A) of `channel` in one command.
 
@@ -495,28 +498,28 @@ class DP800(SCPI):
         self._info("applied license key %s", key)
 
     # :MEASure Commands
-    def measure_voltage(self, channel: Optional[int] = None) -> float:
+    def measure_voltage(self, *, channel: Optional[int] = None) -> float:
         """Measure the output voltage in V of `channel`."""
         self._write(f":MEAS:VOLT?{self._ch(channel)}")
         value = self.device.read_float()
         self._info("measure voltage: %g", value)
         return value
 
-    def measure_current(self, channel: Optional[int] = None) -> float:
+    def measure_current(self, *, channel: Optional[int] = None) -> float:
         """Measure the output current in A of `channel`."""
         self._write(f":MEAS:CURR?{self._ch(channel)}")
         value = self.device.read_float()
         self._info("measure current: %g", value)
         return value
 
-    def measure_power(self, channel: Optional[int] = None) -> float:
+    def measure_power(self, *, channel: Optional[int] = None) -> float:
         """Measure the output power in W of `channel`."""
         self._write(f":MEAS:POWE?{self._ch(channel)}")
         value = self.device.read_float()
         self._info("measure power: %g", value)
         return value
 
-    def measure_all(self, channel: Optional[int] = None) -> dict[str, float]:
+    def measure_all(self, *, channel: Optional[int] = None) -> dict[str, float]:
         """Measure voltage (V), current (A) and power (W) of `channel` as a dict."""
         self._write(f":MEAS:ALL?{self._ch(channel)}")
         value = self.device.readline()
@@ -557,7 +560,7 @@ class DP800(SCPI):
 
     # :OUTPut Commands
     def output(
-        self, channel: Optional[int] = None, state: Optional[bool] = None
+        self, state: Optional[bool] = None, *, channel: Optional[int] = None
     ) -> bool:
         """Turn the output of `channel` on/off or query its state (changes the
         instrument output)."""
@@ -581,14 +584,14 @@ class DP800(SCPI):
         """
         for channel, state in ((1, ch1), (2, ch2), (3, ch3)):
             if state is not None:
-                self.output(channel, state)
+                self.output(state, channel=channel)
 
     class OutputMode(Enum):
         ConstantVoltage = "CV"
         ConstantCurrent = "CC"
         Unregulated = "UR"
 
-    def output_mode(self, channel: Optional[int] = None) -> OutputMode:
+    def output_mode(self, *, channel: Optional[int] = None) -> OutputMode:
         """Return the output mode (CV, CC or unregulated) of `channel`.
 
         Returns a `DP800.OutputMode` member.
@@ -605,8 +608,9 @@ class DP800(SCPI):
     def protection(
         self,
         protection: Protection,
-        channel: Optional[int] = None,
         state: Optional[bool] = None,
+        *,
+        channel: Optional[int] = None,
     ) -> bool:
         """Enable/disable or query over-voltage or over-current protection of
         `channel`.
@@ -627,8 +631,9 @@ class DP800(SCPI):
     def protection_value(
         self,
         protection: Protection,
-        channel: Optional[int] = None,
         value: Optional[float] = None,
+        *,
+        channel: Optional[int] = None,
     ) -> float:
         """Set or query the over-voltage (V) or over-current (A) protection level of
         `channel`.
@@ -651,7 +656,7 @@ class DP800(SCPI):
         return value
 
     def protection_tripped(
-        self, protection: Protection, channel: Optional[int] = None
+        self, protection: Protection, *, channel: Optional[int] = None
     ) -> bool:
         """Return True if over-voltage or over-current protection tripped on
         `channel`."""
@@ -660,7 +665,9 @@ class DP800(SCPI):
         self._info("%s tripped channel %s: %s", protection.value, channel, tripped)
         return tripped
 
-    def protection_clear(self, protection: Protection, channel: Optional[int] = None):
+    def protection_clear(
+        self, protection: Protection, *, channel: Optional[int] = None
+    ):
         """Clear a tripped over-voltage or over-current protection of `channel`."""
         self._info("%s clear channel %s", protection.value, channel)
         self._write(f":OUTP:{protection.value}:CLEAR{self._ch(channel)}")
@@ -696,7 +703,7 @@ class DP800(SCPI):
         return range
 
     def output_sense(
-        self, channel: Optional[int] = None, state: Optional[bool] = None
+        self, state: Optional[bool] = None, *, channel: Optional[int] = None
     ) -> Optional[bool]:
         """Enable/disable or query remote sense of `channel`.
 
@@ -716,7 +723,7 @@ class DP800(SCPI):
         return state
 
     def output_track(
-        self, channel: Optional[int] = None, state: Optional[bool] = None
+        self, state: Optional[bool] = None, *, channel: Optional[int] = None
     ) -> Optional[bool]:
         """Enable/disable or query the track function of `channel`.
 
@@ -879,7 +886,7 @@ class DP800(SCPI):
 
     # :SOURce Commands
     def voltage(
-        self, channel: Optional[int] = None, voltage: Optional[float] = None
+        self, voltage: Optional[float] = None, *, channel: Optional[int] = None
     ) -> float:
         """Set or query the output voltage in V of `channel`.
 
@@ -896,7 +903,7 @@ class DP800(SCPI):
         return voltage
 
     def current(
-        self, channel: Optional[int] = None, current: Optional[float] = None
+        self, current: Optional[float] = None, *, channel: Optional[int] = None
     ) -> float:
         """Set or query the output current in A of `channel`.
 
@@ -913,7 +920,7 @@ class DP800(SCPI):
         return current
 
     def voltage_step(
-        self, channel: Optional[int] = None, step: Optional[float] = None
+        self, step: Optional[float] = None, *, channel: Optional[int] = None
     ) -> float:
         """Set or query the voltage step in V of `channel` (used by UP/DOWN)."""
         if step is None:
@@ -926,7 +933,7 @@ class DP800(SCPI):
         return step
 
     def current_step(
-        self, channel: Optional[int] = None, step: Optional[float] = None
+        self, step: Optional[float] = None, *, channel: Optional[int] = None
     ) -> float:
         """Set or query the current step in A of `channel` (used by UP/DOWN)."""
         if step is None:
@@ -939,7 +946,7 @@ class DP800(SCPI):
         return step
 
     def voltage_triggered(
-        self, channel: Optional[int] = None, voltage: Optional[float] = None
+        self, voltage: Optional[float] = None, *, channel: Optional[int] = None
     ) -> float:
         """Set or query the voltage in V `channel` changes to on a trigger.
 
@@ -959,7 +966,7 @@ class DP800(SCPI):
         return voltage
 
     def current_triggered(
-        self, channel: Optional[int] = None, current: Optional[float] = None
+        self, current: Optional[float] = None, *, channel: Optional[int] = None
     ) -> float:
         """Set or query the current in A `channel` changes to on a trigger.
 

@@ -1030,7 +1030,7 @@ class DP800Test(unittest.TestCase):
 
     def test_apply_query_channel(self):
         dev, psu = self.psu({":APPL? CH1": "CH1:30V/3A,26.000,0.100"})
-        self.assertEqual(psu.apply(1), DP800.Channel(1, 26.0, 0.1, "30V/3A"))
+        self.assertEqual(psu.apply(channel=1), DP800.Channel(1, 26.0, 0.1, "30V/3A"))
 
     def test_apply_query_current_channel(self):
         dev, psu = self.psu({":APPL?": "26.000,0.100"})
@@ -1038,53 +1038,62 @@ class DP800Test(unittest.TestCase):
 
     def test_apply_set(self):
         dev, psu = self.psu()
-        psu.apply(2, 3.3, 0.5)
-        psu.apply(None, 5)
+        psu.apply(3.3, 0.5, channel=2)
+        psu.apply(5)
         self.assertEqual(dev.written, [":APPL CH2,3.3,0.5", ":APPL 5"])
+
+    def test_value_first_channel_keyword(self):
+        dev, psu = self.psu({":SOUR2:VOLT?": "5.000"})
+        psu.voltage(5)
+        psu.current(1, channel=2)
+        self.assertEqual(psu.voltage(channel=2), 5.0)
+        self.assertEqual(dev.written, [":VOLT 5", ":SOUR2:CURR 1", ":SOUR2:VOLT?"])
+        with self.assertRaises(TypeError):
+            psu.voltage(2, 5)
 
     def test_voltage_limit(self):
         dev, psu = self.psu()
         with self.assertRaises(ValueError):
-            psu.voltage(3, 6)
+            psu.voltage(6, channel=3)
         with self.assertRaises(ValueError):
-            psu.output(4, True)
+            psu.output(True, channel=4)
         self.assertEqual(dev.written, [])
 
     def test_negative_channel(self):
         dev, psu = self.psu(model=DP831)
-        psu.voltage(3, -20)
+        psu.voltage(-20, channel=3)
         self.assertEqual(dev.written, [":SOUR3:VOLT -20"])
         with self.assertRaises(ValueError):
-            psu.voltage(3, 5)
+            psu.voltage(5, channel=3)
 
     def test_measure_all(self):
         dev, psu = self.psu({":MEAS:ALL? CH2": "2.0000,0.0500,0.100"})
         self.assertEqual(
-            psu.measure_all(2), {"voltage": 2.0, "current": 0.05, "power": 0.1}
+            psu.measure_all(channel=2), {"voltage": 2.0, "current": 0.05, "power": 0.1}
         )
 
     def test_output(self):
         dev, psu = self.psu({":OUTP? CH1": "ON"})
-        self.assertTrue(psu.output(1))
+        self.assertTrue(psu.output(channel=1))
         psu.set_outputs(ch1=False, ch3=True)
         self.assertEqual(dev.written, [":OUTP? CH1", ":OUTP CH1,OFF", ":OUTP CH3,ON"])
 
     def test_protection(self):
         dev, psu = self.psu({":OUTP:OCP:QUES? CH1": "YES", ":OUTP:OVP:QUES?": "NO"})
-        self.assertTrue(psu.protection_tripped(DP800.Protection.Current, 1))
+        self.assertTrue(psu.protection_tripped(DP800.Protection.Current, channel=1))
         self.assertFalse(psu.protection_tripped(DP800.Protection.Voltage))
-        psu.protection_value(DP800.Protection.Voltage, 2, 10.5)
+        psu.protection_value(DP800.Protection.Voltage, 10.5, channel=2)
         self.assertEqual(dev.written[-1], ":OUTP:OVP:VAL CH2,10.5")
         with self.assertRaises(ValueError):
-            psu.protection_value(DP800.Protection.Current, 1, 3.5)
+            psu.protection_value(DP800.Protection.Current, 3.5, channel=1)
 
     def test_step_with_unit(self):
         dev, psu = self.psu({":SOUR1:VOLT:STEP?": "0.100V"})
-        self.assertEqual(psu.voltage_step(1), 0.1)
+        self.assertEqual(psu.voltage_step(channel=1), 0.1)
 
     def test_sense_not_supported(self):
         dev, psu = self.psu({":OUTP:SENS? CH1": "NONE"}, DP822)
-        self.assertIsNone(psu.output_sense(1))
+        self.assertIsNone(psu.output_sense(channel=1))
 
     def test_channel_info(self):
         dev, psu = self.psu({":INST?": "CH1:30V/3A"})
