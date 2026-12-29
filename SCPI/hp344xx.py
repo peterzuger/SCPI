@@ -372,6 +372,24 @@ class HP344xx(SCPI):
         self._info("%s autorange: %s", function.name, state)
         return state
 
+    def nominal_range(self, function: Function, value: Optional[float] = None) -> float:
+        """Return the nominal range for a range reported by the meter.
+
+        Some top ranges are reported above their nominal value: 750 V AC and the 750 V
+        threshold as 1000. This returns the nearest entry of `RANGES`, for Frequency
+        and Period of `THRESHOLD_RANGES`. Without `value` the present `range` or
+        `threshold` is queried.
+        """
+        if function in (self.Function.Frequency, self.Function.Period):
+            ranges, query = self.THRESHOLD_RANGES, self.threshold
+        elif function in self.RANGES:
+            ranges, query = self.RANGES[function], self.range
+        else:
+            raise ValueError(f"{function.name} has no range")
+        if value is None:
+            value = query(function)
+        return min(ranges, key=lambda nominal: abs(nominal - value))
+
     def _threshold_command(self, function: Function) -> str:
         self._assert_function(function, (self.Function.Frequency, self.Function.Period))
         return f"{function.value}:VOLT:RANG"

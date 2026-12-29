@@ -211,6 +211,29 @@ class CapabilitiesTest(unittest.TestCase):
                 for voltage in cls.THRESHOLD_RANGES:
                     dmm.threshold(cls.Function.Frequency, voltage)
 
+    def test_nominal_range(self):
+        F = HP34401A.Function
+        dmm = HP34401A(LoopbackDevice({"VOLT:AC:RANG?": "+1.00000000E+03"}))
+        self.assertEqual(dmm.nominal_range(F.VoltageAC), 750)
+        self.assertEqual(dmm.nominal_range(F.VoltageDC, 1000), 1000)
+        self.assertEqual(dmm.nominal_range(F.Period, 1000), 750)
+        K = Keithley2000.Function
+        dmm = Keithley2000(LoopbackDevice({":FREQ:THR:VOLT:RANG?": "1010"}))
+        self.assertEqual(dmm.nominal_range(K.Frequency), 1000)
+        for function, reported, nominal in (
+            (K.VoltageDC, 1010, 1000),
+            (K.VoltageAC, 757.5, 750),
+            (K.CurrentDC, 3.1, 3),
+            (K.CurrentAC, 3.1, 3),
+            (K.Resistance4W, 120e6, 100e6),
+            (K.Resistance, 0.1e3, 100),
+        ):
+            with self.subTest(function.name):
+                self.assertEqual(dmm.nominal_range(function, reported), nominal)
+        for cls in self.MODELS:
+            with self.subTest(cls.__name__), self.assertRaises(ValueError):
+                cls(LoopbackDevice()).nominal_range(cls.Function.Diode, 1)
+
 
 class ReadTimeoutTest(unittest.TestCase):
     CASES = [

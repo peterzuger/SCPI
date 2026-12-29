@@ -810,6 +810,24 @@ class Keithley2000(SCPI):
         self._info("range %s upper limit: %g", function.name, upper)
         return upper
 
+    def nominal_range(self, function: Function, value: Optional[float] = None) -> float:
+        """Return the nominal range for a range reported by the meter.
+
+        Some top ranges are reported above their nominal value: 1010 V, 757.5 V, 3.1 A
+        and 120 MOhm. This returns the nearest entry of `RANGES`, for Frequency and
+        Period of `THRESHOLD_RANGES`. Without `value` the present `range` or
+        `threshold` is queried.
+        """
+        if function in (self.Function.Frequency, self.Function.Period):
+            ranges, query = self.THRESHOLD_RANGES, self.threshold
+        elif function in self.RANGES:
+            ranges, query = self.RANGES[function], self.range
+        else:
+            raise ValueError(f"{function.name} has no range")
+        if value is None:
+            value = query(function)
+        return min(ranges, key=lambda nominal: abs(nominal - value))
+
     def autorange(self, function: Function, state: Optional[bool] = None) -> bool:
         """Enable/disable or query autoranging for `function`.
 
