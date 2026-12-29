@@ -107,7 +107,7 @@ class HP344xx(SCPI):
     # s a single reading may take without a timeout argument: up to 9.5 s with the
     # 3 Hz AC filter on the 34401A, 4.2 s with 100 PLC
     READ_TIMEOUT = 20.0
-    DBM_REFERENCES = (50, 75, 93, 110, 124, 125, 135, 150, 250, 300, 500, 600, 800,
+    DBM_IMPEDANCES = (50, 75, 93, 110, 124, 125, 135, 150, 250, 300, 500, 600, 800,
                       900, 1000, 1200, 8000)  # fmt: skip
 
     # helper methods
@@ -580,7 +580,7 @@ class HP344xx(SCPI):
         self._info("dB reference: %g dBm", dbm)
         return dbm
 
-    def dbm_reference(self, ohms: Optional[float] = None) -> float:
+    def dbm_impedance(self, ohms: Optional[float] = None) -> float:
         """Set or query the reference resistance of the dB and dBm functions in Ohm
         (CALCulate:DBM:REFerence).
 
@@ -590,9 +590,9 @@ class HP344xx(SCPI):
         if ohms is None:
             ohms = self._query_float("CALC:DBM:REF?")
         else:
-            self._assert_choice("ohms", ohms, self.DBM_REFERENCES)
+            self._assert_choice("ohms", ohms, self.DBM_IMPEDANCES)
             self._write(f"CALC:DBM:REF {ohms}")
-        self._info("dBm reference: %g Ohm", ohms)
+        self._info("dBm impedance: %g Ohm", ohms)
         return ohms
 
     def limit_lower(self, value: Optional[float] = None) -> float:

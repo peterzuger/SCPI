@@ -46,6 +46,7 @@ class HP34401A(HP344xx):
     }
     NPLC_FUNCTIONS = frozenset({_F.Voltage, _F.Current, _F.Resistance, _F.FResistance})
     NPLC_VALUES = (0.02, 0.2, 1, 10, 100)
+    NULL_FUNCTIONS = frozenset(FUNCTIONS - {_F.Continuity, _F.Diode})
     FREQUENCY_APERTURES = (0.01, 0.1, 1)
     # s the meter needs to process a Ctrl-C (device clear)
     CLEAR_DELAY = 0.3
@@ -83,6 +84,51 @@ class HP34401A(HP344xx):
             self.abort()
         super().synchronize()
 
+    def ac_bandwidth(
+        self, function: HP344xx.Function, bandwidth: Optional[float] = None
+    ) -> float:
+        """Set or query the ac filter by the lowest expected frequency in Hz.
+
+        Like on the 34410A, but VoltageAC and CurrentAC share the setting
+        (`detector_bandwidth`), `function` must be one of them.
+        """
+        self._assert_function(function, (_F.VoltageAC, _F.CurrentAC))
+        return self.detector_bandwidth(bandwidth)
+
+    def _assert_present_function(self, function: HP344xx.Function):
+        self._assert_function(function, self.NULL_FUNCTIONS)
+        present = self.function()
+        if function != present:
+            raise ValueError(
+                f"the null only applies to the present function {present.name}"
+            )
+
+    def null(self, function: HP344xx.Function, state: Optional[bool] = None) -> bool:
+        """Enable, disable or query the null of `function`, the present function
+        (`Math.Null`).
+
+        Unlike on the 34410A, enabling it clears `null_value` and the next reading
+        becomes the null value; set another value afterwards. Changing the function
+        switches it off. Not for Continuity and Diode.
+        """
+        self._assert_present_function(function)
+        if state is None:
+            state = self.math_state() and self.math_function() == self.Math.Null
+        elif state:
+            self.math_function(self.Math.Null)
+            self.math_state(True)
+        else:
+            self.math_state(False)
+        return state
+
+    def null_value(
+        self, function: HP344xx.Function, value: Optional[float] = None
+    ) -> float:
+        """Set or query the null value of `function`, the present function
+        (`null_offset`); see `null`."""
+        self._assert_present_function(function)
+        return self.null_offset(value)
+
     def data_feed(self, state: Optional[bool] = None) -> bool:
         """Set or query whether `initiate()` stores readings in reading memory
         (DATA:FEED).
@@ -119,7 +165,7 @@ class HP34401A(HP344xx):
         self._info("system remote")
         self._write("SYST:REM")
 
-    def system_rwlock(self):
+    def system_lock(self):
         """Enter remote mode with all front panel keys disabled, including LOCAL
         (SYSTem:RWLock)."""
         self._info("system remote with lock")

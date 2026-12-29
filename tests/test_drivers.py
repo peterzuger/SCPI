@@ -1215,6 +1215,34 @@ class HP34401ATest(unittest.TestCase):
         HP34401A(dev).synchronize()
         self.assertEqual(dev.written, [])
 
+    def test_null(self):
+        dev = LoopbackDevice(
+            {"FUNC?": '"VOLT"', "CALC:STAT?": "1", "CALC:FUNC?": "NULL"}
+        )
+        dmm = HP34401A(dev)
+        self.assertTrue(dmm.null(self.F.Voltage))
+        dmm.null(self.F.Voltage, True)
+        dmm.null_value(self.F.Voltage, 1.5)
+        self.assertEqual(
+            dev.written,
+            ["FUNC?", "CALC:STAT?", "CALC:FUNC?",
+             "FUNC?", "CALC:FUNC NULL", "CALC:STAT ON",
+             "FUNC?", "CALC:NULL:OFFS 1.5"],
+        )  # fmt: skip
+        dev.written.clear()
+        with self.assertRaises(ValueError):
+            dmm.null(self.F.Resistance, True)
+        with self.assertRaises(ValueError):
+            dmm.null(self.F.Diode, True)
+
+    def test_ac_bandwidth(self):
+        dev = LoopbackDevice()
+        dmm = HP34401A(dev)
+        dmm.ac_bandwidth(self.F.CurrentAC, 3)
+        self.assertEqual(dev.written, ["DET:BAND 3"])
+        with self.assertRaises(ValueError):
+            dmm.ac_bandwidth(self.F.Voltage, 3)
+
     def test_configure_set(self):
         dev = LoopbackDevice({"CONF?": '"VOLT:RAT +1.000000E+01,+1.000000E-05"'})
         dmm = HP34401A(dev)
