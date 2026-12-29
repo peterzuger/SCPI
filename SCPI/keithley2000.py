@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import time
 from collections.abc import Iterator
 from enum import Enum, Flag, IntFlag
 from typing import Optional
@@ -17,9 +18,35 @@ class Keithley2000(SCPI):
     """
 
     BAUDRATE = 4800  # factory baudrate
+    # s to wait for the answer to Ctrl-C, it comes after a running measurement
+    CLEAR_TIMEOUT = 10.0
 
     def __init__(self, device: SerialDevice | str, baudrate=BAUDRATE, **kwargs):
         super().__init__(device, baudrate=baudrate, **kwargs)
+
+    def synchronize(self):
+        """Discard late responses after a communication error.
+
+        Sends Ctrl-C (the RS-232 device clear) first: a reading still being measured
+        (10 PLC, the first one after a change takes over 2 s) would otherwise arrive
+        after the drain of `SCPI.synchronize` and answer the next query. The meter
+        drops that reading and answers "DCL" when it is done, within 0.1 s when idle.
+        Settings, `continuous` and the error queue are kept.
+        """
+        if not isinstance(self.device, SerialDevice):
+            return
+        self._info("device clear")
+        self.device.interrupt(b"\x03")
+        deadline = time.monotonic() + self.CLEAR_TIMEOUT
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"no answer to Ctrl-C after {self.CLEAR_TIMEOUT}s")
+            with self.device.use_timeout(remaining):
+                # "DCL" and XON, possibly after the rest of an earlier answer
+                if b"DCL" in self.device.readline(decode=False):
+                    break
+        super().synchronize()
 
     # SCPI commands
     class Function(Enum):

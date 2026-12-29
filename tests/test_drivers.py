@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 from SCPI.afg2000 import AFG2005, AFG2112
-from SCPI.device import LoopbackDevice
+from SCPI.device import LoopbackDevice, SerialDevice
 from SCPI.dp800 import DP800, DP811, DP822, DP831, DP832
 from SCPI.hp34401 import HP34401A
 from SCPI.hp34410 import HP34410A
@@ -576,6 +576,33 @@ class Keithley2000Test(unittest.TestCase):
         dev = LoopbackDevice({":FREQ:THR:VOLT:RANG?": "10"})
         dmm = Keithley2000(dev)
         self.assertEqual(dmm.threshold(Keithley2000.Function.Frequency), 10)
+
+    def test_synchronize(self):
+        with mock.patch("serial.Serial") as serial:
+            port = serial.return_value
+            # the rest of a late reading, then the answer to Ctrl-C
+            port.readline.side_effect = [b"-3.45260460E-01\n", b"DCL\x11\n"]
+            port.read.side_effect = [b""]
+            dmm = Keithley2000(SerialDevice("/dev/null", 19200, timeout=5.0))
+            dmm.synchronize()
+        writes = [c.args[0] for c in port.write.mock_calls]
+        self.assertEqual(writes[:3], [b"\x03", b"*IDN?", b"\n"])
+        self.assertEqual(port.readline.call_count, 2)
+        self.assertEqual(port.timeout, 5.0)
+
+    def test_synchronize_timeout(self):
+        with mock.patch("serial.Serial") as serial:
+            port = serial.return_value
+            port.readline.return_value = b""
+            dmm = Keithley2000(SerialDevice("/dev/null", 19200, timeout=5.0))
+            with self.assertRaises(TimeoutError):
+                dmm.synchronize()
+        port.write.assert_called_once_with(b"\x03")
+
+    def test_synchronize_not_serial(self):
+        dev = LoopbackDevice()
+        Keithley2000(dev).synchronize()
+        self.assertEqual(dev.written, [])
 
     def test_nplc(self):
         F = Keithley2000.Function
