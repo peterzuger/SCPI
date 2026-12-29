@@ -33,8 +33,10 @@ with Keithley2000('/dev/ttyUSB0') as dmm:
 
 ### Timeouts
 
-By default reads block until the instrument answers. Pass `timeout` (in
-seconds) to raise a `TimeoutError` instead:
+By default reads on serial and network connections block until the instrument
+answers, so a lost answer hangs the program. USB-TMC devices (`/dev/usbtmc*`)
+always have a timeout, the kernel driver's 5 s unless you pass another one.
+Pass `timeout` (in seconds) to raise a `TimeoutError` instead:
 
 ```python
 dmm = Keithley2000('/dev/ttyUSB0', timeout=2.0)
