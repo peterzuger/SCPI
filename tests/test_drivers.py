@@ -717,6 +717,34 @@ class Keithley2000Test(unittest.TestCase):
         Keithley2000(dev).synchronize()
         self.assertEqual(dev.written, [])
 
+    def test_readings_formats(self):
+        cases = [
+            ("-3.83231912E-01", -0.383231912),
+            ("-3.83231912E-01VDC", -0.383231912),
+            ("+9.9E37", 9.9e37),
+            ("+0.00000000E+00HZ", 0.0),
+            ("-4.47E-01VDC,00INTCHAN", [-0.447, 0.0]),
+            ("-3.5E-01VDC,-3.6E-01VDC", [-0.35, -0.36]),
+        ]
+        for answer, value in cases:
+            with self.subTest(answer):
+                dmm = Keithley2000(LoopbackDevice({":READ?": answer, ":DATA?": answer}))
+                self.assertEqual(dmm.read(), value)
+                self.assertEqual(dmm.data(), value)
+
+    def test_readings_invalid(self):
+        for answer in ("", "DCL", "1.0,", '0,"No error"'):
+            with self.subTest(answer), self.assertRaises(ValueError):
+                Keithley2000(LoopbackDevice({":READ?": answer})).read()
+
+    def test_trace_data(self):
+        dev = LoopbackDevice({":TRAC:DATA?": "-3.4E-01VDC,-3.5E-01VDC"})
+        self.assertEqual(Keithley2000(dev).trace_data(), [-0.34, -0.35])
+        dev = LoopbackDevice({":TRAC:DATA?": "1.0"})
+        self.assertEqual(Keithley2000(dev).trace_data(), [1.0])
+        dev = LoopbackDevice({":TRAC:DATA?": ""})
+        self.assertEqual(Keithley2000(dev).trace_data(), [])
+
     @mock.patch("SCPI.keithley2000.time.sleep")
     @mock.patch("SCPI.keithley2000.time.monotonic")
     def test_command_interval(self, monotonic, sleep):

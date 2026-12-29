@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import re
 import time
 from collections.abc import Iterator
 from enum import Enum, Flag, IntFlag
@@ -9,6 +10,19 @@ from SCPI.device import SerialDevice
 from SCPI.device.util import Missing
 
 INF = float("9.9E+37")
+# a reading, possibly followed by its unit ("-3.83E-01VDC") or "INTCHAN"
+_READING = re.compile(rb"\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?)[A-Z]*\s*")
+
+
+def _parse_readings(line: bytes) -> float | list[float]:
+    """Parse comma separated readings, with or without units, or raise ValueError."""
+    values = []
+    for element in line.split(b","):
+        match = _READING.fullmatch(element)
+        if match is None:
+            raise ValueError(f"invalid reading: {line!r}")
+        values.append(float(match[1]))
+    return values[0] if len(values) == 1 else values
 
 
 class Keithley2000(SCPI):
@@ -146,9 +160,9 @@ class Keithley2000(SCPI):
         self._info("configured as %s", _function.name)
         return _function
 
-    def fetch(self, timeout: Optional[float] = None) -> float | list[float] | None:
-        """Return the latest reading (:FETC?) as a float, a list of `sample_count`
-        readings, or None if it can't be parsed.
+    def fetch(self, timeout: Optional[float] = None) -> float | list[float]:
+        """Return the latest reading (:FETC?) as a float, or a list of `sample_count`
+        readings.
 
         Does not trigger a new measurement, but waits until a reading is available (slow
         measurement, `hold_state`, waiting for a trigger), and the meter answers nothing
@@ -161,13 +175,10 @@ class Keithley2000(SCPI):
         the CALC1 result while `calculate_state(1)` is on, `data` the raw reading.
         """
         self._info("fetch")
-        use_timeout = self._timeout(timeout)
         try:
-            with use_timeout:
+            with self._timeout(timeout):
                 self._write(b":FETC?")
-                return self.device.read_float()
-        except ValueError:
-            return None
+                return self._read_readings()
         except TimeoutError:
             # without a reading the query is not answered, only an error is queued
             try:
@@ -178,7 +189,7 @@ class Keithley2000(SCPI):
                 raise ValueError("no valid reading, use read() first") from None
             raise
 
-    def read(self, timeout: Optional[float] = None) -> float | list[float] | None:
+    def read(self, timeout: Optional[float] = None) -> float | list[float]:
         """Trigger and return a new reading (:READ? = abort, initiate, fetch) as a
         float, or a list of `sample_count` readings.
 
@@ -187,8 +198,7 @@ class Keithley2000(SCPI):
         `trigger_count(1)` first, with an infinite count the meter keeps measuring after
         the call. With `sample_count` above 1 the buffer must be empty (`trace_clear`),
         otherwise the meter reports -225 "Out of memory" and doesn't answer. Returns the
-        CALC1 result while `calculate_state(1)` is on. Falls back to `fetch()` if the
-        response can't be parsed.
+        CALC1 result while `calculate_state(1)` is on.
 
         The whole measurement must finish within `timeout` seconds, by default within
         the timeout of the connection, but at least `READ_TIMEOUT` (enough for a single
@@ -199,29 +209,29 @@ class Keithley2000(SCPI):
         self._info("read")
         with self._timeout(timeout, self.READ_TIMEOUT):
             self._write(b":READ?")
-            try:
-                return self.device.read_float()
-            except ValueError:
-                return self.fetch()
+            return self._read_readings()
 
     def measure(
         self, function: Function, timeout: Optional[float] = None
-    ) -> float | list[float] | None:
+    ) -> float | list[float]:
         """Configure `function` and return a single reading (:MEAS?) as a float.
 
         Configures like `configure`: all settings of `function` return to the *RST
         defaults and `continuous` is switched off, the meter is idle afterwards. Takes
         up to about 8 s (VoltageAC), `timeout` works like for `read`. 9.9e37 means
         overflow (e.g. an open input for resistance), Frequency and Period return 0
-        without a signal. Falls back to `fetch()` if the response can't be parsed.
+        without a signal.
         """
         self._info("measure %s", function.name)
         with self._timeout(timeout, self.READ_TIMEOUT):
             self._write(f":MEAS:{function.value}?")
-            try:
-                return self.device.read_float()
-            except ValueError:
-                return self.fetch()
+            return self._read_readings()
+
+    def _read_readings(self) -> float | list[float]:
+        """Read one or more readings; raises ValueError if the answer isn't one."""
+        line = self.device.readline(decode=False)
+        self._debug("readings: %s", line)
+        return _parse_readings(line)
 
     # CALCulate subsystem
     class CALC1Format(Enum):
@@ -276,9 +286,8 @@ class Keithley2000(SCPI):
         self._info("calculate %d state %s", calc, state)
         return state
 
-    def calculate_data(self, calc: int) -> float | list[float] | None:
-        """Return the result of calculate subsystem `calc` (1 or 2) as a float, or None
-        if it can't be parsed.
+    def calculate_data(self, calc: int) -> float | list[float]:
+        """Return the result of calculate subsystem `calc` (1 or 2) as a float.
 
         CALC1 is the mx+b or percent result of the last reading (the plain reading while
         `calculate_state(1)` is off), CALC2 the statistic of the buffer after
@@ -287,10 +296,7 @@ class Keithley2000(SCPI):
         self._assert_calc(calc, 1, 2)
         self._write(f":CALC{calc}:DATA?")
         self._info("calculate %d data", calc)
-        try:
-            return self.device.read_float()
-        except ValueError:
-            return None
+        return self._read_readings()
 
     @staticmethod
     def _assert_calc(calc: int, *valid: int):
@@ -310,7 +316,7 @@ class Keithley2000(SCPI):
         val = None
         if read:
             self._write(f":CALC{calc}:IMM?")
-            val = self.device.read_float()
+            val = self._read_readings()
         else:
             self._write(f":CALC{calc}:IMM")
         self._info("calculate %s immediate %s", calc, val)
@@ -536,9 +542,9 @@ class Keithley2000(SCPI):
         """Set or query which data elements (reading, channel, unit) are returned with
         readings.
 
-        `elements` is a `Keithley2000.FormatElements` flag combination. With Unit
-        `read`, `fetch` and `data` can't parse the reading and return None, with Channel
-        they also return the channel number.
+        `elements` is a `Keithley2000.FormatElements` flag combination. The readings
+        methods drop the units, with Channel they also return the channel number (0 for
+        the front or rear input).
         """
         if elements is None:
             self._write(b":FORM:ELEM?")
@@ -693,20 +699,17 @@ class Keithley2000(SCPI):
         self._info("selected function: %s", function.name)
         return function
 
-    def data(self) -> float | list[float] | None:
-        """Return the last reading (:DATA?) as a float, or None if it can't be parsed.
+    def data(self) -> float | list[float]:
+        """Return the last reading (:DATA?) as a float.
 
         Never waits and never fails for lack of a reading, so the value may be older
         than the present configuration (e.g. still a voltage after switching to
         Resistance). Returns the raw reading, before CALC1 math (unlike `fetch`). With
-        Unit in `format_elements` it returns None, with Channel [reading, channel].
+        Channel in `format_elements` it returns [reading, channel].
         """
         self._info("data")
         self._write(b":DATA?")
-        try:
-            return self.device.read_float()
-        except ValueError:
-            return None
+        return self._read_readings()
 
     def hold_window(self, window: Optional[float] = None) -> float:
         """Set or query the hold window in percent (0.01-20, default 1) of the seed
@@ -1465,17 +1468,17 @@ class Keithley2000(SCPI):
     def trace_data(self, raw: bool = False) -> list[float] | str:
         """Read all readings from the buffer (`trace_points` readings).
 
-        Returns a list of floats, or the raw string if `raw` is True or parsing fails.
+        Returns a list of floats, or the raw string if `raw` is True.
         """
         self._info("trace data?")
         self._write(b":TRAC:DATA?")
-        data = self.device.readline()
+        data = self.device.readline(decode=False)
         if raw:
-            return data
-        try:
-            return [float(x) for x in data.split(",")]
-        except ValueError:
-            return data
+            return data.decode()
+        if not data.strip():
+            return []
+        values = _parse_readings(data)
+        return values if isinstance(values, list) else [values]
 
     # TRIGger subsystem
     def immediate(self):
