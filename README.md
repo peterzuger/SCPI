@@ -13,8 +13,8 @@ It relies solely on `pyserial` and standard libraries.
 ### Basic Connection
 
 The library supports a context manager for easy resource handling (automatic
-connection/cleanup). You can pass either a device path (Serial) or an
-IP/hostname (TCP).
+connection/cleanup). You can pass either a device path (Serial or USB-TMC) or an
+IP/hostname (TCP), optionally with the port (`"dmm-host:5025"`).
 
 ```python
 from SCPI.keithley2000 import Keithley2000

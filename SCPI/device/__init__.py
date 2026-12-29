@@ -7,13 +7,20 @@ from .usbtmc import usbtmcDevice
 
 
 def make_device(dev, **kwargs):
+    """Open `dev`: a USB-TMC or serial device path, otherwise a network host.
+
+    A host can include the port ("dmm:5025", "[::1]:5025"), which overrides the
+    `port` argument.
+    """
     if isinstance(dev, Device):
         return dev
 
-    if "/dev/usbtmc" in dev:
-        return usbtmcDevice(dev, timeout=kwargs.get("timeout"))
+    if not dev:
+        raise ValueError("invalid device config")
 
-    if "/dev/" in dev:
+    if dev.startswith("/"):
+        if "/dev/usbtmc" in dev:
+            return usbtmcDevice(dev, timeout=kwargs.get("timeout"))
         return SerialDevice(
             dev,
             baudrate=kwargs.get("baudrate"),
@@ -21,10 +28,14 @@ def make_device(dev, **kwargs):
             dsrdtr=kwargs.get("dsrdtr", False),
         )
 
-    if "." in dev:
-        return SocketDevice(dev, kwargs.get("port"), timeout=kwargs.get("timeout"))
-
-    raise ValueError("invalid device config")
+    host, port = dev, kwargs.get("port")
+    name, sep, number = dev.rpartition(":")
+    # a bare IPv6 address has colons too, it needs brackets to include a port
+    if sep and number.isdigit() and (":" not in name or name.startswith("[")):
+        host, port = name, int(number)
+    if port is None:
+        raise ValueError(f"no port given for host {dev!r}")
+    return SocketDevice(host.strip("[]"), port, timeout=kwargs.get("timeout"))
 
 
 __all__ = [

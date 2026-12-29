@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 
 from SCPI import SCPI
-from SCPI.device import LoopbackDevice, SerialDevice, SocketDevice
+from SCPI.device import LoopbackDevice, SerialDevice, SocketDevice, make_device
 
 
 class LoopbackDeviceTest(unittest.TestCase):
@@ -58,6 +58,46 @@ class SocketDeviceTest(unittest.TestCase):
             with self.assertRaises(ConnectionError):
                 dev.readline()
             dev.close()
+
+
+class MakeDeviceTest(unittest.TestCase):
+    def test_paths(self):
+        with mock.patch("SCPI.device.usbtmcDevice") as usbtmc:
+            make_device("/dev/usbtmc0", timeout=3)
+        usbtmc.assert_called_once_with("/dev/usbtmc0", timeout=3)
+        with mock.patch("SCPI.device.SerialDevice") as serial:
+            make_device(
+                "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0", baudrate=9600
+            )
+        serial.assert_called_once_with(
+            "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0",
+            baudrate=9600,
+            timeout=None,
+            dsrdtr=False,
+        )
+
+    def test_hosts(self):
+        for dev, port, expected in (
+            ("dmm-host", 5025, ("dmm-host", 5025)),
+            ("192.168.1.5", 5555, ("192.168.1.5", 5555)),
+            ("dmm.lan", None, ("dmm.lan", None)),
+            ("dmm-host:5000", 5025, ("dmm-host", 5000)),
+            ("dmm-host:5000", None, ("dmm-host", 5000)),
+            ("fe80::1", 5025, ("fe80::1", 5025)),
+            ("[fe80::1]:5000", 5025, ("fe80::1", 5000)),
+        ):
+            with self.subTest(dev), mock.patch("SCPI.device.SocketDevice") as sock:
+                if expected[1] is None:
+                    with self.assertRaises(ValueError):
+                        make_device(dev, port=port)
+                    sock.assert_not_called()
+                else:
+                    make_device(dev, port=port, timeout=2)
+                    sock.assert_called_once_with(*expected, timeout=2)
+
+    def test_invalid(self):
+        with self.assertRaises(ValueError):
+            make_device("")
 
 
 class SCPITest(unittest.TestCase):
