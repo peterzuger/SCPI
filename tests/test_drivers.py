@@ -1235,7 +1235,9 @@ class HP34401ATest(unittest.TestCase):
             dmm.synchronize()
         writes = [c.args[0] for c in port.write.mock_calls]
         self.assertEqual(writes[0], b"\x03")
-        self.assertIn(b"*IDN?", writes)
+        # the Ctrl-C drops an unprocessed SYST:REM, enter remote again before *IDN?
+        commands = [w.strip() for w in writes[1:]]
+        self.assertLess(commands.index(b"SYST:REM"), commands.index(b"*IDN?"))
         self.assertEqual(port.reset_input_buffer.call_count, 1)
 
     def test_synchronize_not_serial(self):

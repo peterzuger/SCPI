@@ -79,9 +79,12 @@ class HP34401A(HP344xx):
 
         Over RS-232 `abort` first: while a reading is measured the meter holds DSR
         low, so the query of `SCPI.synchronize` would time out (100 PLC take 4 s).
+        The Ctrl-C also discards a `system_remote` the meter hasn't processed yet,
+        e.g. the one of the constructor right before, so enter remote mode again.
         """
         if isinstance(self.device, SerialDevice):
             self.abort()
+            self.system_remote()
         super().synchronize()
 
     def ac_bandwidth(
