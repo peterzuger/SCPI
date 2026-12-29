@@ -110,7 +110,7 @@ class Keithley2000(SCPI):
         Function.Diode: "V",
         Function.Continuity: "Ω",
     }
-    # functions with a range, and with relative mode and digits
+    # functions with a range
     RANGE_FUNCTIONS = frozenset(
         {Function.Current, Function.CurrentAC, Function.Voltage, Function.VoltageAC,
          Function.Resistance, Function.FResistance}
@@ -126,16 +126,15 @@ class Keithley2000(SCPI):
         Function.FResistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
     }
     # functions with an integration time; VoltageAC and CurrentAC have it too, but
-    # only with the 300 Hz `bandwidth`
+    # only with the 300 Hz `ac_bandwidth`
     NPLC_FUNCTIONS = frozenset(
         {Function.Current, Function.Voltage, Function.Resistance, Function.FResistance,
          Function.Temperature}
     )  # fmt: skip
     # typical integration times, any value from 0.01 to 10 PLC can be set
     NPLC_VALUES = (0.01, 0.1, 1, 10)
-    REFERENCE_FUNCTIONS = frozenset(
-        set(Function) - {Function.Diode, Function.Continuity}
-    )
+    # functions with null (relative mode) and digits
+    NULL_FUNCTIONS = frozenset(set(Function) - {Function.Diode, Function.Continuity})
 
     def configure(
         self, function: Optional[Function] = None, range: Optional[float] = None
@@ -211,7 +210,7 @@ class Keithley2000(SCPI):
         the timeout of the connection, but at least `READ_TIMEOUT` (enough for a single
         reading with any setting). Otherwise the call fails and the meter answers
         nothing until it is done, use `synchronize` then. Pass a longer `timeout` for
-        many readings, or use `immediate`, `operation_complete(timeout)` and `fetch`.
+        many readings, or use `initiate`, `operation_complete(timeout)` and `fetch`.
         """
         self._info("read")
         with self._timeout(timeout, self.READ_TIMEOUT):
@@ -823,49 +822,47 @@ class Keithley2000(SCPI):
         self._info("autorange %s state: %s", function.name, state)
         return state
 
-    def reference(self, function: Function, state: Optional[bool] = None) -> bool:
-        """Enable/disable or query relative (REL) mode for `function`.
+    def null(self, function: Function, state: Optional[bool] = None) -> bool:
+        """Enable/disable or query the null (relative mode, REL) of `function`.
 
-        While on, `reference_value` is subtracted from each reading (also from `fetch`
+        While on, `null_value` is subtracted from each reading (also from `fetch`
         and `data`). Not for Diode and Continuity.
         """
-        self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
+        self._assert_function(function, self.NULL_FUNCTIONS, "relative mode")
         if state is None:
             self._write(f":{function.value}:REF:STAT?")
             state = self.device.read_bool()
         else:
             self._write(f":{function.value}:REF:STAT {int(state)}")
-        self._info("reference mode %s: %s", function.name, state)
+        self._info("null %s: %s", function.name, state)
         return state
 
-    def reference_value(
-        self, function: Function, value: Optional[float] = None
-    ) -> float:
-        """Set or query the relative (REL) reference value for `function`.
+    def null_value(self, function: Function, value: Optional[float] = None) -> float:
+        """Set or query the null value (REL reference) of `function`.
 
         In the unit of the function, within its highest range: Voltage +/-1010,
         VoltageAC +/-757.5, Current and CurrentAC +/-3.1, Resistance and FResistance
         0-120e6, Frequency 0-1.5e7, Period 0-1, Temperature about -200 to 1372; other
-        values are rejected (-222). Only used while `reference` is on. Not for Diode and
+        values are rejected (-222). Only used while `null` is on. Not for Diode and
         Continuity.
         """
-        self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
+        self._assert_function(function, self.NULL_FUNCTIONS, "relative mode")
         if value is None:
             self._write(f":{function.value}:REF?")
             value = self.device.read_float()
         else:
             self._write(f":{function.value}:REF {value}")
-        self._info("reference value %s: %g", function.name, value)
+        self._info("null value %s: %g", function.name, value)
         return value
 
-    def reference_acquire(self, function: Function):
-        """Use the current reading as the relative (REL) reference value for `function`.
+    def null_acquire(self, function: Function):
+        """Use the current reading as the null value of `function`.
 
         `function` must be the active function, otherwise -200 Execution error. Doesn't
-        switch relative mode on, see `reference`. Not for Diode and Continuity.
+        switch relative mode on, see `null`. Not for Diode and Continuity.
         """
-        self._assert_function(function, self.REFERENCE_FUNCTIONS, "relative mode")
-        self._info("acquire reference value %s", function.name)
+        self._assert_function(function, self.NULL_FUNCTIONS, "relative mode")
+        self._info("acquire null value %s", function.name)
         self._write(f":{function.value}:REF:ACQ")
 
     def digits(self, function: Function, digits: Optional[int] = None) -> int:
@@ -874,7 +871,7 @@ class Keithley2000(SCPI):
         The count includes the leading half digit: 7 means 6.5 digits (default 7 for DC
         and resistance, 6 for AC and Temperature). Not for Diode and Continuity.
         """
-        self._assert_function(function, self.REFERENCE_FUNCTIONS, "digits")
+        self._assert_function(function, self.NULL_FUNCTIONS, "digits")
         if digits is None:
             self._write(f":{function.value}:DIG?")
             digits = self.device.read_int()
@@ -903,7 +900,7 @@ class Keithley2000(SCPI):
         `function`.
 
         Only for DC/AC voltage and current, resistance, 4-wire resistance and
-        temperature. For VoltageAC and CurrentAC it can only be set while `bandwidth` is
+        temperature. For VoltageAC and CurrentAC it can only be set while `ac_bandwidth` is
         300 (otherwise -221 Settings conflict); with 3 or 30 the integration time is
         fixed and the query has no meaning. Stored with a resolution of 0.01.
         """
@@ -973,24 +970,26 @@ class Keithley2000(SCPI):
         self._info("sense average count %s: %d", function.name, count)
         return count
 
-    def bandwidth(self, function: Function, bw: Optional[float] = None) -> float:
+    def ac_bandwidth(
+        self, function: Function, bandwidth: Optional[float] = None
+    ) -> float:
         """Set or query the AC measurement bandwidth in Hz for VoltageAC or CurrentAC.
 
-        `bw` is the lowest signal frequency (3 to 300e3); the meter uses the filter 3 (3
-        Hz-300 kHz, slow), 30 (default) or 300 (300 Hz-300 kHz, fast) at or below it,
-        query to see which. VoltageAC and CurrentAC are separate settings.
+        `bandwidth` is the lowest signal frequency (3 to 300e3); the meter uses the
+        filter 3 (3 Hz-300 kHz, slow), 30 (default) or 300 (300 Hz-300 kHz, fast) at or
+        below it, query to see which. VoltageAC and CurrentAC are separate settings.
 
         `function` must be `Function.VoltageAC` or `Function.CurrentAC`.
         """
         if function not in (self.Function.CurrentAC, self.Function.VoltageAC):
             raise ValueError(f"Bandwidth is not applicable to {function.name}")
-        if bw is None:
+        if bandwidth is None:
             self._write(f":{function.value}:DET:BAND?")
-            bw = self.device.read_float()
+            bandwidth = self.device.read_float()
         else:
-            self._write(f":{function.value}:DET:BAND {bw}")
-        self._info("sense bandwidth %s: %gHz", function.name, bw)
-        return bw
+            self._write(f":{function.value}:DET:BAND {bandwidth}")
+        self._info("ac bandwidth %s: %gHz", function.name, bandwidth)
+        return bandwidth
 
     def threshold(self, function: Function, voltage: Optional[float] = None) -> float:
         """Set or query the expected signal level in V (0-1010) for frequency/period.
@@ -1247,7 +1246,7 @@ class Keithley2000(SCPI):
         return errors
 
     # SYSTem subsystem
-    def system_beep(self, state: Optional[bool] = None) -> bool:
+    def beeper(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query the beeper."""
         if state is None:
             self._write(b":SYST:BEEP:STAT?")
@@ -1308,12 +1307,18 @@ class Keithley2000(SCPI):
         self._info("power on defaults: %s", default.name)
         return default
 
-    def system_front_switch(self) -> bool:
-        """Return True if the front inputs are selected, False for the rear inputs."""
+    class Terminals(Enum):
+        Front = "FRON"
+        Rear = "REAR"
+
+    def terminals(self) -> Terminals:
+        """Return the input terminals selected by the front panel switch."""
         self._write(b":SYST:FRSW?")
-        val = self.device.read_bool()
-        self._info("front panel switch: %s", val)
-        return val
+        terminals = (
+            self.Terminals.Front if self.device.read_bool() else self.Terminals.Rear
+        )
+        self._info("terminals: %s", terminals.name)
+        return terminals
 
     def system_version(self) -> str:
         """Return the SCPI version string of the instrument."""
@@ -1322,7 +1327,7 @@ class Keithley2000(SCPI):
         self._info("version: %s", ver)
         return ver
 
-    def system_autozero(self, state: Optional[bool] = None) -> bool:
+    def autozero(self, state: Optional[bool] = None) -> bool:
         """Enable/disable or query autozero."""
         if state is None:
             self._write(b":SYST:AZER:STAT?")
@@ -1415,7 +1420,7 @@ class Keithley2000(SCPI):
         self._info("system lock keys")
         self._write(b":SYST:RWL")
 
-    def system_line_frequency(self) -> float:
+    def line_frequency(self) -> float:
         """Return the power line frequency in Hz."""
         self._write(b":SYST:LFR?")
         freq = self.device.read_float()
@@ -1501,7 +1506,7 @@ class Keithley2000(SCPI):
         return values if isinstance(values, list) else [values]
 
     # TRIGger subsystem
-    def immediate(self):
+    def initiate(self):
         """Initiate one trigger cycle, taking the instrument out of idle (:INIT).
 
         Returns at once without a reading: get it with `fetch` (waits for it) or `data`.
@@ -1517,8 +1522,8 @@ class Keithley2000(SCPI):
         """Enable/disable or query continuous initiation of the trigger model.
 
         On (front panel and `system_preset` default): the meter measures all the time,
-        `fetch` and `data` return the latest reading, `read` and `immediate` fail with
-        -213 "Init ignored". Off: the meter is idle until `read` or `immediate`. Can
+        `fetch` and `data` return the latest reading, `read` and `initiate` fail with
+        -213 "Init ignored". Off: the meter is idle until `read` or `initiate`. Can
         only be switched on while `sample_count` is 1 (otherwise -221 Settings
         conflict).
         """
@@ -1541,7 +1546,7 @@ class Keithley2000(SCPI):
     def trigger_count(self, count: Optional[int] = None) -> int:
         """Set or query the trigger count (1-9999, or 0 for infinite).
 
-        Infinite is the `system_preset` state: `read` or `immediate` then keep measuring
+        Infinite is the `system_preset` state: `read` or `initiate` then keep measuring
         until `abort`, use 1 for single measurements.
         """
         if count is None:
@@ -1676,7 +1681,7 @@ class Keithley2000(SCPI):
         self._info("voltage %s unit: %s", voltage_type.name, unit.name)
         return unit
 
-    def dB_reference(
+    def db_reference(
         self, voltage_type: VoltageType, reference: Optional[float] = None
     ) -> float:
         """Set or query the dB reference voltage in V (1e-7-1000) for AC or DC voltage.
@@ -1694,7 +1699,7 @@ class Keithley2000(SCPI):
         self._info("voltage %s dB reference: %g", voltage_type.name, reference)
         return reference
 
-    def dBm_impedance(
+    def dbm_impedance(
         self, voltage_type: VoltageType, impedance: Optional[float] = None
     ) -> float:
         """Set or query the dBm reference impedance in Ohm (1-9999, default 75) for AC

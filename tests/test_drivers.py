@@ -85,11 +85,11 @@ class UnansweredQueriesTest(unittest.TestCase):
 
 
 class Keithley2000QueriesTest(unittest.TestCase):
-    def test_reference(self):
+    def test_null(self):
         dev = LoopbackDevice({":VOLT:DC:REF:STAT?": "1"})
         dmm = Keithley2000(dev)
-        self.assertTrue(dmm.reference(dmm.Function.Voltage))
-        dmm.reference_acquire(dmm.Function.Voltage)
+        self.assertTrue(dmm.null(dmm.Function.Voltage))
+        dmm.null_acquire(dmm.Function.Voltage)
         self.assertEqual(dev.written[-1], ":VOLT:DC:REF:ACQ")
 
     def test_fetch_without_reading(self):
@@ -672,7 +672,7 @@ class Keithley2000Test(unittest.TestCase):
         k = K(dev)
         k.average_type(K.Function.Voltage, filter_type=K.AverageType.Moving)
         k.voltage_unit(voltage_type=K.VoltageType.DC, unit=K.VoltageUnit.dB)
-        k.dB_reference(voltage_type=K.VoltageType.AC, reference=1)
+        k.db_reference(voltage_type=K.VoltageType.AC, reference=1)
         self.assertEqual(len(dev.written), 3)
 
     def test_text_state_query(self):
@@ -805,9 +805,9 @@ class Keithley2000Test(unittest.TestCase):
             ("range", (F.Period, F.Frequency, F.Temperature, F.Diode, F.Continuity)),
             ("autorange", (F.Period, F.Frequency, F.Temperature, F.Diode)),
             ("digits", (F.Diode, F.Continuity)),
-            ("reference", (F.Diode, F.Continuity)),
-            ("reference_value", (F.Diode, F.Continuity)),
-            ("reference_acquire", (F.Diode, F.Continuity)),
+            ("null", (F.Diode, F.Continuity)),
+            ("null_value", (F.Diode, F.Continuity)),
+            ("null_acquire", (F.Diode, F.Continuity)),
         ):
             for function in functions:
                 dev = LoopbackDevice()
