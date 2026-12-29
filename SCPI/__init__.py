@@ -98,9 +98,14 @@ class SCPI:
     def synchronize(self):
         """Discard late responses after a communication error.
 
+        Call it after a timeout or when connecting to an instrument that may still
+        be busy from an earlier connection; drivers extend it where the instrument
+        needs more (e.g. a device clear) to answer the next query correctly.
+
         Some instruments only send an overdue response when they receive the next
         command, so send a query and discard everything that comes back. Does nothing
-        for sockets and USB-TMC, reopening these already discards old responses.
+        for sockets and USB-TMC, reopening these already discards old responses, and
+        USB-TMC clears the instrument after a read timeout.
         """
         if not isinstance(self.device, SerialDevice):
             return

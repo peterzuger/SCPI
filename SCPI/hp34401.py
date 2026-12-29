@@ -58,6 +58,16 @@ class HP34401A(HP344xx):
         time.sleep(self.CLEAR_DELAY)
         self.device.reset_input()
 
+    def synchronize(self):
+        """Discard late responses after a communication error.
+
+        Over RS-232 `abort` first: while a reading is measured the meter holds DSR
+        low, so the query of `SCPI.synchronize` would time out (100 PLC take 4 s).
+        """
+        if isinstance(self.device, SerialDevice):
+            self.abort()
+        super().synchronize()
+
     def data_feed(self, state: Optional[bool] = None) -> bool:
         """Set or query whether `initiate()` stores readings in reading memory
         (DATA:FEED).

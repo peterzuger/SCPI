@@ -1030,6 +1030,25 @@ class HP34401ATest(unittest.TestCase):
             HP34401A(dev).configure(), HP34401A.Configuration(self.F.Continuity)
         )
 
+    @mock.patch("SCPI.hp34401.time.sleep")
+    def test_synchronize(self, sleep):
+        with mock.patch("serial.Serial") as serial:
+            port = serial.return_value
+            port.dsr = True
+            dmm = HP34401A(SerialDevice("/dev/null", 9600, timeout=5.0, dsrdtr=True))
+            port.reset_mock()
+            port.read.side_effect = [b""]
+            dmm.synchronize()
+        writes = [c.args[0] for c in port.write.mock_calls]
+        self.assertEqual(writes[0], b"\x03")
+        self.assertIn(b"*IDN?", writes)
+        self.assertEqual(port.reset_input_buffer.call_count, 1)
+
+    def test_synchronize_not_serial(self):
+        dev = LoopbackDevice()
+        HP34401A(dev).synchronize()
+        self.assertEqual(dev.written, [])
+
     def test_configure_set(self):
         dev = LoopbackDevice({"CONF?": '"VOLT:RAT +1.000000E+01,+1.000000E-05"'})
         dmm = HP34401A(dev)

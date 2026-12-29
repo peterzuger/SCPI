@@ -40,6 +40,11 @@ seconds) to raise a `TimeoutError` instead:
 dmm = Keithley2000('/dev/ttyUSB0', timeout=2.0)
 ```
 
+After a timeout the instrument may still be busy or send its answer late, so
+call `synchronize()` before the next command. It does whatever the instrument
+needs to answer the next query correctly, e.g. a device clear for the 34401A
+and the Keithley 2000 over RS-232.
+
 ### Raw Commands
 
 Commands that are not implemented by a driver can be sent directly:
