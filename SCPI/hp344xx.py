@@ -93,9 +93,10 @@ class HP344xx(SCPI):
     FUNCTIONS: frozenset = frozenset(Function)
     RANGE_FUNCTIONS: frozenset = frozenset()
     # nominal ranges of the RANGE_FUNCTIONS, ascending, in the unit of the function;
-    # for Frequency and Period the AC voltage ranges of the input. A query of the
-    # 750 V AC range returns 1000.
+    # a query of the 750 V AC range returns 1000
     RANGES: dict = {}
+    # signal voltage ranges of Frequency and Period, see threshold()
+    THRESHOLD_RANGES = (0.1, 1, 10, 100, 750)
     RESOLUTION_FUNCTIONS: frozenset = frozenset()
     NPLC_FUNCTIONS: frozenset = frozenset()
     NPLC_VALUES: tuple = ()
@@ -338,9 +339,6 @@ class HP344xx(SCPI):
 
     def _range_command(self, function: Function) -> str:
         self._assert_function(function, self.RANGE_FUNCTIONS)
-        if function in (self.Function.Frequency, self.Function.Period):
-            # for frequency and period the range applies to the signal voltage
-            return f"{function.value}:VOLT:RANG"
         return f"{function.value}:RANG"
 
     def range(self, function: Function, upper: Optional[float] = None) -> float:
@@ -348,11 +346,10 @@ class HP344xx(SCPI):
 
         `upper` is the expected maximum reading: the meter selects the lowest range at
         or above it (e.g. 5 -> 10 V range) and turns autorange off, query again to see
-        the range. Values up to 120 % of the highest range are accepted. For Frequency
-        and Period this is the range of the signal voltage. Functions: Voltage,
-        VoltageAC, Current, CurrentAC, Resistance, FResistance, Frequency, Period and on
-        the 34410A Capacitance; there Resistance and FResistance, and Frequency and
-        Period, share one setting.
+        the range. Values up to 120 % of the highest range are accepted. Functions:
+        Voltage, VoltageAC, Current, CurrentAC, Resistance, FResistance and on the
+        34410A Capacitance; there Resistance and FResistance share one setting. For
+        Frequency and Period see `threshold`.
         """
         command = self._range_command(function)
         if upper is None:
@@ -373,6 +370,39 @@ class HP344xx(SCPI):
         else:
             self._write(f"{command}:AUTO {self._bool_state(state)}")
         self._info("%s autorange: %s", function.name, state)
+        return state
+
+    def _threshold_command(self, function: Function) -> str:
+        self._assert_function(function, (self.Function.Frequency, self.Function.Period))
+        return f"{function.value}:VOLT:RANG"
+
+    def threshold(self, function: Function, voltage: Optional[float] = None) -> float:
+        """Set or query the expected signal level in V for Frequency or Period
+        (VOLTage:RANGe).
+
+        The meter selects the lowest of the `THRESHOLD_RANGES` at or above it and turns
+        `threshold_autorange` off; 750 V is reported as 1000. On the 34410A Frequency
+        and Period share the setting.
+        """
+        command = self._threshold_command(function)
+        if voltage is None:
+            voltage = self._query_float(f"{command}?")
+        else:
+            self._write(f"{command} {voltage}")
+        self._info("%s threshold: %g V", function.name, voltage)
+        return voltage
+
+    def threshold_autorange(
+        self, function: Function, state: Optional[bool] = None
+    ) -> bool:
+        """Set or query autoranging of the signal level of Frequency or Period
+        (VOLTage:RANGe:AUTO)."""
+        command = self._threshold_command(function)
+        if state is None:
+            state = self._query_bool(f"{command}:AUTO?")
+        else:
+            self._write(f"{command}:AUTO {self._bool_state(state)}")
+        self._info("%s threshold autorange: %s", function.name, state)
         return state
 
     def resolution(

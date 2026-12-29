@@ -194,6 +194,9 @@ class CapabilitiesTest(unittest.TestCase):
                 for ranges in cls.RANGES.values():
                     self.assertEqual(list(ranges), sorted(set(ranges)))
                 self.assertEqual(list(cls.NPLC_VALUES), sorted(set(cls.NPLC_VALUES)))
+                self.assertEqual(
+                    list(cls.THRESHOLD_RANGES), sorted(set(cls.THRESHOLD_RANGES))
+                )
 
     def test_values_accepted(self):
         for cls in self.MODELS:
@@ -205,6 +208,8 @@ class CapabilitiesTest(unittest.TestCase):
                 for function in cls.NPLC_FUNCTIONS:
                     for cycles in cls.NPLC_VALUES:
                         dmm.nplc(function, cycles)
+                for voltage in cls.THRESHOLD_RANGES:
+                    dmm.threshold(cls.Function.Frequency, voltage)
 
 
 class ReadTimeoutTest(unittest.TestCase):
@@ -1283,11 +1288,22 @@ class HP34401ATest(unittest.TestCase):
     def test_range(self):
         dev = LoopbackDevice({"FREQ:VOLT:RANG?": "+1.00000000E+01"})
         dmm = HP34401A(dev)
-        self.assertEqual(dmm.range(self.F.Frequency), 10.0)
+        self.assertEqual(dmm.threshold(self.F.Frequency), 10.0)
+        dmm.threshold(self.F.Period, 1)
+        dmm.threshold_autorange(self.F.Period, True)
         dmm.range(self.F.CurrentAC, 1)
-        self.assertEqual(dev.written[-1], "CURR:AC:RANG 1")
-        with self.assertRaises(ValueError):
-            dmm.range(self.F.Continuity, 1)
+        self.assertEqual(
+            dev.written,
+            ["FREQ:VOLT:RANG?", "PER:VOLT:RANG 1", "PER:VOLT:RANG:AUTO ON",
+             "CURR:AC:RANG 1"],
+        )  # fmt: skip
+        for method, function in (
+            (dmm.range, self.F.Continuity),
+            (dmm.range, self.F.Frequency),
+            (dmm.threshold, self.F.Voltage),
+        ):
+            with self.subTest(method.__name__), self.assertRaises(ValueError):
+                method(function, 1)
 
     def test_nplc(self):
         dev = LoopbackDevice()

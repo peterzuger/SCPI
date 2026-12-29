@@ -125,6 +125,9 @@ class Keithley2000(SCPI):
         Function.Resistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
         Function.FResistance: (100, 1e3, 10e3, 100e3, 1e6, 10e6, 100e6),
     }
+    # signal voltage ranges of Frequency and Period, see threshold(); a query of the
+    # top range returns 1010
+    THRESHOLD_RANGES = (0.1, 1, 10, 100, 1000)
     # functions with an integration time; VoltageAC and CurrentAC have it too, but
     # only with the 300 Hz `ac_bandwidth`
     NPLC_FUNCTIONS = frozenset(
@@ -994,7 +997,7 @@ class Keithley2000(SCPI):
     def threshold(self, function: Function, voltage: Optional[float] = None) -> float:
         """Set or query the expected signal level in V (0-1010) for frequency/period.
 
-        The meter selects the threshold range that covers it.
+        The meter selects the lowest of the `THRESHOLD_RANGES` that covers it.
 
         `function` must be `Function.Frequency` or `Function.Period`.
         """

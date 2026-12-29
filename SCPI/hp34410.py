@@ -23,7 +23,7 @@ class HP34410A(HP344xx):
     FUNCTIONS = frozenset(set(_F) - {_F.VoltageRatio})
     RANGE_FUNCTIONS = frozenset(
         {_F.Voltage, _F.VoltageAC, _F.Current, _F.CurrentAC, _F.Resistance,
-         _F.FResistance, _F.Frequency, _F.Period, _F.Capacitance}
+         _F.FResistance, _F.Capacitance}
     )  # fmt: skip
     RESOLUTION_FUNCTIONS = frozenset(
         {_F.Voltage, _F.Current, _F.Resistance, _F.FResistance}
@@ -35,8 +35,6 @@ class HP34410A(HP344xx):
         _F.CurrentAC: (100e-6, 1e-3, 10e-3, 0.1, 1, 3),
         _F.Resistance: (*_RESISTANCE_RANGES, 1e9),
         _F.FResistance: (*_RESISTANCE_RANGES, 1e9),
-        _F.Frequency: _VOLTAGE_AC_RANGES,
-        _F.Period: _VOLTAGE_AC_RANGES,
         _F.Capacitance: (1e-9, 10e-9, 100e-9, 1e-6, 10e-6),
     }
     NPLC_FUNCTIONS = frozenset(
